@@ -89,4 +89,84 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// Chat-related queries
+
+export async function getAllConversations() {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { conversations } = await import("../drizzle/schema");
+  return db.select().from(conversations).orderBy(conversations.lastMessageAt);
+}
+
+export async function getConversationById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const { conversations } = await import("../drizzle/schema");
+  const result = await db.select().from(conversations).where(eq(conversations.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getConversationByStudentId(studentId: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const { conversations } = await import("../drizzle/schema");
+  const result = await db.select().from(conversations).where(eq(conversations.studentId, studentId)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function createConversation(data: { studentId: string; studentName: string; studentEmail?: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { conversations } = await import("../drizzle/schema");
+  const result = await db.insert(conversations).values({
+    studentId: data.studentId,
+    studentName: data.studentName,
+    studentEmail: data.studentEmail || null,
+  });
+  
+  return Number(result[0].insertId);
+}
+
+export async function updateConversation(id: number, data: { lastMessageAt?: Date; unreadCount?: number; status?: "active" | "resolved" | "archived" }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { conversations } = await import("../drizzle/schema");
+  await db.update(conversations).set(data).where(eq(conversations.id, id));
+}
+
+export async function getMessagesByConversationId(conversationId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { messages } = await import("../drizzle/schema");
+  return db.select().from(messages).where(eq(messages.conversationId, conversationId)).orderBy(messages.createdAt);
+}
+
+export async function createMessage(data: {
+  conversationId: number;
+  senderId: string;
+  senderType: "student" | "admin";
+  senderName: string;
+  content: string;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { messages } = await import("../drizzle/schema");
+  const result = await db.insert(messages).values(data);
+  
+  return Number(result[0].insertId);
+}
+
+export async function markMessagesAsRead(conversationId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { messages } = await import("../drizzle/schema");
+  await db.update(messages).set({ isRead: 1 }).where(eq(messages.conversationId, conversationId));
+}
