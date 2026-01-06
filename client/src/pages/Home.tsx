@@ -2,10 +2,23 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, MessageSquare, CheckCircle, Clock, Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { useEffect, useState } from "react";
+import { getChatStats } from "@/lib/firebaseChat";
 
 export default function Home() {
   const { data: instructorStats, isLoading: instructorStatsLoading } = trpc.instructors.stats.useQuery();
-  const { data: chatStats, isLoading: chatStatsLoading } = trpc.chat.stats.useQuery();
+  const [chatStats, setChatStats] = useState({ total: 0, active: 0, unread: 0 });
+  const [chatStatsLoading, setChatStatsLoading] = useState(true);
+
+  useEffect(() => {
+    getChatStats().then((stats) => {
+      setChatStats(stats);
+      setChatStatsLoading(false);
+    }).catch((error) => {
+      console.error("Error fetching chat stats:", error);
+      setChatStatsLoading(false);
+    });
+  }, []);
 
   return (
     <DashboardLayout>

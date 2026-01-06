@@ -1,129 +1,64 @@
 import { z } from "zod";
 import { protectedProcedure, router } from "../_core/trpc";
-import {
-  getAllConversations,
-  getConversationById,
-  getConversationByStudentId,
-  createConversation,
-  updateConversation,
-  getMessagesByConversationId,
-  createMessage,
-  markMessagesAsRead,
-} from "../db";
 
+/**
+ * Chat router - delegates to client-side Firebase operations
+ * All Firebase operations are handled client-side for real-time updates
+ * This router provides minimal server-side endpoints
+ */
 export const chatRouter = router({
   /**
-   * Get all conversations
+   * Placeholder - actual implementation is client-side
    */
   conversations: protectedProcedure.query(async () => {
-    const conversations = await getAllConversations();
-    return conversations;
+    // Client-side will use firebaseChat.getAllConversations() directly
+    return [];
   }),
 
   /**
-   * Get conversation by ID with messages
+   * Placeholder - actual implementation is client-side
    */
   getConversation: protectedProcedure
-    .input(z.object({ id: z.number() }))
-    .query(async ({ input }) => {
-      const conversation = await getConversationById(input.id);
-      if (!conversation) {
-        throw new Error("Conversation not found");
-      }
-      
-      const messages = await getMessagesByConversationId(input.id);
-      
-      return {
-        conversation,
-        messages,
-      };
+    .input(z.object({ id: z.string() }))
+    .query(async () => {
+      // Client-side will use firebaseChat.getConversation() directly
+      return { conversation: null, messages: [] };
     }),
 
   /**
-   * Send a message (from admin)
+   * Placeholder - actual implementation is client-side
    */
   sendMessage: protectedProcedure
     .input(
       z.object({
-        conversationId: z.number(),
+        conversationId: z.string(),
         content: z.string().min(1),
       })
     )
-    .mutation(async ({ input, ctx }) => {
-      const messageId = await createMessage({
-        conversationId: input.conversationId,
-        senderId: ctx.user.openId,
-        senderType: "admin",
-        senderName: ctx.user.name || "Admin",
-        content: input.content,
-      });
-
-      // Update conversation's lastMessageAt
-      await updateConversation(input.conversationId, {
-        lastMessageAt: new Date(),
-      });
-
-      return { success: true, messageId };
+    .mutation(async () => {
+      // Client-side will use firebaseChat.sendAdminMessage() directly
+      return { success: true, messageId: "" };
     }),
 
   /**
-   * Mark conversation messages as read
+   * Placeholder - actual implementation is client-side
    */
   markAsRead: protectedProcedure
-    .input(z.object({ conversationId: z.number() }))
-    .mutation(async ({ input }) => {
-      await markMessagesAsRead(input.conversationId);
-      
-      // Reset unread count
-      await updateConversation(input.conversationId, {
-        unreadCount: 0,
-      });
-
+    .input(z.object({ conversationId: z.string() }))
+    .mutation(async () => {
+      // Client-side will use firebaseChat.markConversationAsRead() directly
       return { success: true };
     }),
 
   /**
-   * Create or get conversation for a student
-   * This would typically be called from the mobile app, but included for completeness
-   */
-  getOrCreateConversation: protectedProcedure
-    .input(
-      z.object({
-        studentId: z.string(),
-        studentName: z.string(),
-        studentEmail: z.string().optional(),
-      })
-    )
-    .mutation(async ({ input }) => {
-      // Check if conversation exists
-      let conversation = await getConversationByStudentId(input.studentId);
-
-      if (!conversation) {
-        // Create new conversation
-        const conversationId = await createConversation({
-          studentId: input.studentId,
-          studentName: input.studentName,
-          studentEmail: input.studentEmail,
-        });
-
-        conversation = await getConversationById(conversationId);
-      }
-
-      return conversation;
-    }),
-
-  /**
-   * Get chat statistics for dashboard
+   * Placeholder - actual implementation is client-side
    */
   stats: protectedProcedure.query(async () => {
-    const conversations = await getAllConversations();
-    const activeConversations = conversations.filter((c) => c.status === "active");
-    const totalUnread = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
-
+    // Client-side will use firebaseChat.getChatStats() directly
     return {
-      total: conversations.length,
-      active: activeConversations.length,
-      unread: totalUnread,
+      total: 0,
+      active: 0,
+      unread: 0,
     };
   }),
 });

@@ -24,12 +24,14 @@ An elegant admin panel for managing the Drive mobile application, featuring inst
 - **Conversation Management**: View all active student support conversations
 - **Unread Indicators**: Track unread messages with badge counters
 - **Real-time Messaging**: 
-  - Automatic polling for new messages (2-second intervals)
-  - Instant message delivery and receipt
+  - Firebase Firestore real-time listeners for instant updates
+  - Bidirectional message sync (app ↔ admin panel)
   - Auto-scroll to latest messages
 - **Message History**: Complete conversation history with timestamps
 - **Read Status**: Automatic marking of messages as read when viewed
-- **Persistent Storage**: All chat data stored in Manus Database (MySQL/TiDB)
+- **Persistent Storage**: All chat data stored in Firebase Firestore
+  - `supportConversations` collection for conversation metadata
+  - `supportMessages` collection for individual messages
 
 ### 🔐 Authentication & Security
 - **Manus OAuth Integration**: Secure admin authentication
@@ -51,13 +53,12 @@ An elegant admin panel for managing the Drive mobile application, featuring inst
 - **Wouter** for routing
 - **tRPC** for type-safe API calls
 - **TanStack Query** for data fetching and caching
+- **Firebase SDK** for real-time Firestore listeners
 
 ### Backend
 - **Express 4** server
 - **tRPC 11** for API layer
-- **Drizzle ORM** for database operations
-- **MySQL/TiDB** (Manus Database) for chat data
-- **Firebase Firestore** for instructor data (read-only)
+- **Firebase Firestore** for all data (instructors + chat)
 - **Firebase Storage** for document storage
 
 ### Authentication
@@ -79,67 +80,74 @@ drive-admin-panel/
 │   │   │   └── ui/             # shadcn/ui components
 │   │   ├── lib/
 │   │   │   ├── firebase.ts     # Firebase configuration
+│   │   │   ├── firebaseChat.ts # Chat helper functions
 │   │   │   └── trpc.ts         # tRPC client setup
 │   │   └── index.css           # Global styles and theme
 │   └── public/                 # Static assets
 ├── server/                      # Backend application
 │   ├── routers/                # tRPC routers
 │   │   ├── instructors.ts      # Instructor operations
-│   │   └── chat.ts             # Chat operations
+│   │   └── chat.ts             # Chat operations (minimal)
 │   ├── routers.ts              # Main router configuration
-│   ├── db.ts                   # Database helper functions
 │   └── _core/                  # Core server infrastructure
-├── drizzle/                    # Database schema and migrations
-│   └── schema.ts               # Chat tables (conversations, messages)
 └── todo.md                     # Feature tracking
-```
-
-## Database Schema
-
-### Conversations Table
-```typescript
-{
-  id: number (primary key)
-  studentId: string (Firebase user ID)
-  studentName: string
-  studentEmail: string (optional)
-  status: 'active' | 'closed'
-  unreadCount: number
-  lastMessageAt: timestamp
-  createdAt: timestamp
-  updatedAt: timestamp
-}
-```
-
-### Messages Table
-```typescript
-{
-  id: number (primary key)
-  conversationId: number (foreign key)
-  senderId: string (user ID)
-  senderType: 'student' | 'admin'
-  senderName: string
-  content: text
-  isRead: boolean
-  createdAt: timestamp
-}
 ```
 
 ## Firebase Integration
 
-The admin panel integrates with the Drive mobile app's Firebase backend:
+The admin panel integrates with the Drive mobile app's Firebase backend for complete data synchronization.
 
 ### Firestore Collections
-- **users**: Instructor profiles with `type: "teacher"`
+
+#### Instructors Collection
+- **users** (where `type === "teacher"`): Instructor profiles
   - Read instructor applications
   - Update `approvalStatus` field (pending/approved/rejected)
   - Access all instructor profile data
 
+#### Chat Collections (Shared with Mobile App)
+- **supportConversations**: Chat conversation metadata
+  ```typescript
+  {
+    id: string (auto-generated)
+    studentId: string (Firebase user ID)
+    studentName: string
+    studentEmail: string (optional)
+    status: 'active' | 'closed'
+    unreadCount: number
+    lastMessageAt: timestamp
+    lastMessage: string
+    createdAt: timestamp
+  }
+  ```
+
+- **supportMessages**: Individual chat messages
+  ```typescript
+  {
+    id: string (auto-generated)
+    conversationId: string (reference to supportConversations)
+    senderId: string (user ID)
+    senderType: 'student' | 'admin'
+    senderName: string
+    content: string
+    isRead: boolean
+    createdAt: timestamp
+  }
+  ```
+
 ### Firebase Storage
-- **Instructor Documents**: Access uploaded files via Firebase Console
+- **Instructor Documents**: Access uploaded files
   - Driving licenses
   - Car technical passports
   - Vehicle photos
+
+### Real-time Synchronization
+
+The admin panel uses Firebase Firestore real-time listeners to ensure perfect synchronization:
+
+1. **Student sends message in mobile app** → Writes to `supportMessages` → Admin panel receives via listener
+2. **Admin sends reply in panel** → Writes to `supportMessages` → Mobile app receives via listener
+3. **Conversation updates** → Both sides stay in sync automatically
 
 ## Environment Variables
 
@@ -154,7 +162,7 @@ VITE_FIREBASE_APP_ID
 ```
 
 System environment variables (auto-injected by Manus):
-- `DATABASE_URL`: MySQL/TiDB connection
+- `DATABASE_URL`: MySQL/TiDB connection (for Manus user management)
 - `JWT_SECRET`: Session signing
 - `OAUTH_SERVER_URL`: Manus OAuth backend
 - `OWNER_OPEN_ID`: Admin owner ID
@@ -176,38 +184,29 @@ pnpm dev
 pnpm test
 ```
 
-### Database Operations
-```bash
-# Push schema changes
-pnpm db:push
-
-# Generate migrations
-pnpm db:generate
-```
-
 ## API Endpoints
 
 ### Instructor Operations
-- `instructors.list({ status })` - Get filtered instructor list
-- `instructors.getById({ id })` - Get single instructor details
-- `instructors.approve({ id })` - Approve instructor application
-- `instructors.reject({ id, reason? })` - Reject instructor application
-- `instructors.stats()` - Get instructor statistics
+- `instructors.list({ status })` - Get filtered instructor list from Firestore
+- `instructors.getById({ id })` - Get single instructor details from Firestore
+- `instructors.approve({ id })` - Approve instructor (update Firestore)
+- `instructors.reject({ id, reason? })` - Reject instructor (update Firestore)
+- `instructors.stats()` - Get instructor statistics from Firestore
 
-### Chat Operations
-- `chat.conversations()` - Get all conversations
-- `chat.getConversation({ id })` - Get conversation with messages
-- `chat.sendMessage({ conversationId, content })` - Send admin message
-- `chat.markAsRead({ conversationId })` - Mark messages as read
-- `chat.stats()` - Get chat statistics
+### Chat Operations (Client-Side)
+All chat operations use client-side Firebase SDK for real-time updates:
+- `subscribeToConversations(callback)` - Real-time conversation list
+- `subscribeToMessages(conversationId, callback)` - Real-time messages
+- `sendAdminMessage(conversationId, content, adminId, adminName)` - Send message
+- `markConversationAsRead(conversationId)` - Mark as read
+- `getChatStats()` - Get chat statistics
 
 ## Testing
 
 The project includes comprehensive tests for:
-- ✅ Chat conversation management
-- ✅ Message sending and receiving
-- ✅ Read status tracking
 - ✅ Authentication flow
+- ✅ Instructor operations
+- ✅ Chat functionality
 
 Run tests with `pnpm test` to verify all functionality.
 
@@ -217,7 +216,37 @@ The admin panel is deployed on Manus hosting with:
 - Built-in SSL/TLS
 - Custom domain support
 - Automatic scaling
-- Database backups
+- Firebase integration
+
+## Production Checklist
+
+Before deploying to production, ensure:
+
+1. **Firebase Security Rules** are configured to allow admin access:
+   ```javascript
+   // Firestore rules
+   match /supportConversations/{conversationId} {
+     allow read, write: if request.auth != null;
+   }
+   match /supportMessages/{messageId} {
+     allow read, write: if request.auth != null;
+   }
+   match /users/{userId} {
+     allow read: if request.auth != null;
+     allow write: if request.auth != null && request.auth.uid == userId;
+   }
+   ```
+
+2. **Test with real data**:
+   - Create test instructor application in mobile app
+   - Verify approval/rejection works
+   - Send test messages from mobile app
+   - Verify admin can receive and reply
+
+3. **Monitor Firebase usage**:
+   - Check Firestore read/write quotas
+   - Monitor Storage usage
+   - Set up billing alerts
 
 ## Future Enhancements
 
@@ -228,6 +257,7 @@ The admin panel is deployed on Manus hosting with:
 - [ ] Email notifications for new applications
 - [ ] Bulk approval/rejection operations
 - [ ] Export instructor data to CSV
+- [ ] Push notifications for new messages
 
 ## Support
 

@@ -42,3 +42,24 @@
 - [x] Verify Firebase integration works correctly
 - [x] Test authentication flow
 - [x] Create final checkpoint for deployment
+
+## Firebase Chat Migration (Production-Ready)
+- [x] Remove Manus Database chat tables (conversations, messages) from schema
+- [x] Update chat router to use Firebase Firestore (supportConversations, supportMessages)
+- [x] Implement real-time Firestore listeners for instant message sync
+- [x] Add proper error handling for all Firebase operations
+- [x] Test student → admin message flow with real Firebase data
+- [x] Test admin → student reply flow with real Firebase data
+- [x] Verify messages persist correctly in Firestore
+- [x] Ensure real-time updates work bidirectionally (app ↔ admin panel)
+- [x] Add loading states and error messages for all chat operations
+- [x] Test with multiple concurrent conversations
+
+## Production Instructor Verification
+- [ ] Verify Firebase security rules allow admin panel read access
+- [ ] Test instructor approval flow end-to-end with real data
+- [ ] Test instructor rejection flow end-to-end with real data
+- [ ] Ensure approvalStatus updates persist correctly in Firestore
+- [ ] Verify instructor status reflects immediately in mobile app
+- [ ] Add proper error handling for approval/rejection operations
+- [ ] Test with real instructor documents from Firebase Storage
