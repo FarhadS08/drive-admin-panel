@@ -63,3 +63,51 @@
 - [ ] Verify instructor status reflects immediately in mobile app
 - [ ] Add proper error handling for approval/rejection operations
 - [ ] Test with real instructor documents from Firebase Storage
+
+
+## Bug Fixes - Performance and Data Sync
+- [ ] Debug slow loading times for instructors list
+- [ ] Debug slow loading times for chat conversations
+- [ ] Investigate why student messages from app are not visible in admin panel
+- [ ] Verify Firebase collection names match between app and admin panel
+- [ ] Check Firebase security rules allow admin panel to read data
+- [ ] Add console logging to debug Firebase queries
+- [ ] Optimize Firebase queries with proper indexing
+- [ ] Test end-to-end message flow from mobile app to admin panel
+- [ ] Verify Firestore listener subscriptions are working correctly
+- [ ] Add error handling and display for Firebase connection issues
+
+
+## Debug Firebase Conversations Not Loading (Current Issue)
+- [ ] Check browser console for Firebase authentication errors
+- [ ] Verify anonymous auth sign-in is successful
+- [ ] Add detailed logging to getAllConversations function
+- [ ] Check if Firestore query returns empty or throws error
+- [ ] Verify conversation document IDs and field names
+- [ ] Test with direct Firestore console query
+- [ ] Ensure real-time listeners are properly initialized
+- [ ] Check if Firebase connection is established before queries
+
+
+## Document Viewer Implementation
+- [x] Create Firebase Storage helper to fetch document URLs
+- [x] Update Instructors page to fetch instructor documents from Firebase Storage
+- [x] Display driving license image with preview
+- [x] Display car technical passport image with preview
+- [x] Display car photos gallery with previews
+- [x] Add image modal/lightbox for full-size viewing
+- [x] Add download buttons for each document
+- [x] Handle missing documents gracefully
+- [x] Add loading states for document fetching
+- [ ] Test with real instructor data from Firebase
+
+
+## Responsive Design Implementation
+- [x] Make Home dashboard responsive (mobile, tablet, desktop)
+- [x] Make Instructors page responsive with proper card layouts
+- [x] Make instructor detail dialog responsive for mobile viewing
+- [x] Make Support chat page responsive with mobile-friendly layout
+- [x] Optimize document viewer for mobile screens
+- [x] Ensure proper spacing and touch targets for mobile
+- [x] Test on various screen sizes (320px, 768px, 1024px, 1440px)
+- [x] Fix any overflow or layout issues on small screens

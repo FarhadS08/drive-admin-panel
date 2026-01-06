@@ -92,7 +92,8 @@ export default function Support() {
     }
   };
 
-  const activeConversations = conversations.filter((c) => c.status === "active");
+  // Show conversations with status "open" (matches Firestore data)
+  const activeConversations = conversations.filter((c) => c.status === "open");
   const totalUnread = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
   const selectedConversation = conversations.find((c) => c.id === selectedConversationId);
 
@@ -106,7 +107,7 @@ export default function Support() {
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-[350px_1fr] gap-6 h-[calc(100vh-16rem)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[350px_1fr] gap-4 lg:gap-6 h-[calc(100vh-16rem)]">
           {/* Conversations List */}
           <Card>
             <CardContent className="p-0">
@@ -117,7 +118,7 @@ export default function Support() {
                 </div>
               </div>
 
-              <ScrollArea className="h-[calc(100vh-20rem)]">
+              <ScrollArea className="h-[300px] lg:h-[calc(100vh-20rem)]">
                 {loading ? (
                   <div className="flex items-center justify-center p-8">
                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -187,7 +188,7 @@ export default function Support() {
                 </div>
 
                 {/* Messages */}
-                <ScrollArea className="h-[calc(100vh-28rem)] p-4">
+                <ScrollArea className="h-[400px] lg:h-[calc(100vh-28rem)] p-4">
                   <div className="space-y-4">
                     {messages.length === 0 ? (
                       <div className="text-center text-muted-foreground py-8">
@@ -200,23 +201,23 @@ export default function Support() {
                           key={message.id}
                           className={cn(
                             "flex",
-                            message.senderType === "admin" ? "justify-end" : "justify-start"
+                            message.sender === "admin" ? "justify-end" : "justify-start"
                           )}
                         >
                           <div
                             className={cn(
                               "max-w-[70%] rounded-lg p-3",
-                              message.senderType === "admin"
+                              message.sender === "admin"
                                 ? "bg-primary text-primary-foreground"
                                 : "bg-muted"
                             )}
                           >
                             <p className="text-sm font-medium mb-1">{message.senderName}</p>
-                            <p className="text-sm">{message.content}</p>
+                            <p className="text-sm">{message.text}</p>
                             <p
                               className={cn(
                                 "text-xs mt-1",
-                                message.senderType === "admin"
+                                message.sender === "admin"
                                   ? "text-primary-foreground/70"
                                   : "text-muted-foreground"
                               )}
@@ -232,7 +233,7 @@ export default function Support() {
                 </ScrollArea>
 
                 {/* Message Input */}
-                <div className="p-4 border-t">
+                <div className="p-3 lg:p-4 border-t">
                   <form onSubmit={handleSendMessage} className="flex gap-2">
                     <Input
                       value={messageInput}

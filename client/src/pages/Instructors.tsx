@@ -10,7 +10,7 @@ import { db, storage } from "@/lib/firebase";
 import { collection, query, where, getDocs, doc, updateDoc, Timestamp } from "firebase/firestore";
 import { ref, getDownloadURL } from "firebase/storage";
 import { useEffect, useState } from "react";
-import { CheckCircle, XCircle, FileText, Car, IdCard, Clock, MapPin, DollarSign, Loader2 } from "lucide-react";
+import { CheckCircle, XCircle, FileText, Car, IdCard, Clock, MapPin, DollarSign, Loader2, Download, ZoomIn } from "lucide-react";
 import { toast } from "sonner";
 
 interface Instructor {
@@ -40,12 +40,22 @@ interface Instructor {
   updatedAt: Timestamp;
 }
 
+interface DocumentUrls {
+  driverLicense?: string;
+  technicalPassport?: string;
+  carImages?: string;
+}
+
 export default function Instructors() {
   const [instructors, setInstructors] = useState<Instructor[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedInstructor, setSelectedInstructor] = useState<Instructor | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [documentUrls, setDocumentUrls] = useState<DocumentUrls>({});
+  const [loadingDocs, setLoadingDocs] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
 
   const fetchInstructors = async () => {
     try {
@@ -68,9 +78,53 @@ export default function Instructors() {
     }
   };
 
+  const fetchDocumentUrls = async (uid: string) => {
+    try {
+      setLoadingDocs(true);
+      const docs: DocumentUrls = {};
+
+      // Fetch Driver License
+      try {
+        const driverLicenseRef = ref(storage, `teachers/${uid}/Driver License.jpg`);
+        docs.driverLicense = await getDownloadURL(driverLicenseRef);
+      } catch (error) {
+        console.log("Driver License not found");
+      }
+
+      // Fetch Technical Passport
+      try {
+        const technicalPassportRef = ref(storage, `teachers/${uid}/Technical Passport.jpg`);
+        docs.technicalPassport = await getDownloadURL(technicalPassportRef);
+      } catch (error) {
+        console.log("Technical Passport not found");
+      }
+
+      // Fetch Car Images
+      try {
+        const carImagesRef = ref(storage, `teachers/${uid}/Car Images.jpg`);
+        docs.carImages = await getDownloadURL(carImagesRef);
+      } catch (error) {
+        console.log("Car Images not found");
+      }
+
+      setDocumentUrls(docs);
+    } catch (error) {
+      console.error("Error fetching documents:", error);
+      toast.error("Failed to load documents");
+    } finally {
+      setLoadingDocs(false);
+    }
+  };
+
   useEffect(() => {
     fetchInstructors();
   }, []);
+
+  useEffect(() => {
+    if (selectedInstructor) {
+      fetchDocumentUrls(selectedInstructor.uid);
+    }
+  }, [selectedInstructor]);
 
   const handleApprove = async (instructorId: string) => {
     try {
@@ -112,12 +166,17 @@ export default function Instructors() {
     }
   };
 
+  const openImagePreview = (url: string) => {
+    setImagePreview(url);
+    setImagePreviewOpen(true);
+  };
+
   const pendingInstructors = instructors.filter((i) => i.approvalStatus === "pending");
   const approvedInstructors = instructors.filter((i) => i.approvalStatus === "approved");
   const rejectedInstructors = instructors.filter((i) => i.approvalStatus === "rejected");
 
   const InstructorCard = ({ instructor }: { instructor: Instructor }) => (
-    <Card 
+    <Card
       className="cursor-pointer hover:border-primary transition-colors"
       onClick={() => {
         setSelectedInstructor(instructor);
@@ -126,21 +185,14 @@ export default function Instructors() {
     >
       <CardHeader>
         <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <span className="text-lg font-semibold text-primary">
-                {instructor.Name[0]}{instructor.Surname[0]}
-              </span>
-            </div>
-            <div>
-              <CardTitle className="text-lg">
-                {instructor.Name} {instructor.Surname}
-              </CardTitle>
-              <CardDescription className="flex items-center gap-2 mt-1">
-                <MapPin className="h-3 w-3" />
-                {instructor.City}
-              </CardDescription>
-            </div>
+          <div>
+            <CardTitle className="text-lg">
+              {instructor.Name} {instructor.Surname}
+            </CardTitle>
+            <CardDescription className="flex items-center gap-1 mt-1">
+              <MapPin className="h-3 w-3" />
+              {instructor.City}
+            </CardDescription>
           </div>
           <Badge
             variant={
@@ -156,22 +208,18 @@ export default function Instructors() {
         </div>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-2 gap-2 text-sm">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Car className="h-4 w-4" />
-            <span>{instructor.CarType}</span>
+        <div className="space-y-2 text-sm">
+          <div className="flex items-center gap-2">
+            <Car className="h-4 w-4 text-muted-foreground" />
+            <span>{instructor.CarType} - {instructor.TeachingType}</span>
           </div>
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Clock className="h-4 w-4" />
-            <span>{instructor.LessonDuration} min</span>
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4 text-muted-foreground" />
+            <span>{instructor.LessonDuration} min lessons</span>
           </div>
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <DollarSign className="h-4 w-4" />
-            <span>City: {instructor.CityPrice} GEL</span>
-          </div>
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <DollarSign className="h-4 w-4" />
-            <span>Field: {instructor.FieldPrice} GEL</span>
+          <div className="flex items-center gap-2">
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <span>City: {instructor.CityPrice} GEL | Field: {instructor.FieldPrice} GEL</span>
           </div>
         </div>
       </CardContent>
@@ -184,14 +232,19 @@ export default function Instructors() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Instructor Verification</h1>
           <p className="text-muted-foreground mt-2">
-            Review and manage instructor applications
+            Review and approve instructor applications
           </p>
         </div>
 
         <Tabs defaultValue="pending" className="space-y-4">
           <TabsList>
             <TabsTrigger value="pending">
-              Pending ({pendingInstructors.length})
+              Pending
+              {pendingInstructors.length > 0 && (
+                <Badge variant="destructive" className="ml-2">
+                  {pendingInstructors.length}
+                </Badge>
+              )}
             </TabsTrigger>
             <TabsTrigger value="approved">
               Approved ({approvedInstructors.length})
@@ -199,9 +252,7 @@ export default function Instructors() {
             <TabsTrigger value="rejected">
               Rejected ({rejectedInstructors.length})
             </TabsTrigger>
-            <TabsTrigger value="all">
-              All ({instructors.length})
-            </TabsTrigger>
+            <TabsTrigger value="all">All ({instructors.length})</TabsTrigger>
           </TabsList>
 
           {loading ? (
@@ -213,12 +264,16 @@ export default function Instructors() {
               <TabsContent value="pending" className="space-y-4">
                 {pendingInstructors.length === 0 ? (
                   <Card>
-                    <CardContent className="py-12 text-center text-muted-foreground">
-                      No pending instructor applications
+                    <CardContent className="flex flex-col items-center justify-center py-12">
+                      <CheckCircle className="h-12 w-12 text-muted-foreground mb-4" />
+                      <p className="text-lg font-medium">No pending applications</p>
+                      <p className="text-sm text-muted-foreground">
+                        All instructor applications have been reviewed
+                      </p>
                     </CardContent>
                   </Card>
                 ) : (
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                     {pendingInstructors.map((instructor) => (
                       <InstructorCard key={instructor.uid} instructor={instructor} />
                     ))}
@@ -229,12 +284,13 @@ export default function Instructors() {
               <TabsContent value="approved" className="space-y-4">
                 {approvedInstructors.length === 0 ? (
                   <Card>
-                    <CardContent className="py-12 text-center text-muted-foreground">
-                      No approved instructors yet
+                    <CardContent className="flex flex-col items-center justify-center py-12">
+                      <CheckCircle className="h-12 w-12 text-muted-foreground mb-4" />
+                      <p className="text-lg font-medium">No approved instructors</p>
                     </CardContent>
                   </Card>
                 ) : (
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
                     {approvedInstructors.map((instructor) => (
                       <InstructorCard key={instructor.uid} instructor={instructor} />
                     ))}
@@ -245,12 +301,13 @@ export default function Instructors() {
               <TabsContent value="rejected" className="space-y-4">
                 {rejectedInstructors.length === 0 ? (
                   <Card>
-                    <CardContent className="py-12 text-center text-muted-foreground">
-                      No rejected instructors
+                    <CardContent className="flex flex-col items-center justify-center py-12">
+                      <XCircle className="h-12 w-12 text-muted-foreground mb-4" />
+                      <p className="text-lg font-medium">No rejected applications</p>
                     </CardContent>
                   </Card>
                 ) : (
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
                     {rejectedInstructors.map((instructor) => (
                       <InstructorCard key={instructor.uid} instructor={instructor} />
                     ))}
@@ -259,7 +316,7 @@ export default function Instructors() {
               </TabsContent>
 
               <TabsContent value="all" className="space-y-4">
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
                   {instructors.map((instructor) => (
                     <InstructorCard key={instructor.uid} instructor={instructor} />
                   ))}
@@ -272,7 +329,7 @@ export default function Instructors() {
 
       {/* Instructor Detail Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh]">
+        <DialogContent className="max-w-4xl max-h-[90vh] w-[95vw] sm:w-full">
           <DialogHeader>
             <DialogTitle>Instructor Details</DialogTitle>
             <DialogDescription>
@@ -281,7 +338,7 @@ export default function Instructors() {
           </DialogHeader>
 
           {selectedInstructor && (
-            <ScrollArea className="h-[60vh] pr-4">
+            <ScrollArea className="h-[70vh] pr-4">
               <div className="space-y-6">
                 {/* Personal Information */}
                 <div>
@@ -364,57 +421,196 @@ export default function Instructors() {
                 {/* Documents Section */}
                 <div>
                   <h3 className="text-lg font-semibold mb-3">Documents</h3>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Documents are stored in Firebase Storage. Access Firebase Console to view uploaded files.
-                  </p>
-                  <div className="grid gap-2">
-                    <div className="flex items-center gap-2 p-3 border rounded-lg">
-                      <FileText className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm">Driving License</span>
+                  {loadingDocs ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                      <span className="ml-2 text-sm text-muted-foreground">Loading documents...</span>
                     </div>
-                    <div className="flex items-center gap-2 p-3 border rounded-lg">
-                      <FileText className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm">Car Technical Passport</span>
+                  ) : (
+                    <div className="space-y-4">
+                      {/* Driver License */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            <IdCard className="h-4 w-4 text-muted-foreground" />
+                            <span className="font-medium">Driving License</span>
+                          </div>
+                          {documentUrls.driverLicense && (
+                            <div className="flex gap-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => openImagePreview(documentUrls.driverLicense!)}
+                              >
+                                <ZoomIn className="h-4 w-4 mr-1" />
+                                View
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                asChild
+                              >
+                                <a href={documentUrls.driverLicense} target="_blank" rel="noopener noreferrer" download>
+                                  <Download className="h-4 w-4 mr-1" />
+                                  Download
+                                </a>
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                        {documentUrls.driverLicense ? (
+                          <img
+                            src={documentUrls.driverLicense}
+                            alt="Driver License"
+                            className="w-full h-48 object-cover rounded-lg border cursor-pointer hover:opacity-80 transition-opacity"
+                            onClick={() => openImagePreview(documentUrls.driverLicense!)}
+                          />
+                        ) : (
+                          <div className="w-full h-48 bg-muted rounded-lg border flex items-center justify-center">
+                            <p className="text-sm text-muted-foreground">Document not uploaded</p>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Technical Passport */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            <FileText className="h-4 w-4 text-muted-foreground" />
+                            <span className="font-medium">Car Technical Passport</span>
+                          </div>
+                          {documentUrls.technicalPassport && (
+                            <div className="flex gap-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => openImagePreview(documentUrls.technicalPassport!)}
+                              >
+                                <ZoomIn className="h-4 w-4 mr-1" />
+                                View
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                asChild
+                              >
+                                <a href={documentUrls.technicalPassport} target="_blank" rel="noopener noreferrer" download>
+                                  <Download className="h-4 w-4 mr-1" />
+                                  Download
+                                </a>
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                        {documentUrls.technicalPassport ? (
+                          <img
+                            src={documentUrls.technicalPassport}
+                            alt="Technical Passport"
+                            className="w-full h-48 object-cover rounded-lg border cursor-pointer hover:opacity-80 transition-opacity"
+                            onClick={() => openImagePreview(documentUrls.technicalPassport!)}
+                          />
+                        ) : (
+                          <div className="w-full h-48 bg-muted rounded-lg border flex items-center justify-center">
+                            <p className="text-sm text-muted-foreground">Document not uploaded</p>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Car Images */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            <Car className="h-4 w-4 text-muted-foreground" />
+                            <span className="font-medium">Car Photos</span>
+                          </div>
+                          {documentUrls.carImages && (
+                            <div className="flex gap-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => openImagePreview(documentUrls.carImages!)}
+                              >
+                                <ZoomIn className="h-4 w-4 mr-1" />
+                                View
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                asChild
+                              >
+                                <a href={documentUrls.carImages} target="_blank" rel="noopener noreferrer" download>
+                                  <Download className="h-4 w-4 mr-1" />
+                                  Download
+                                </a>
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                        {documentUrls.carImages ? (
+                          <img
+                            src={documentUrls.carImages}
+                            alt="Car Images"
+                            className="w-full h-48 object-cover rounded-lg border cursor-pointer hover:opacity-80 transition-opacity"
+                            onClick={() => openImagePreview(documentUrls.carImages!)}
+                          />
+                        ) : (
+                          <div className="w-full h-48 bg-muted rounded-lg border flex items-center justify-center">
+                            <p className="text-sm text-muted-foreground">Document not uploaded</p>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 p-3 border rounded-lg">
-                      <FileText className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm">Car Photos</span>
-                    </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Action Buttons */}
-                {selectedInstructor.approvalStatus === "pending" && (
-                  <div className="flex gap-3 pt-4">
-                    <Button
-                      className="flex-1"
-                      onClick={() => handleApprove(selectedInstructor.uid)}
-                      disabled={actionLoading}
-                    >
-                      {actionLoading ? (
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                      ) : (
-                        <CheckCircle className="h-4 w-4 mr-2" />
-                      )}
-                      Approve Instructor
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      className="flex-1"
-                      onClick={() => handleReject(selectedInstructor.uid)}
-                      disabled={actionLoading}
-                    >
-                      {actionLoading ? (
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                      ) : (
-                        <XCircle className="h-4 w-4 mr-2" />
-                      )}
-                      Reject Application
-                    </Button>
-                  </div>
-                )}
+                <div className="flex gap-3 pt-4">
+                  <Button
+                    className="flex-1"
+                    onClick={() => handleApprove(selectedInstructor.uid)}
+                    disabled={actionLoading || selectedInstructor.approvalStatus === "approved"}
+                  >
+                    {actionLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <CheckCircle className="h-4 w-4 mr-2" />
+                    )}
+                    {selectedInstructor.approvalStatus === "approved" ? "Already Approved" : "Approve Instructor"}
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    className="flex-1"
+                    onClick={() => handleReject(selectedInstructor.uid)}
+                    disabled={actionLoading || selectedInstructor.approvalStatus === "rejected"}
+                  >
+                    {actionLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <XCircle className="h-4 w-4 mr-2" />
+                    )}
+                    {selectedInstructor.approvalStatus === "rejected" ? "Already Rejected" : "Reject Application"}
+                  </Button>
+                </div>
               </div>
             </ScrollArea>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Image Preview Dialog */}
+      <Dialog open={imagePreviewOpen} onOpenChange={setImagePreviewOpen}>
+        <DialogContent className="max-w-5xl">
+          <DialogHeader>
+            <DialogTitle>Document Preview</DialogTitle>
+          </DialogHeader>
+          {imagePreview && (
+            <div className="w-full">
+              <img
+                src={imagePreview}
+                alt="Document Preview"
+                className="w-full h-auto max-h-[80vh] object-contain rounded-lg"
+              />
+            </div>
           )}
         </DialogContent>
       </Dialog>
