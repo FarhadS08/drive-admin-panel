@@ -111,3 +111,13 @@
 - [x] Ensure proper spacing and touch targets for mobile
 - [x] Test on various screen sizes (320px, 768px, 1024px, 1440px)
 - [x] Fix any overflow or layout issues on small screens
+
+
+## Fix Instructor Query and Document Display
+- [ ] Update Instructors page to query for `type: "teacher"` instead of relying on collection name
+- [ ] Verify instructors are fetched from correct Firestore collection (users collection)
+- [ ] Update document viewer to read from `docs` field in instructor document
+- [ ] Parse and display documents from `docs` object structure
+- [ ] Test with real instructor data to ensure all pending instructors appear
+- [ ] Verify approve/reject updates `approvalStatus` correctly
+- [ ] Ensure newly signed-up instructors appear immediately in pending list

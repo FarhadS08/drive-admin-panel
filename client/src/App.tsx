@@ -8,6 +8,7 @@ import DashboardLayout from "./components/DashboardLayout";
 import Home from "./pages/Home";
 import Instructors from "./pages/Instructors";
 import Support from "./pages/Support";
+import TestTabs from "./pages/TestTabs";
 
 function Router() {
   return (
@@ -15,6 +16,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/instructors" component={Instructors} />
       <Route path="/support" component={Support} />
+      <Route path="/test-tabs" component={TestTabs} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

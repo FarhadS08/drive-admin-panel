@@ -2,7 +2,7 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+// import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -15,29 +15,31 @@ import { toast } from "sonner";
 
 interface Instructor {
   uid: string;
-  Email: string;
-  Name: string;
-  Surname: string;
-  Phone: string;
+  email?: string;
+  firstname?: string;
+  lastname?: string;
+  phone?: string;
   type: string;
   photoURL?: string;
-  City: string;
+  city?: string;
   cityCode?: string;
-  CityPrice: number;
-  FieldPrice: number;
-  CarType: string;
-  TeachingType: string;
-  LessonDuration: string;
-  PersonalId: string;
-  BirthDate: string;
-  approvalStatus: "pending" | "approved" | "rejected";
-  isWorking: boolean;
-  contractAccepted: boolean;
+  cityPrice?: string;
+  fieldPrice?: string;
+  carType?: string;
+  teachingType?: string;
+  lessonDuration?: string;
+  personalId?: string;
+  dateOfBirth?: string;
+  approvalStatus?: "pending" | "approved" | "rejected";
+  status?: string;
+  isWorking?: boolean;
+  contractAccepted?: boolean;
   contractAcceptedAt?: Timestamp;
   rating?: number;
   reviewCount?: number;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
+  docs?: any;
 }
 
 interface DocumentUrls {
@@ -56,6 +58,7 @@ export default function Instructors() {
   const [loadingDocs, setLoadingDocs] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"pending" | "approved" | "rejected" | "all">("pending");
 
   const fetchInstructors = async () => {
     try {
@@ -187,11 +190,11 @@ export default function Instructors() {
         <div className="flex items-start justify-between">
           <div>
             <CardTitle className="text-lg">
-              {instructor.Name} {instructor.Surname}
+              {instructor.firstname} {instructor.lastname}
             </CardTitle>
             <CardDescription className="flex items-center gap-1 mt-1">
               <MapPin className="h-3 w-3" />
-              {instructor.City}
+              {instructor.city}
             </CardDescription>
           </div>
           <Badge
@@ -211,15 +214,15 @@ export default function Instructors() {
         <div className="space-y-2 text-sm">
           <div className="flex items-center gap-2">
             <Car className="h-4 w-4 text-muted-foreground" />
-            <span>{instructor.CarType} - {instructor.TeachingType}</span>
+            <span>{instructor.carType} - {instructor.teachingType}</span>
           </div>
           <div className="flex items-center gap-2">
             <Clock className="h-4 w-4 text-muted-foreground" />
-            <span>{instructor.LessonDuration} min lessons</span>
+            <span>{instructor.lessonDuration} min lessons</span>
           </div>
           <div className="flex items-center gap-2">
             <DollarSign className="h-4 w-4 text-muted-foreground" />
-            <span>City: {instructor.CityPrice} GEL | Field: {instructor.FieldPrice} GEL</span>
+            <span>City: {instructor.cityPrice} GEL | Field: {instructor.fieldPrice} GEL</span>
           </div>
         </div>
       </CardContent>
@@ -236,24 +239,46 @@ export default function Instructors() {
           </p>
         </div>
 
-        <Tabs defaultValue="pending" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="pending">
+        <div className="space-y-4">
+          <div className="inline-flex h-9 w-fit items-center justify-center rounded-lg bg-muted p-[3px] text-muted-foreground">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setActiveTab("pending")}
+              className={activeTab === "pending" ? "bg-background text-foreground shadow-sm" : ""}
+            >
               Pending
               {pendingInstructors.length > 0 && (
                 <Badge variant="destructive" className="ml-2">
                   {pendingInstructors.length}
                 </Badge>
               )}
-            </TabsTrigger>
-            <TabsTrigger value="approved">
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setActiveTab("approved")}
+              className={activeTab === "approved" ? "bg-background text-foreground shadow-sm" : ""}
+            >
               Approved ({approvedInstructors.length})
-            </TabsTrigger>
-            <TabsTrigger value="rejected">
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setActiveTab("rejected")}
+              className={activeTab === "rejected" ? "bg-background text-foreground shadow-sm" : ""}
+            >
               Rejected ({rejectedInstructors.length})
-            </TabsTrigger>
-            <TabsTrigger value="all">All ({instructors.length})</TabsTrigger>
-          </TabsList>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setActiveTab("all")}
+              className={activeTab === "all" ? "bg-background text-foreground shadow-sm" : ""}
+            >
+              All ({instructors.length})
+            </Button>
+          </div>
 
           {loading ? (
             <div className="flex items-center justify-center py-12">
@@ -261,70 +286,76 @@ export default function Instructors() {
             </div>
           ) : (
             <>
-              <TabsContent value="pending" className="space-y-4">
-                {pendingInstructors.length === 0 ? (
-                  <Card>
-                    <CardContent className="flex flex-col items-center justify-center py-12">
-                      <CheckCircle className="h-12 w-12 text-muted-foreground mb-4" />
-                      <p className="text-lg font-medium">No pending applications</p>
-                      <p className="text-sm text-muted-foreground">
-                        All instructor applications have been reviewed
-                      </p>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-                    {pendingInstructors.map((instructor) => (
-                      <InstructorCard key={instructor.uid} instructor={instructor} />
-                    ))}
-                  </div>
-                )}
-              </TabsContent>
+              {activeTab === "pending" && (
+                <div className="space-y-4">
+                  {pendingInstructors.length === 0 ? (
+                    <Card>
+                      <CardContent className="flex flex-col items-center justify-center py-12">
+                        <CheckCircle className="h-12 w-12 text-muted-foreground mb-4" />
+                        <p className="text-lg font-medium">No pending applications</p>
+                        <p className="text-sm text-muted-foreground">
+                          All instructor applications have been reviewed
+                        </p>
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                      {pendingInstructors.map((instructor) => (
+                        <InstructorCard key={instructor.uid} instructor={instructor} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
-              <TabsContent value="approved" className="space-y-4">
-                {approvedInstructors.length === 0 ? (
-                  <Card>
-                    <CardContent className="flex flex-col items-center justify-center py-12">
-                      <CheckCircle className="h-12 w-12 text-muted-foreground mb-4" />
-                      <p className="text-lg font-medium">No approved instructors</p>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
-                    {approvedInstructors.map((instructor) => (
-                      <InstructorCard key={instructor.uid} instructor={instructor} />
-                    ))}
-                  </div>
-                )}
-              </TabsContent>
+              {activeTab === "approved" && (
+                <div className="space-y-4">
+                  {approvedInstructors.length === 0 ? (
+                    <Card>
+                      <CardContent className="flex flex-col items-center justify-center py-12">
+                        <CheckCircle className="h-12 w-12 text-muted-foreground mb-4" />
+                        <p className="text-lg font-medium">No approved instructors</p>
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
+                      {approvedInstructors.map((instructor) => (
+                        <InstructorCard key={instructor.uid} instructor={instructor} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
-              <TabsContent value="rejected" className="space-y-4">
-                {rejectedInstructors.length === 0 ? (
-                  <Card>
-                    <CardContent className="flex flex-col items-center justify-center py-12">
-                      <XCircle className="h-12 w-12 text-muted-foreground mb-4" />
-                      <p className="text-lg font-medium">No rejected applications</p>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
-                    {rejectedInstructors.map((instructor) => (
-                      <InstructorCard key={instructor.uid} instructor={instructor} />
-                    ))}
-                  </div>
-                )}
-              </TabsContent>
+              {activeTab === "rejected" && (
+                <div className="space-y-4">
+                  {rejectedInstructors.length === 0 ? (
+                    <Card>
+                      <CardContent className="flex flex-col items-center justify-center py-12">
+                        <XCircle className="h-12 w-12 text-muted-foreground mb-4" />
+                        <p className="text-lg font-medium">No rejected applications</p>
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
+                      {rejectedInstructors.map((instructor) => (
+                        <InstructorCard key={instructor.uid} instructor={instructor} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
-              <TabsContent value="all" className="space-y-4">
+              {activeTab === "all" && (
                 <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
                   {instructors.map((instructor) => (
                     <InstructorCard key={instructor.uid} instructor={instructor} />
                   ))}
                 </div>
-              </TabsContent>
+              )}
             </>
           )}
-        </Tabs>
+        </div>
       </div>
 
       {/* Instructor Detail Dialog */}
@@ -347,28 +378,28 @@ export default function Instructors() {
                     <div>
                       <p className="text-sm text-muted-foreground">Full Name</p>
                       <p className="font-medium">
-                        {selectedInstructor.Name} {selectedInstructor.Surname}
+                        {selectedInstructor.firstname} {selectedInstructor.lastname}
                       </p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Email</p>
-                      <p className="font-medium">{selectedInstructor.Email}</p>
+                      <p className="font-medium">{selectedInstructor.email}</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Phone</p>
-                      <p className="font-medium">{selectedInstructor.Phone}</p>
+                      <p className="font-medium">{selectedInstructor.phone}</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Personal ID</p>
-                      <p className="font-medium">{selectedInstructor.PersonalId}</p>
+                      <p className="font-medium">{selectedInstructor.personalId}</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Birth Date</p>
-                      <p className="font-medium">{selectedInstructor.BirthDate}</p>
+                      <p className="font-medium">{selectedInstructor.dateOfBirth}</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">City</p>
-                      <p className="font-medium">{selectedInstructor.City}</p>
+                      <p className="font-medium">{selectedInstructor.city}</p>
                     </div>
                   </div>
                 </div>
@@ -381,23 +412,23 @@ export default function Instructors() {
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <p className="text-sm text-muted-foreground">Car Type</p>
-                      <p className="font-medium">{selectedInstructor.CarType}</p>
+                      <p className="font-medium">{selectedInstructor.carType}</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Teaching Type</p>
-                      <p className="font-medium">{selectedInstructor.TeachingType}</p>
+                      <p className="font-medium">{selectedInstructor.teachingType}</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Lesson Duration</p>
-                      <p className="font-medium">{selectedInstructor.LessonDuration} minutes</p>
+                      <p className="font-medium">{selectedInstructor.lessonDuration} minutes</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">City Price</p>
-                      <p className="font-medium">{selectedInstructor.CityPrice} GEL</p>
+                      <p className="font-medium">{selectedInstructor.cityPrice} GEL</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Field Price</p>
-                      <p className="font-medium">{selectedInstructor.FieldPrice} GEL</p>
+                      <p className="font-medium">{selectedInstructor.fieldPrice} GEL</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Status</p>
