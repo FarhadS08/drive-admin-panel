@@ -1,0 +1,87 @@
+const ASSETS = {
+  logo: "/logo.png"
+};
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="m16 16 4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CartIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect
+        x="3"
+        y="6"
+        width="18"
+        height="14"
+        rx="2.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+      <path d="M3 10h18" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path
+        d="M15.5 12.5h5.5V17h-5.5a2.2 2.2 0 1 1 0-4.5Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <circle cx="16.9" cy="14.75" r="0.8" fill="currentColor" />
+    </svg>
+  );
+}
+
+function UserIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="8" r="3.4" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M5 20a7 7 0 0 1 14 0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export default function TeacherDashboardHeader({ navItems, searchId = "teacher-dashboard-search" }) {
+  return (
+    <>
+      <header className="teacher-dashboard-topbar">
+        <a className="teacher-dashboard-logo" href="/teacher/home">
+          <img src={ASSETS.logo} alt="Drive" />
+        </a>
+
+        <label className="teacher-dashboard-search" htmlFor={searchId}>
+          <input id={searchId} type="text" placeholder="ძიება..." />
+          <SearchIcon />
+        </label>
+
+        <nav className="teacher-dashboard-actions" aria-label="User actions">
+          <a href="#" className="teacher-dashboard-action-link">
+            <CartIcon />
+            <span>გადახდები</span>
+          </a>
+          <a href="/login?role=teacher" className="teacher-dashboard-action-link">
+            <UserIcon />
+            <span>შესვლა</span>
+          </a>
+        </nav>
+      </header>
+
+      <nav className="teacher-dashboard-nav" aria-label="Teacher menu">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <a key={item.label} className={`teacher-dashboard-nav-item ${item.active ? "is-active" : ""}`} href={item.href}>
+              <Icon />
+              <span>{item.label}</span>
+            </a>
+          );
+        })}
+      </nav>
+    </>
+  );
+}
