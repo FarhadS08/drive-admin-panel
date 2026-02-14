@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { signInTeacher } from "@/services/authService";
@@ -40,6 +40,14 @@ const ROLE_LOGIN_REDIRECTS = {
 };
 
 export default function Login() {
+  return (
+    <Suspense>
+      <LoginContent />
+    </Suspense>
+  );
+}
+
+function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const role = searchParams?.get('role')?.toLowerCase() || null;
