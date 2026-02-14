@@ -1,9 +1,15 @@
-import Link from "next/link";
+'use client';
+
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { useAuth } from '@/lib/AuthContext';
 
 const ASSETS = {
   call: "/call.png",
   key: "/key.png",
   visibilityOff: "/visibility-off.png",
+  visibilityOn: "/visibility-on.png",
   arrow: "https://www.figma.com/api/mcp/asset/7848efef-f15e-4c36-acc0-2c1e71af5e13",
   orb: "/orb.png",
   logo: "/logo.png"
@@ -29,19 +35,74 @@ const ROLE_RECOVERY_LINKS = {
   teacher: "/password-recovery?role=teacher"
 };
 
-const ROLE_LOGIN_REDIRECTS = {
+const ROLE_REDIRECTS = {
   student: "/student/home",
-  teacher: "/password-recovery?role=teacher"
+  teacher: "/teacher/home"
 };
 
-export default function Login({ searchParams }) {
-  const role =
-    typeof searchParams?.role === "string" ? searchParams.role.toLowerCase() : null;
+function LoginContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { signIn } = useAuth();
+
+  const role = searchParams.get('role')?.toLowerCase() || null;
   const roleLabel = ROLE_LABELS[role] ?? null;
   const registerHref = ROLE_REGISTER_LINKS[role] ?? "/register/student";
   const registerText = ROLE_REGISTER_TEXT[role] ?? "რეგისტრაცია";
   const recoveryHref = ROLE_RECOVERY_LINKS[role] ?? "/password-recovery";
-  const submitHref = ROLE_LOGIN_REDIRECTS[role] ?? "/password-recovery";
+  const redirectTo = ROLE_REDIRECTS[role] ?? "/student/home";
+
+  const [formData, setFormData] = useState({
+    email: '',
+    password: '',
+    remember: false,
+  });
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value,
+    }));
+    if (error) setError('');
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (!formData.email || !formData.password) {
+      setError('შეავსეთ ყველა ველი');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const user = await signIn(formData.email, formData.password);
+
+      if (user) {
+        router.push(redirectTo);
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+      if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+        setError('არასწორი ელფოსტა ან პაროლი');
+      } else if (error.code === 'auth/invalid-email') {
+        setError('არასწორი ელფოსტის ფორმატი');
+      } else if (error.code === 'auth/too-many-requests') {
+        setError('ძალიან ბევრი მცდელობა. სცადეთ მოგვიანებით.');
+      } else {
+        setError('შესვლა ვერ მოხერხდა. სცადეთ თავიდან.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <main className="login-page">
@@ -56,20 +117,27 @@ export default function Login({ searchParams }) {
           <span className="title-accent">ანგარიშზე!</span>
         </h1>
 
-        <div className="login-form">
+        {error && (
+          <div className="error-message" style={{ color: 'red', marginBottom: '1rem', textAlign: 'center' }}>
+            {error}
+          </div>
+        )}
+
+        <form className="login-form" onSubmit={handleSubmit}>
           <div className="field">
-            <label className="label" htmlFor="phone">
-              მობილურის ნომერი
+            <label className="label" htmlFor="email">
+              ელფოსტა
             </label>
-            <div className="input-wrapper">
+            <div className={`input-wrapper ${formData.email ? 'is-active' : ''}`}>
               <img className="icon" src={ASSETS.call} alt="" aria-hidden="true" />
               <input
-                id="phone"
-                name="phone"
-                type="tel"
-                placeholder="მობილურის ნომერი"
-                inputMode="tel"
-                autoComplete="tel"
+                id="email"
+                name="email"
+                type="email"
+                placeholder="ელფოსტა"
+                autoComplete="email"
+                value={formData.email}
+                onChange={handleChange}
               />
             </div>
           </div>
@@ -78,27 +146,40 @@ export default function Login({ searchParams }) {
             <label className="label" htmlFor="password">
               პაროლი
             </label>
-            <div className="input-wrapper is-active">
+            <div className={`input-wrapper ${formData.password ? 'is-active' : ''}`}>
               <img className="icon" src={ASSETS.key} alt="" aria-hidden="true" />
               <input
                 id="password"
                 name="password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 placeholder="*************"
                 autoComplete="current-password"
+                value={formData.password}
+                onChange={handleChange}
               />
-              <img
-                className="icon icon-right"
-                src={ASSETS.visibilityOff}
-                alt=""
-                aria-hidden="true"
-              />
+              <button
+                type="button"
+                className="toggle-password"
+                onClick={() => setShowPassword(!showPassword)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+              >
+                <img
+                  className="icon icon-right"
+                  src={showPassword ? ASSETS.visibilityOn : ASSETS.visibilityOff}
+                  alt={showPassword ? 'დამალვა' : 'ჩვენება'}
+                />
+              </button>
             </div>
           </div>
 
           <div className="row">
             <label className="remember">
-              <input type="checkbox" name="remember" />
+              <input
+                type="checkbox"
+                name="remember"
+                checked={formData.remember}
+                onChange={handleChange}
+              />
               <span className="checkbox" aria-hidden="true" />
               <span className="remember-text">დამახსოვრება</span>
             </label>
@@ -107,11 +188,15 @@ export default function Login({ searchParams }) {
             </Link>
           </div>
 
-          <Link className="primary-button" href={submitHref}>
-            <span className="button-text">შესვლა</span>
-            <img className="button-icon" src={ASSETS.arrow} alt="" aria-hidden="true" />
-          </Link>
-        </div>
+          <button
+            className={`primary-button ${loading ? 'is-loading' : ''}`}
+            type="submit"
+            disabled={loading}
+          >
+            <span className="button-text">{loading ? 'იტვირთება...' : 'შესვლა'}</span>
+            {!loading && <img className="button-icon" src={ASSETS.arrow} alt="" aria-hidden="true" />}
+          </button>
+        </form>
 
         <div className="register">
           <span className="register-text">ჯერ არგაქვს ანგარიში?</span>
@@ -121,5 +206,13 @@ export default function Login({ searchParams }) {
         </div>
       </section>
     </main>
+  );
+}
+
+export default function Login() {
+  return (
+    <Suspense fallback={<div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>}>
+      <LoginContent />
+    </Suspense>
   );
 }

@@ -1,10 +1,13 @@
-"use client";
+'use client';
 
-import { useState } from "react";
+import { useEffect, useState } from 'react';
+import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { useAuth } from '@/lib/AuthContext';
 
 const ASSETS = {
-  logo: "/logo.png",
-  chat: "/chat-plus.png"
+  logo: '/logo.png',
+  chat: '/chat-plus.png',
 };
 
 function HomeIcon() {
@@ -91,16 +94,7 @@ function ShieldIcon() {
 function CartIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect
-        x="3"
-        y="6"
-        width="18"
-        height="14"
-        rx="2.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      />
+      <rect x="3" y="6" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" />
       <path d="M3 10h18" fill="none" stroke="currentColor" strokeWidth="2" />
       <path
         d="M15.5 12.5h5.5V17h-5.5a2.2 2.2 0 1 1 0-4.5Z"
@@ -155,40 +149,42 @@ function TrafficSmallIcon() {
 }
 
 const MENU_ITEMS = [
-  { label: "მთავარი", icon: HomeIcon, href: "/student/home" },
-  { label: "გეგმები", icon: BookmarkIcon, href: "/student/plans", active: true },
-  { label: "პარამეტრები", icon: GearIcon, href: "/student/settings" },
-  { label: "ისტორიები", icon: HistoryIcon, href: "/student/history" },
-  { label: "წესები და პირობები", icon: ShieldIcon, href: "/student/terms" }
+  { label: 'მთავარი', icon: HomeIcon, href: '/student/home' },
+  { label: 'გეგმები', icon: BookmarkIcon, href: '/student/plans', active: true },
+  { label: 'პარამეტრები', icon: GearIcon, href: '/student/settings' },
+  { label: 'ისტორიები', icon: HistoryIcon, href: '/student/history' },
+  { label: 'წესები და პირობები', icon: ShieldIcon, href: '/student/terms' },
 ];
 
-const DAYS = [14, 15, 16, 17, 18, 19, 20];
+const LEFT_COLUMN = ['09:00', '10:00', '11:00', '12:00'];
+const RIGHT_COLUMN = ['13:00', '14:00', '15:00', '16:00'];
 
-const SCHEDULE_BY_DAY = {
-  14: {
-    "09:00": { title: "მოედნის გაკვეთილი", range: "09:00-10:00", type: "field" },
-    "10:00": { title: "ქალაქის გაკვეთილი", range: "10:00-11:00", type: "city" }
-  },
-  15: {
-    "13:00": { title: "ქალაქის გაკვეთილი", range: "13:00-14:00", type: "city" }
-  },
-  16: {
-    "09:00": { title: "მოედნის გაკვეთილი", range: "09:00-10:00", type: "field" }
-  },
-  17: {},
-  18: {
-    "14:00": { title: "ქალაქის გაკვეთილი", range: "14:00-15:00", type: "city" }
-  },
-  19: {},
-  20: {}
-};
+// Generate next 7 days
+function getNextDays(count = 7) {
+  const days = [];
+  const today = new Date();
 
-const LEFT_COLUMN = ["09:00", "10:00", "11:00", "12:00"];
-const RIGHT_COLUMN = ["13:00", "14:00", "15:00", "16:00"];
+  for (let i = 0; i < count; i++) {
+    const date = new Date(today);
+    date.setDate(date.getDate() + i);
+    days.push({
+      date: date.toISOString().split('T')[0],
+      day: date.getDate(),
+      label: i === 0 ? 'დღეს' : i === 1 ? 'ხვალ' : getDayName(date.getDay()),
+    });
+  }
+
+  return days;
+}
+
+function getDayName(dayIndex) {
+  const days = ['კვი', 'ორშ', 'სამ', 'ოთხ', 'ხუთ', 'პარ', 'შაბ'];
+  return days[dayIndex];
+}
 
 function ScheduleSlot({ time, schedule }) {
   const lesson = schedule[time];
-  const stateClass = lesson ? `is-booked is-${lesson.type}` : "is-empty";
+  const stateClass = lesson ? `is-booked is-${lesson.type}` : 'is-empty';
 
   return (
     <div className={`student-plans-slot ${stateClass}`}>
@@ -199,7 +195,7 @@ function ScheduleSlot({ time, schedule }) {
             <p className="student-plans-slot-range">{lesson.range}</p>
           </div>
           <span className="student-plans-slot-icon" aria-hidden="true">
-            {lesson.type === "field" ? <ConeSmallIcon /> : <TrafficSmallIcon />}
+            {lesson.type === 'field' ? <ConeSmallIcon /> : <TrafficSmallIcon />}
           </span>
         </>
       ) : (
@@ -224,8 +220,79 @@ function Column({ times, schedule }) {
 }
 
 export default function StudentPlansPage() {
-  const [selectedDay, setSelectedDay] = useState(DAYS[0]);
-  const schedule = SCHEDULE_BY_DAY[selectedDay] || {};
+  const { user, loading: authLoading } = useAuth();
+  const [days] = useState(getNextDays(7));
+  const [selectedDay, setSelectedDay] = useState(days[0]);
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchBookings() {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const bookingsQuery = query(
+          collection(db, 'bookings'),
+          where('studentId', '==', user.uid),
+          where('status', 'in', ['pending', 'confirmed']),
+          orderBy('date', 'asc')
+        );
+        const snapshot = await getDocs(bookingsQuery);
+
+        const fetchedBookings = snapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }));
+        setBookings(fetchedBookings);
+      } catch (error) {
+        console.error('Error fetching bookings:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    if (!authLoading) {
+      fetchBookings();
+    }
+  }, [user, authLoading]);
+
+  // Build schedule for selected day from bookings
+  const schedule = {};
+  bookings
+    .filter((b) => b.date === selectedDay.date)
+    .forEach((booking) => {
+      booking.times?.forEach((time) => {
+        const endHour = String(Number(time.slice(0, 2)) + 1).padStart(2, '0');
+        schedule[time] = {
+          title: booking.classType === 'training' ? 'მოედნის გაკვეთილი' : 'ქალაქის გაკვეთილი',
+          range: `${time}-${endHour}:00`,
+          type: booking.classType === 'training' ? 'field' : 'city',
+          teacherName: booking.teacherName,
+        };
+      });
+    });
+
+  if (authLoading || loading) {
+    return (
+      <main className="student-home-page student-plans-page">
+        <div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="student-home-page student-plans-page">
+        <div style={{ textAlign: 'center', padding: '3rem' }}>
+          <p>გთხოვთ შეხვიდეთ სისტემაში</p>
+          <a href="/login?role=student">შესვლა</a>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="student-home-page student-plans-page">
@@ -258,7 +325,7 @@ export default function StudentPlansPage() {
             <a
               key={item.label}
               href={item.href}
-              className={`student-home-menu-item ${item.active ? "is-active" : ""}`}
+              className={`student-home-menu-item ${item.active ? 'is-active' : ''}`}
             >
               <Icon />
               <span>{item.label}</span>
@@ -269,16 +336,16 @@ export default function StudentPlansPage() {
 
       <section className="student-plans-content" aria-label="Lesson plans">
         <div className="student-plans-days" role="tablist" aria-label="Select date">
-          {DAYS.map((day) => (
+          {days.map((day) => (
             <button
-              key={day}
+              key={day.date}
               type="button"
-              className={`student-plans-day ${day === selectedDay ? "is-active" : ""}`}
-              aria-selected={day === selectedDay}
+              className={`student-plans-day ${day.date === selectedDay.date ? 'is-active' : ''}`}
+              aria-selected={day.date === selectedDay.date}
               onClick={() => setSelectedDay(day)}
             >
-              <span>დეს</span>
-              <strong>{day}</strong>
+              <span>{day.label}</span>
+              <strong>{day.day}</strong>
             </button>
           ))}
         </div>

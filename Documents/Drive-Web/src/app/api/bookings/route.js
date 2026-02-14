@@ -1,0 +1,333 @@
+import { NextResponse } from 'next/server';
+import { collection, query, where, getDocs, orderBy, doc, getDoc, updateDoc, addDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+
+export const dynamic = 'force-dynamic';
+
+// Valid booking statuses
+const BOOKING_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled', 'no-show'];
+
+// GET bookings for a user (student or teacher)
+export async function GET(request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const userId = searchParams.get('userId');
+    const role = searchParams.get('role') || 'student'; // 'student' or 'teacher'
+    const status = searchParams.get('status'); // optional filter
+
+    if (!userId) {
+      return NextResponse.json({ success: false, error: 'User ID required' }, { status: 400 });
+    }
+
+    // Build query based on role
+    const fieldName = role === 'teacher' ? 'teacherId' : 'studentId';
+
+    let bookingsQuery;
+    if (status) {
+      bookingsQuery = query(
+        collection(db, 'bookings'),
+        where(fieldName, '==', userId),
+        where('status', '==', status),
+        orderBy('createdAt', 'desc')
+      );
+    } else {
+      bookingsQuery = query(
+        collection(db, 'bookings'),
+        where(fieldName, '==', userId),
+        orderBy('createdAt', 'desc')
+      );
+    }
+
+    const bookingsSnap = await getDocs(bookingsQuery);
+
+    const bookings = [];
+    for (const bookingDoc of bookingsSnap.docs) {
+      const data = bookingDoc.data();
+
+      // Fetch related teacher/student info
+      let relatedUserName = '';
+      let relatedUserPhoto = '';
+
+      if (role === 'student' && data.teacherId) {
+        // Fetch teacher info for student view
+        const teacherRef = doc(db, 'users', data.teacherId);
+        const teacherSnap = await getDoc(teacherRef);
+        if (teacherSnap.exists()) {
+          const teacherData = teacherSnap.data();
+          relatedUserName = teacherData.name || `${teacherData.firstName || ''} ${teacherData.lastName || ''}`.trim();
+          relatedUserPhoto = teacherData.photoURL;
+        }
+      } else if (role === 'teacher' && data.studentId) {
+        // Fetch student info for teacher view
+        const studentRef = doc(db, 'users', data.studentId);
+        const studentSnap = await getDoc(studentRef);
+        if (studentSnap.exists()) {
+          const studentData = studentSnap.data();
+          relatedUserName = studentData.name || `${studentData.firstName || ''} ${studentData.lastName || ''}`.trim();
+          relatedUserPhoto = studentData.photoURL;
+        }
+      }
+
+      bookings.push({
+        id: bookingDoc.id,
+        ...data,
+        // Add formatted date if timestamp exists
+        formattedDate: data.date || formatTimestamp(data.createdAt),
+        // Add related user info
+        relatedUserName: relatedUserName || data.teacherName || data.studentName || 'უცნობი',
+        relatedUserPhoto,
+        // Ensure times is an array
+        times: data.times || [],
+      });
+    }
+
+    return NextResponse.json({
+      success: true,
+      count: bookings.length,
+      bookings,
+    });
+  } catch (error) {
+    console.error('Error fetching bookings:', error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
+// Helper to format Firestore timestamp
+function formatTimestamp(timestamp) {
+  if (!timestamp) return '';
+
+  try {
+    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp.seconds * 1000);
+    const months = ['იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი',
+                    'ივლისი', 'აგვისტო', 'სექტემბერი', 'ოქტომბერი', 'ნოემბერი', 'დეკემბერი'];
+    return `${date.getDate()} ${months[date.getMonth()]}`;
+  } catch {
+    return '';
+  }
+}
+
+// PUT - Update booking status (cancel, complete, no-show, reschedule)
+export async function PUT(request) {
+  try {
+    const body = await request.json();
+    const { bookingId, action, newDate, newTimes, userId, userRole } = body;
+
+    if (!bookingId || !action) {
+      return NextResponse.json(
+        { success: false, error: 'bookingId and action are required' },
+        { status: 400 }
+      );
+    }
+
+    const bookingRef = doc(db, 'bookings', bookingId);
+    const bookingSnap = await getDoc(bookingRef);
+
+    if (!bookingSnap.exists()) {
+      return NextResponse.json({ success: false, error: 'Booking not found' }, { status: 404 });
+    }
+
+    const booking = bookingSnap.data();
+    const batch = writeBatch(db);
+
+    switch (action) {
+      case 'cancel': {
+        // Check cancellation policy (24 hours before)
+        const bookingDateTime = new Date(`${booking.date}T${booking.times[0] || '09:00'}`);
+        const now = new Date();
+        const hoursUntilLesson = (bookingDateTime - now) / (1000 * 60 * 60);
+
+        const canRefund = hoursUntilLesson >= 24;
+
+        // Update booking status
+        batch.update(bookingRef, {
+          status: 'cancelled',
+          cancelledAt: serverTimestamp(),
+          cancelledBy: userId,
+          cancelledByRole: userRole,
+          refundEligible: canRefund,
+          updatedAt: serverTimestamp(),
+        });
+
+        // Release the booked slots
+        for (const time of booking.times || []) {
+          const slotId = `${booking.teacherId}_${booking.date}_${time}`;
+          const slotRef = doc(db, 'slots', slotId);
+          batch.update(slotRef, {
+            status: 'available',
+            bookingId: null,
+            updatedAt: serverTimestamp(),
+          });
+        }
+
+        await batch.commit();
+
+        // Create notifications
+        const notifyUserId = userRole === 'student' ? booking.teacherId : booking.studentId;
+        const notifyUserName = userRole === 'student' ? booking.studentName : booking.teacherName;
+
+        await addDoc(collection(db, 'notifications'), {
+          userId: notifyUserId,
+          type: 'booking_cancelled',
+          title: 'გაკვეთილი გაუქმდა',
+          message: `${notifyUserName} - ${booking.date}, ${booking.times?.join(', ')}`,
+          data: { bookingId, refundEligible: canRefund },
+          read: false,
+          createdAt: serverTimestamp(),
+        });
+
+        return NextResponse.json({
+          success: true,
+          message: 'Booking cancelled',
+          refundEligible: canRefund,
+        });
+      }
+
+      case 'complete': {
+        batch.update(bookingRef, {
+          status: 'completed',
+          completedAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+
+        await batch.commit();
+
+        // Notify student to leave review
+        await addDoc(collection(db, 'notifications'), {
+          userId: booking.studentId,
+          type: 'lesson_completed',
+          title: 'გაკვეთილი დასრულდა',
+          message: `გაკვეთილი ${booking.teacherName}-თან დასრულდა. დატოვეთ შეფასება!`,
+          data: { bookingId, teacherId: booking.teacherId },
+          read: false,
+          createdAt: serverTimestamp(),
+        });
+
+        return NextResponse.json({ success: true, message: 'Booking marked as completed' });
+      }
+
+      case 'no-show': {
+        batch.update(bookingRef, {
+          status: 'no-show',
+          markedNoShowAt: serverTimestamp(),
+          markedNoShowBy: userId,
+          updatedAt: serverTimestamp(),
+        });
+
+        await batch.commit();
+
+        // Notify the other party
+        const notifyUserId = userRole === 'teacher' ? booking.studentId : booking.teacherId;
+        await addDoc(collection(db, 'notifications'), {
+          userId: notifyUserId,
+          type: 'booking_no_show',
+          title: 'გაკვეთილი არ შედგა',
+          message: `გაკვეთილი ${booking.date}-ზე მონიშნულია როგორც "გამოუცხადებელი"`,
+          data: { bookingId },
+          read: false,
+          createdAt: serverTimestamp(),
+        });
+
+        return NextResponse.json({ success: true, message: 'Booking marked as no-show' });
+      }
+
+      case 'reschedule': {
+        if (!newDate || !newTimes || newTimes.length === 0) {
+          return NextResponse.json(
+            { success: false, error: 'newDate and newTimes are required for reschedule' },
+            { status: 400 }
+          );
+        }
+
+        // Release old slots
+        for (const time of booking.times || []) {
+          const oldSlotId = `${booking.teacherId}_${booking.date}_${time}`;
+          const oldSlotRef = doc(db, 'slots', oldSlotId);
+          batch.update(oldSlotRef, {
+            status: 'available',
+            bookingId: null,
+            updatedAt: serverTimestamp(),
+          });
+        }
+
+        // Book new slots
+        for (const time of newTimes) {
+          const newSlotId = `${booking.teacherId}_${newDate}_${time}`;
+          const newSlotRef = doc(db, 'slots', newSlotId);
+          batch.set(newSlotRef, {
+            instructorId: booking.teacherId,
+            date: newDate,
+            time,
+            status: 'booked',
+            bookingId: bookingId,
+            updatedAt: serverTimestamp(),
+          }, { merge: true });
+        }
+
+        // Update booking with new date/times
+        const oldDate = booking.date;
+        const oldTimes = booking.times;
+
+        batch.update(bookingRef, {
+          date: newDate,
+          times: newTimes,
+          rescheduledFrom: { date: oldDate, times: oldTimes },
+          rescheduledAt: serverTimestamp(),
+          rescheduledBy: userId,
+          updatedAt: serverTimestamp(),
+        });
+
+        await batch.commit();
+
+        // Notify other party
+        const notifyUserId = userRole === 'student' ? booking.teacherId : booking.studentId;
+        await addDoc(collection(db, 'notifications'), {
+          userId: notifyUserId,
+          type: 'booking_rescheduled',
+          title: 'გაკვეთილი გადაიდო',
+          message: `გაკვეთილი გადაიდო: ${oldDate} → ${newDate}, ${newTimes.join(', ')}`,
+          data: { bookingId, oldDate, newDate, newTimes },
+          read: false,
+          createdAt: serverTimestamp(),
+        });
+
+        return NextResponse.json({
+          success: true,
+          message: 'Booking rescheduled',
+          newDate,
+          newTimes,
+        });
+      }
+
+      case 'confirm': {
+        batch.update(bookingRef, {
+          status: 'confirmed',
+          confirmedAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+
+        await batch.commit();
+
+        await addDoc(collection(db, 'notifications'), {
+          userId: booking.studentId,
+          type: 'booking_confirmed',
+          title: 'გაკვეთილი დადასტურდა',
+          message: `${booking.teacherName} - ${booking.date}, ${booking.times?.join(', ')}`,
+          data: { bookingId },
+          read: false,
+          createdAt: serverTimestamp(),
+        });
+
+        return NextResponse.json({ success: true, message: 'Booking confirmed' });
+      }
+
+      default:
+        return NextResponse.json(
+          { success: false, error: `Unknown action: ${action}` },
+          { status: 400 }
+        );
+    }
+  } catch (error) {
+    console.error('Error updating booking:', error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}

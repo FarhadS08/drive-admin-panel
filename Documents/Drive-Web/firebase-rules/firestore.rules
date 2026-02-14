@@ -1,0 +1,97 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    match /pushTokens/{tokenId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    match /verificationCodes/{codeId} {
+      allow read, write: if true;
+    }
+
+    
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId) || isAuthenticated();
+    }
+    
+    match /teachers/{teacherId} {
+      allow read: if true;  // Public read for browsing teachers
+      allow create: if true;  // Allow seeding and registration
+      allow update, delete: if isAuthenticated() && isOwner(teacherId);
+    }
+    
+    match /instructors/{instructorId} {
+      allow read: if true;  // Public read for browsing instructors
+      allow create: if true;  // Allow seeding and registration
+      allow update, delete: if isAuthenticated() && isOwner(instructorId);
+    }
+    
+    // Slots collection - availability is implicitly defined by the system
+    // Any authenticated user can create slots (system generates them automatically)
+    match /slots/{slotId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated(); // CHANGED: Allow any authenticated user to create slots
+      allow update: if isAuthenticated();
+      allow delete: if isAuthenticated() && resource.data.instructorId == request.auth.uid;
+    }
+    
+    match /bookings/{bookingId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.studentId == request.auth.uid;
+      allow update: if isAuthenticated() && (
+        resource.data.studentId == request.auth.uid || 
+        resource.data.teacherId == request.auth.uid
+      );
+      allow delete: if isAuthenticated() && (
+        resource.data.studentId == request.auth.uid || 
+        resource.data.teacherId == request.auth.uid
+      );
+    }
+    
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    
+    match /payments/{paymentId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && resource.data.studentId == request.auth.uid;
+    }
+    
+    match /reviews/{reviewId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.studentId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && resource.data.studentId == request.auth.uid;
+    }
+    
+    // ========================================
+    // Support Chat Collections (Production)
+    // ========================================
+    
+    match /supportConversations/{conversationId} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    match /supportMessages/{messageId} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    match /approvalTokens/{tokenId} {
+      allow read, write: if isAuthenticated();
+    }
+  }
+}
