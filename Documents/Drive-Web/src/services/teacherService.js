@@ -12,10 +12,17 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
+function ensureDb() {
+  if (!db) {
+    throw new Error('Firebase is not initialized. Check your environment variables.');
+  }
+}
+
 /**
  * Get teacher data by user ID
  */
 export async function getTeacherData(userId) {
+  ensureDb();
   try {
     const userDocRef = doc(db, 'users', userId);
     const userDoc = await getDoc(userDocRef);
@@ -35,6 +42,7 @@ export async function getTeacherData(userId) {
  * Update teacher profile
  */
 export async function updateTeacherProfile(userId, updates) {
+  ensureDb();
   try {
     const userDocRef = doc(db, 'users', userId);
     await updateDoc(userDocRef, {
@@ -52,6 +60,7 @@ export async function updateTeacherProfile(userId, updates) {
  * Toggle teacher working status
  */
 export async function toggleWorkingStatus(userId, isWorking) {
+  ensureDb();
   try {
     const userDocRef = doc(db, 'users', userId);
     await updateDoc(userDocRef, {
@@ -69,6 +78,7 @@ export async function toggleWorkingStatus(userId, isWorking) {
  * Get teacher's bookings
  */
 export async function getTeacherBookings(teacherId, status = null) {
+  ensureDb();
   try {
     const bookingsRef = collection(db, 'bookings');
     let q = query(
@@ -102,6 +112,7 @@ export async function getTeacherBookings(teacherId, status = null) {
  * Get teacher's upcoming bookings
  */
 export async function getUpcomingBookings(teacherId) {
+  ensureDb();
   try {
     const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD format
 
@@ -135,6 +146,7 @@ export async function getUpcomingBookings(teacherId) {
  * Get teacher's booking history
  */
 export async function getBookingHistory(teacherId, daysBack = 30) {
+  ensureDb();
   try {
     const pastDate = new Date();
     pastDate.setDate(pastDate.getDate() - daysBack);
@@ -169,6 +181,7 @@ export async function getBookingHistory(teacherId, daysBack = 30) {
  * Calculate teacher earnings
  */
 export async function calculateEarnings(teacherId, startDate, endDate) {
+  ensureDb();
   try {
     const bookingsRef = collection(db, 'bookings');
     const q = query(
@@ -216,6 +229,7 @@ export async function calculateEarnings(teacherId, startDate, endDate) {
  * Get all teachers (for student view)
  */
 export async function getAllTeachers(filters = {}) {
+  ensureDb();
   try {
     const usersRef = collection(db, 'users');
     let q = query(usersRef, where('type', '==', 'teacher'));

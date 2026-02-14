@@ -8,10 +8,17 @@ import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { auth, db, storage } from '@/lib/firebase';
 
+function ensureFirebase() {
+  if (!auth || !db) {
+    throw new Error('Firebase is not initialized. Check your environment variables.');
+  }
+}
+
 /**
  * Register a new teacher account
  */
 export async function registerTeacher(data) {
+  ensureFirebase();
   try {
     // Create auth user with email/password
     const email = `${data.phone}@drivenet.ge`; // Use phone as email
@@ -91,6 +98,7 @@ export async function registerTeacher(data) {
  * Sign in with phone (as email) and password
  */
 export async function signInTeacher(phone, password) {
+  ensureFirebase();
   try {
     const email = `${phone}@drivenet.ge`;
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
@@ -120,6 +128,7 @@ export async function signInTeacher(phone, password) {
  * Send password reset email
  */
 export async function resetPassword(phone) {
+  ensureFirebase();
   try {
     const email = `${phone}@drivenet.ge`;
     await sendPasswordResetEmail(auth, email);
