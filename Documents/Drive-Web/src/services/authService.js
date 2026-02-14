@@ -100,7 +100,8 @@ export async function registerTeacher(data) {
 export async function signInTeacher(phone, password) {
   ensureFirebase();
   try {
-    const email = `${phone}@drivenet.ge`;
+    const sanitizedPhone = phone.trim().replace(/\s/g, '');
+    const email = `${sanitizedPhone}@drivenet.ge`;
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
 
     // Verify user is a teacher
@@ -114,7 +115,7 @@ export async function signInTeacher(phone, password) {
   } catch (error) {
     console.error('Sign in error:', error);
 
-    if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+    if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
       throw new Error('არასწორი ტელეფონის ნომერი ან პაროლი');
     } else if (error.code === 'auth/too-many-requests') {
       throw new Error('ძალიან ბევრი მცდელობა. სცადეთ მოგვიანებით.');
@@ -130,13 +131,14 @@ export async function signInTeacher(phone, password) {
 export async function resetPassword(phone) {
   ensureFirebase();
   try {
-    const email = `${phone}@drivenet.ge`;
+    const sanitizedPhone = phone.trim().replace(/\s/g, '');
+    const email = `${sanitizedPhone}@drivenet.ge`;
     await sendPasswordResetEmail(auth, email);
     return { success: true };
   } catch (error) {
     console.error('Password reset error:', error);
 
-    if (error.code === 'auth/user-not-found') {
+    if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
       throw new Error('ამ ნომერზე ანგარიში არ მოიძებნა');
     } else {
       throw new Error('პაროლის აღდგენა ვერ მოხერხდა');
