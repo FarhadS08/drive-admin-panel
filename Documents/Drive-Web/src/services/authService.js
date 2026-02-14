@@ -1,0 +1,136 @@
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  updateProfile
+} from 'firebase/auth';
+import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { auth, db, storage } from '@/lib/firebase';
+
+/**
+ * Register a new teacher account
+ */
+export async function registerTeacher(data) {
+  try {
+    // Create auth user with email/password
+    const email = `${data.phone}@drivenet.ge`; // Use phone as email
+    const userCredential = await createUserWithEmailAndPassword(
+      auth,
+      email,
+      data.password
+    );
+
+    const user = userCredential.user;
+
+    // Upload profile photo if provided
+    let photoURL = '';
+    if (data.photo) {
+      const photoRef = ref(storage, `teachers/${user.uid}/profile.jpg`);
+      await uploadBytes(photoRef, data.photo);
+      photoURL = await getDownloadURL(photoRef);
+    }
+
+    // Upload documents if provided
+    const docs = {};
+    if (data.docs) {
+      for (const [key, file] of Object.entries(data.docs)) {
+        const docRef = ref(storage, `teachers/${user.uid}/documents/${key}`);
+        await uploadBytes(docRef, file);
+        docs[key] = await getDownloadURL(docRef);
+      }
+    }
+
+    // Create user document in Firestore
+    const userDoc = {
+      type: 'teacher',
+      firstname: data.firstname,
+      lastname: data.lastname,
+      phone: data.phone,
+      personalId: data.personalId,
+      dateOfBirth: data.dateOfBirth,
+      city: data.city,
+      streetAddress: data.streetAddress || '',
+      carType: data.carType,
+      teachingType: data.teachingType,
+      fieldPrice: data.fieldPrice || '',
+      cityPrice: data.cityPrice || '',
+      photoURL: photoURL,
+      docs: docs,
+      isWorking: false,
+      status: 'pending',
+      educationLevel: data.educationLevel || '',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    await setDoc(doc(db, 'users', user.uid), userDoc);
+
+    // Update display name
+    await updateProfile(user, {
+      displayName: `${data.firstname} ${data.lastname}`,
+      photoURL: photoURL,
+    });
+
+    return { success: true, user };
+  } catch (error) {
+    console.error('Registration error:', error);
+
+    // Handle specific errors
+    if (error.code === 'auth/email-already-in-use') {
+      throw new Error('ეს ტელეფონის ნომერი უკვე რეგისტრირებულია');
+    } else if (error.code === 'auth/weak-password') {
+      throw new Error('პაროლი უნდა შეიცავდეს მინიმუმ 6 სიმბოლოს');
+    } else {
+      throw new Error('რეგისტრაცია ვერ მოხერხდა. სცადეთ თავიდან.');
+    }
+  }
+}
+
+/**
+ * Sign in with phone (as email) and password
+ */
+export async function signInTeacher(phone, password) {
+  try {
+    const email = `${phone}@drivenet.ge`;
+    const userCredential = await signInWithEmailAndPassword(auth, email, password);
+
+    // Verify user is a teacher
+    const userDoc = await getDoc(doc(db, 'users', userCredential.user.uid));
+    if (!userDoc.exists() || userDoc.data().type !== 'teacher') {
+      await auth.signOut();
+      throw new Error('ამ ნომერზე მასწავლებლის ანგარიში არ მოიძებნა');
+    }
+
+    return { success: true, user: userCredential.user };
+  } catch (error) {
+    console.error('Sign in error:', error);
+
+    if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+      throw new Error('არასწორი ტელეფონის ნომერი ან პაროლი');
+    } else if (error.code === 'auth/too-many-requests') {
+      throw new Error('ძალიან ბევრი მცდელობა. სცადეთ მოგვიანებით.');
+    } else {
+      throw new Error(error.message || 'შესვლა ვერ მოხერხდა');
+    }
+  }
+}
+
+/**
+ * Send password reset email
+ */
+export async function resetPassword(phone) {
+  try {
+    const email = `${phone}@drivenet.ge`;
+    await sendPasswordResetEmail(auth, email);
+    return { success: true };
+  } catch (error) {
+    console.error('Password reset error:', error);
+
+    if (error.code === 'auth/user-not-found') {
+      throw new Error('ამ ნომერზე ანგარიში არ მოიძებნა');
+    } else {
+      throw new Error('პაროლის აღდგენა ვერ მოხერხდა');
+    }
+  }
+}
