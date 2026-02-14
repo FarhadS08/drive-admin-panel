@@ -1,27 +1,16 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { getBookingHistory, toggleWorkingStatus } from "@/services/teacherService";
 import TeacherDashboardHeader from "../components/TeacherDashboardHeader";
+import ProtectedRoute from "@/components/ProtectedRoute";
 
 const ASSETS = {
   avatar: "/registration/avatar-placeholder.svg",
   cone: "/traffic-light.png",
   traffic: "/cone.png"
 };
-
-const LESSONS = [
-  {
-    icon: ASSETS.cone,
-    tone: "is-green",
-    title: "ემირ გიორგაძე",
-    time: "20/04/25; 15:00 - 16:00",
-    price: "40 ₾"
-  },
-  {
-    icon: ASSETS.traffic,
-    tone: "is-blue",
-    title: "მარიამ ხაბელაშვილი",
-    time: "20/04/25; 16:00 - 17:00",
-    price: "40 ₾"
-  }
-];
 
 function HomeIcon() {
   return (
@@ -112,7 +101,61 @@ const NAV_ITEMS = [
   { label: "პოლიტიკა", href: "/teacher/terms", icon: ShieldIcon }
 ];
 
-export default function TeacherProfilePage() {
+function TeacherProfilePageContent() {
+  const { user, userData } = useAuth();
+  const [recentBookings, setRecentBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [isWorking, setIsWorking] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+
+  useEffect(() => {
+    if (userData) {
+      setIsWorking(userData.isWorking || false);
+    }
+  }, [userData]);
+
+  useEffect(() => {
+    const fetchBookings = async () => {
+      if (!user) return;
+
+      try {
+        const { bookings } = await getBookingHistory(user.uid, 7); // Last 7 days
+        setRecentBookings(bookings.slice(0, 2)); // Show only 2 most recent
+      } catch (error) {
+        console.error('Error fetching bookings:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBookings();
+  }, [user]);
+
+  const handleToggleStatus = async (working) => {
+    if (updatingStatus || !user) return;
+
+    setUpdatingStatus(true);
+    try {
+      await toggleWorkingStatus(user.uid, working);
+      setIsWorking(working);
+    } catch (error) {
+      console.error('Error updating status:', error);
+      alert('სტატუსის შეცვლა ვერ მოხერხდა');
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
+
+  if (!userData) {
+    return <div>იტვირთება...</div>;
+  }
+
+  const fullName = `${userData.firstname || ''} ${userData.lastname || ''}`.trim() || 'მასწავლებელი';
+  const phone = userData.phone ? `+995 ${userData.phone}` : '';
+  const photoURL = userData.photoURL || ASSETS.avatar;
+  const city = userData.city || 'თბილისი';
+  const carType = userData.carType || 'მანქანა';
+
   return (
     <main className="teacher-dashboard-page teacher-profile-page">
       <TeacherDashboardHeader navItems={NAV_ITEMS} searchId="teacher-profile-search" />
@@ -120,10 +163,10 @@ export default function TeacherProfilePage() {
       <section className="teacher-profile-page-content">
         <div className="teacher-profile-page-head">
           <div className="teacher-profile-page-avatar">
-            <img src={ASSETS.avatar} alt="ნიკა ლიპარტელიანი" />
+            <img src={photoURL} alt={fullName} />
           </div>
-          <h1>ნიკა ლიპარტელიანი</h1>
-          <p>+995 592 912 329</p>
+          <h1>{fullName}</h1>
+          <p>{phone}</p>
           <div className="teacher-profile-page-rating">
             <span>★ ★ ★ ★ ★</span>
             <strong>5.0(100)</strong>
@@ -139,15 +182,15 @@ export default function TeacherProfilePage() {
             <ul>
               <li>
                 <span>ქალაქი</span>
-                <strong>თბილისი</strong>
+                <strong>{city}</strong>
               </li>
               <li>
                 <span>ავტომობილი</span>
-                <strong>Toyota Prius</strong>
+                <strong>{carType}</strong>
               </li>
               <li>
                 <span>გადაცემათა კოლოფი</span>
-                <strong>ავტომატიკა</strong>
+                <strong>{userData.carType === 'Automatic' ? 'ავტომატიკა' : 'მექანიკა'}</strong>
               </li>
               <li>
                 <span>კატეგორია</span>
@@ -159,10 +202,22 @@ export default function TeacherProfilePage() {
           <article className="teacher-profile-page-card">
             <h2>სტატუსი</h2>
             <div className="teacher-profile-page-status">
-              <button className="is-on" type="button">
+              <button
+                className={isWorking ? "is-on" : ""}
+                type="button"
+                onClick={() => handleToggleStatus(true)}
+                disabled={updatingStatus}
+              >
                 ვმუშაობ
               </button>
-              <button type="button">ვისვენებ</button>
+              <button
+                className={!isWorking ? "is-on" : ""}
+                type="button"
+                onClick={() => handleToggleStatus(false)}
+                disabled={updatingStatus}
+              >
+                ვისვენებ
+              </button>
             </div>
             <p>სამუშაო საათები: 09:00 - 18:00</p>
           </article>
@@ -175,21 +230,40 @@ export default function TeacherProfilePage() {
           </div>
 
           <div className="teacher-history-row">
-            {LESSONS.map((entry) => (
-              <article key={`${entry.title}-${entry.time}`} className="teacher-history-card">
-                <div className={`teacher-history-icon ${entry.tone}`}>
-                  <img src={entry.icon} alt="" aria-hidden="true" />
-                </div>
-                <div className="teacher-history-text">
-                  <h4>{entry.title}</h4>
-                  <p>{entry.time}</p>
-                </div>
-                <span className={`teacher-history-price ${entry.tone}`}>{entry.price}</span>
-              </article>
-            ))}
+            {loading ? (
+              <p>იტვირთება...</p>
+            ) : recentBookings.length === 0 ? (
+              <p>გაკვეთილები არ მოიძებნა</p>
+            ) : (
+              recentBookings.map((booking) => {
+                const isCity = booking.classType === 'city';
+                return (
+                  <article key={booking.id} className="teacher-history-card">
+                    <div className={`teacher-history-icon ${isCity ? 'is-blue' : 'is-green'}`}>
+                      <img src={isCity ? ASSETS.traffic : ASSETS.cone} alt="" aria-hidden="true" />
+                    </div>
+                    <div className="teacher-history-text">
+                      <h4>{booking.studentName}</h4>
+                      <p>{booking.date}; {booking.times?.[0] || ''}</p>
+                    </div>
+                    <span className={`teacher-history-price ${isCity ? 'is-blue' : 'is-green'}`}>
+                      {booking.totalPrice || booking.price} ₾
+                    </span>
+                  </article>
+                );
+              })
+            )}
           </div>
         </section>
       </section>
     </main>
+  );
+}
+
+export default function TeacherProfilePage() {
+  return (
+    <ProtectedRoute requiredRole="teacher">
+      <TeacherProfilePageContent />
+    </ProtectedRoute>
   );
 }

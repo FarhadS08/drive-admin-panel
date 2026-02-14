@@ -1,25 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { getUpcomingBookings } from "@/services/teacherService";
 import TeacherDashboardHeader from "../components/TeacherDashboardHeader";
-
-const DAYS = [14, 15, 16, 17, 18, 19, 20];
-
-const SCHEDULE_BY_DAY = {
-  14: {
-    "09:00": { title: "მოედნის გაკვეთილი", range: "09:00-10:00", type: "field" },
-    "10:00": { title: "ქალაქის გაკვეთილი", range: "10:00-11:00", type: "city" }
-  },
-  15: {},
-  16: {},
-  17: {},
-  18: {},
-  19: {},
-  20: {}
-};
-
-const LEFT_COLUMN = ["09:00", "10:00", "11:00", "12:00"];
-const RIGHT_COLUMN = ["13:00", "14:00", "15:00", "16:00"];
+import ProtectedRoute from "@/components/ProtectedRoute";
 
 function HomeIcon() {
   return (
@@ -132,20 +117,22 @@ const NAV_ITEMS = [
   { label: "პოლიტიკა", href: "/teacher/terms", icon: ShieldIcon }
 ];
 
-function ScheduleSlot({ time, schedule }) {
-  const lesson = schedule[time];
-  const stateClass = lesson ? `is-booked is-${lesson.type}` : "is-empty";
+const LEFT_COLUMN = ["09:00", "10:00", "11:00", "12:00"];
+const RIGHT_COLUMN = ["13:00", "14:00", "15:00", "16:00"];
+
+function ScheduleSlot({ time, booking }) {
+  const stateClass = booking ? `is-booked is-${booking.classType}` : "is-empty";
 
   return (
     <div className={`student-plans-slot ${stateClass}`}>
-      {lesson ? (
+      {booking ? (
         <>
           <div className="student-plans-slot-copy">
-            <p className="student-plans-slot-title">{lesson.title}</p>
-            <p className="student-plans-slot-range">{lesson.range}</p>
+            <p className="student-plans-slot-title">{booking.studentName}</p>
+            <p className="student-plans-slot-range">{time}</p>
           </div>
           <span className="student-plans-slot-icon" aria-hidden="true">
-            {lesson.type === "field" ? <ConeSmallIcon /> : <TrafficSmallIcon />}
+            {booking.classType === "field" ? <ConeSmallIcon /> : <TrafficSmallIcon />}
           </span>
         </>
       ) : (
@@ -155,23 +142,85 @@ function ScheduleSlot({ time, schedule }) {
   );
 }
 
-function Column({ times, schedule }) {
+function Column({ times, bookingsByTime }) {
   return (
     <div className="student-plans-column">
       {times.map((time) => (
         <div key={time} className="student-plans-row">
           <p className="student-plans-time">{time}</p>
           <div className="student-plans-dash" />
-          <ScheduleSlot time={time} schedule={schedule} />
+          <ScheduleSlot time={time} booking={bookingsByTime[time]} />
         </div>
       ))}
     </div>
   );
 }
 
-export default function TeacherPlansPage() {
-  const [selectedDay, setSelectedDay] = useState(DAYS[0]);
-  const schedule = SCHEDULE_BY_DAY[selectedDay] || {};
+function TeacherPlansPageContent() {
+  const { user } = useAuth();
+  const [upcomingBookings, setUpcomingBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [availableDates, setAvailableDates] = useState([]);
+
+  useEffect(() => {
+    const fetchBookings = async () => {
+      if (!user) return;
+
+      try {
+        const { bookings } = await getUpcomingBookings(user.uid);
+        setUpcomingBookings(bookings);
+
+        // Generate next 7 days
+        const dates = [];
+        const today = new Date();
+        for (let i = 0; i < 7; i++) {
+          const date = new Date(today);
+          date.setDate(today.getDate() + i);
+          dates.push(date.toISOString().split('T')[0]);
+        }
+        setAvailableDates(dates);
+
+        // Set today as default
+        setSelectedDate(dates[0]);
+      } catch (error) {
+        console.error('Error fetching bookings:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBookings();
+
+    // Set up real-time listener (optional - for live updates when students book)
+    // This would require Firestore onSnapshot listener
+  }, [user]);
+
+  // Group bookings by time for the selected date
+  const bookingsByTime = {};
+  if (selectedDate) {
+    upcomingBookings
+      .filter(booking => booking.date === selectedDate)
+      .forEach(booking => {
+        booking.times?.forEach(time => {
+          bookingsByTime[time] = booking;
+        });
+      });
+  }
+
+  const getDayNumber = (dateStr) => {
+    const date = new Date(dateStr);
+    return date.getDate();
+  };
+
+  const getDayLabel = (dateStr) => {
+    const today = new Date().toISOString().split('T')[0];
+    return dateStr === today ? 'დღეს' : 'დღე';
+  };
+
+  if (loading) {
+    return <div>იტვირთება...</div>;
+  }
 
   return (
     <main className="teacher-dashboard-page teacher-plans-page">
@@ -179,25 +228,33 @@ export default function TeacherPlansPage() {
 
       <section className="student-plans-content teacher-plans-content" aria-label="Teacher lesson plans">
         <div className="student-plans-days" role="tablist" aria-label="Select date">
-          {DAYS.map((day) => (
+          {availableDates.map((date) => (
             <button
-              key={day}
+              key={date}
               type="button"
-              className={`student-plans-day ${day === selectedDay ? "is-active" : ""}`}
-              aria-selected={day === selectedDay}
-              onClick={() => setSelectedDay(day)}
+              className={`student-plans-day ${date === selectedDate ? "is-active" : ""}`}
+              aria-selected={date === selectedDate}
+              onClick={() => setSelectedDate(date)}
             >
-              <span>დღეს</span>
-              <strong>{day}</strong>
+              <span>{getDayLabel(date)}</span>
+              <strong>{getDayNumber(date)}</strong>
             </button>
           ))}
         </div>
 
         <div className="student-plans-timeline">
-          <Column times={LEFT_COLUMN} schedule={schedule} />
-          <Column times={RIGHT_COLUMN} schedule={schedule} />
+          <Column times={LEFT_COLUMN} bookingsByTime={bookingsByTime} />
+          <Column times={RIGHT_COLUMN} bookingsByTime={bookingsByTime} />
         </div>
       </section>
     </main>
+  );
+}
+
+export default function TeacherPlansPage() {
+  return (
+    <ProtectedRoute requiredRole="teacher">
+      <TeacherPlansPageContent />
+    </ProtectedRoute>
   );
 }

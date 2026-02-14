@@ -1,4 +1,9 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { signInTeacher } from "@/services/authService";
 
 const ASSETS = {
   call: "/call.png",
@@ -31,17 +36,58 @@ const ROLE_RECOVERY_LINKS = {
 
 const ROLE_LOGIN_REDIRECTS = {
   student: "/student/home",
-  teacher: "/password-recovery?role=teacher"
+  teacher: "/teacher/home"
 };
 
-export default function Login({ searchParams }) {
-  const role =
-    typeof searchParams?.role === "string" ? searchParams.role.toLowerCase() : null;
+export default function Login() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const role = searchParams?.get('role')?.toLowerCase() || null;
+
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
   const roleLabel = ROLE_LABELS[role] ?? null;
   const registerHref = ROLE_REGISTER_LINKS[role] ?? "/register/student";
   const registerText = ROLE_REGISTER_TEXT[role] ?? "რეგისტრაცია";
   const recoveryHref = ROLE_RECOVERY_LINKS[role] ?? "/password-recovery";
-  const submitHref = ROLE_LOGIN_REDIRECTS[role] ?? "/password-recovery";
+  const redirectPath = ROLE_LOGIN_REDIRECTS[role] ?? "/";
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!phone.trim()) {
+      setError("შეიყვანეთ ტელეფონის ნომერი");
+      return;
+    }
+
+    if (!password) {
+      setError("შეიყვანეთ პაროლი");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      if (role === 'teacher') {
+        await signInTeacher(phone, password);
+        router.push(redirectPath);
+      } else {
+        // For students, implement similar logic
+        setError("სტუდენტის ავტორიზაცია ჯერ არ არის განხორციელებული");
+      }
+    } catch (err) {
+      console.error('Login error:', err);
+      setError(err.message || 'შესვლა ვერ მოხერხდა');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <main className="login-page">
@@ -56,7 +102,7 @@ export default function Login({ searchParams }) {
           <span className="title-accent">ანგარიშზე!</span>
         </h1>
 
-        <div className="login-form">
+        <form className="login-form" onSubmit={handleSubmit}>
           <div className="field">
             <label className="label" htmlFor="phone">
               მობილურის ნომერი
@@ -70,6 +116,8 @@ export default function Login({ searchParams }) {
                 placeholder="მობილურის ნომერი"
                 inputMode="tel"
                 autoComplete="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
               />
             </div>
           </div>
@@ -83,22 +131,37 @@ export default function Login({ searchParams }) {
               <input
                 id="password"
                 name="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 placeholder="*************"
                 autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
               />
               <img
                 className="icon icon-right"
                 src={ASSETS.visibilityOff}
                 alt=""
                 aria-hidden="true"
+                style={{ cursor: 'pointer' }}
+                onClick={() => setShowPassword(!showPassword)}
               />
             </div>
           </div>
 
+          {error && (
+            <div style={{ color: '#ff4444', textAlign: 'center', marginBottom: '10px' }}>
+              {error}
+            </div>
+          )}
+
           <div className="row">
             <label className="remember">
-              <input type="checkbox" name="remember" />
+              <input
+                type="checkbox"
+                name="remember"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+              />
               <span className="checkbox" aria-hidden="true" />
               <span className="remember-text">დამახსოვრება</span>
             </label>
@@ -107,11 +170,15 @@ export default function Login({ searchParams }) {
             </Link>
           </div>
 
-          <Link className="primary-button" href={submitHref}>
-            <span className="button-text">შესვლა</span>
+          <button
+            className="primary-button"
+            type="submit"
+            disabled={loading}
+          >
+            <span className="button-text">{loading ? 'იტვირთება...' : 'შესვლა'}</span>
             <img className="button-icon" src={ASSETS.arrow} alt="" aria-hidden="true" />
-          </Link>
-        </div>
+          </button>
+        </form>
 
         <div className="register">
           <span className="register-text">ჯერ არგაქვს ანგარიში?</span>
