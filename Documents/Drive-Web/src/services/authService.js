@@ -15,13 +15,26 @@ function ensureFirebase() {
 }
 
 /**
+ * Normalize a phone number to 9-digit Georgian format.
+ * Strips all non-digit characters and removes the +995 country code if present.
+ */
+function normalizePhone(phone) {
+  const digits = phone.replace(/\D/g, '');
+  // Strip Georgian country code (995) if the number is 12 digits
+  if (digits.length === 12 && digits.startsWith('995')) {
+    return digits.slice(3);
+  }
+  return digits;
+}
+
+/**
  * Register a new teacher account
  */
 export async function registerTeacher(data) {
   ensureFirebase();
   try {
     // Create auth user with email/password
-    const email = `${data.phone}@drivenet.ge`; // Use phone as email
+    const email = `${normalizePhone(data.phone)}@drivenet.ge`; // Use phone as email
     const userCredential = await createUserWithEmailAndPassword(
       auth,
       email,
@@ -53,7 +66,7 @@ export async function registerTeacher(data) {
       type: 'teacher',
       firstname: data.firstname,
       lastname: data.lastname,
-      phone: data.phone,
+      phone: normalizePhone(data.phone),
       personalId: data.personalId,
       dateOfBirth: data.dateOfBirth,
       city: data.city,
@@ -100,8 +113,7 @@ export async function registerTeacher(data) {
 export async function signInTeacher(phone, password) {
   ensureFirebase();
   try {
-    const sanitizedPhone = phone.trim().replace(/\s/g, '');
-    const email = `${sanitizedPhone}@drivenet.ge`;
+    const email = `${normalizePhone(phone)}@drivenet.ge`;
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
 
     // Verify user is a teacher
@@ -131,8 +143,7 @@ export async function signInTeacher(phone, password) {
 export async function resetPassword(phone) {
   ensureFirebase();
   try {
-    const sanitizedPhone = phone.trim().replace(/\s/g, '');
-    const email = `${sanitizedPhone}@drivenet.ge`;
+    const email = `${normalizePhone(phone)}@drivenet.ge`;
     await sendPasswordResetEmail(auth, email);
     return { success: true };
   } catch (error) {
