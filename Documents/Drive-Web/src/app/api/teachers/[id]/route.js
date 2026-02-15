@@ -67,7 +67,6 @@ export async function GET(request, { params }) {
 // Helper function to map user data to teacher format
 function mapUserToTeacher(docId, data) {
   return {
-    id: docId,
     name: data.name || data.displayName || data.Name || `${data.firstName || data.firstname || ''} ${data.lastName || data.lastname || ''}`.trim(),
     firstName: data.firstName || data.firstname,
     lastName: data.lastName || data.lastname,
@@ -86,8 +85,10 @@ function mapUserToTeacher(docId, data) {
     about: data.about || data.bio || '',
     isApproved: data.isApproved !== false,
     isAvailable: data.isAvailable !== false,
-    uid: data.uid || docId,
     // Keep original data for any other fields
     ...data,
+    // Use Auth UID as the primary id so bookings match the teacher's login uid
+    id: data.uid || docId,
+    uid: data.uid || docId,
   };
 }
