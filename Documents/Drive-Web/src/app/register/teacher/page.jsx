@@ -1,3 +1,8 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
 const ASSETS = {
   arrow: "https://www.figma.com/api/mcp/asset/7848efef-f15e-4c36-acc0-2c1e71af5e13",
   avatar: "/registration/icon-user.svg",
@@ -31,6 +36,105 @@ const PRICE_FIELDS = [
 ];
 
 export default function TeacherRegistration() {
+  const router = useRouter();
+  const [photo, setPhoto] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(ASSETS.avatar);
+  const [formData, setFormData] = useState({});
+  const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
+
+  const handlePhotoChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setPhoto(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPhotoPreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+
+    // Clear error when user starts typing
+    if (errors[name]) {
+      setErrors(prev => ({ ...prev, [name]: null }));
+    }
+  };
+
+  const validateForm = () => {
+    const newErrors = {};
+
+    // Required fields
+    if (!formData.firstName?.trim()) newErrors.firstName = "სახელი აუცილებელია";
+    if (!formData.lastName?.trim()) newErrors.lastName = "გვარი აუცილებელია";
+    if (!formData.phone?.trim()) newErrors.phone = "ტელეფონის ნომერი აუცილებელია";
+    if (!formData.personalId?.trim()) newErrors.personalId = "პირადი ნომერი აუცილებელია";
+    if (!formData.birthDate?.trim()) newErrors.birthDate = "დაბადების თარიღი აუცილებელია";
+    if (!formData.carType?.trim()) newErrors.carType = "მანქანის ტიპი აუცილებელია";
+
+    // Password validation
+    if (!formData.password) {
+      newErrors.password = "პაროლი აუცილებელია";
+    } else if (formData.password.length < 6) {
+      newErrors.password = "პაროლი უნდა შეიცავდეს მინიმუმ 6 სიმბოლოს";
+    }
+
+    if (!formData.confirmPassword) {
+      newErrors.confirmPassword = "პაროლის დადასტურება აუცილებელია";
+    } else if (formData.password !== formData.confirmPassword) {
+      newErrors.confirmPassword = "პაროლები არ ემთხვევა";
+    }
+
+    // Phone validation (Georgian format)
+    if (formData.phone && !/^[0-9]{9}$/.test(formData.phone.replace(/\s/g, ''))) {
+      newErrors.phone = "არასწორი ფორმატი (მაგ: 598932627)";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!validateForm()) {
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      // Store registration data in sessionStorage for next steps
+      const registrationData = {
+        ...formData,
+        photo: photo ? await fileToBase64(photo) : null,
+      };
+
+      sessionStorage.setItem('teacherRegistrationData', JSON.stringify(registrationData));
+
+      // Navigate to city selection step
+      router.push('/register/teacher/city');
+    } catch (error) {
+      console.error('Error:', error);
+      setErrors({ submit: 'შეცდომა მოხდა. სცადეთ თავიდან.' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fileToBase64 = (file) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = error => reject(error);
+    });
+  };
+
   return (
     <main className="teacher-register-page">
       <section className="teacher-register-panel">
@@ -41,26 +145,40 @@ export default function TeacherRegistration() {
 
         <div className="teacher-avatar-wrap">
           <div className="teacher-avatar-main">
-            <img src={ASSETS.avatar} alt="" aria-hidden="true" />
+            <img src={photoPreview} alt="" aria-hidden="true" />
           </div>
-          <button className="teacher-avatar-camera" type="button" aria-label="ატვირთე ფოტო">
+          <label className="teacher-avatar-camera" htmlFor="photo-upload">
             <img src={ASSETS.camera} alt="" aria-hidden="true" />
-          </button>
+            <input
+              id="photo-upload"
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoChange}
+              style={{ display: 'none' }}
+            />
+          </label>
         </div>
 
-        <form className="teacher-register-form" action="/register/teacher/city" method="get">
+        <form className="teacher-register-form" onSubmit={handleSubmit}>
           {FIELDS.map((field) => (
             <label key={field.id} className="teacher-field">
               <span className="teacher-field-label">{field.label}</span>
-              <span className="teacher-field-input">
+              <span className="teacher-field-input" style={{ borderColor: errors[field.id] ? '#ff4444' : undefined }}>
                 <img className="teacher-field-image" src={field.icon} alt="" aria-hidden="true" />
                 <input
                   id={field.id}
                   name={field.id}
                   type={field.type ?? "text"}
                   autoComplete={field.autoComplete}
+                  value={formData[field.id] || ''}
+                  onChange={handleInputChange}
                 />
               </span>
+              {errors[field.id] && (
+                <span style={{ color: '#ff4444', fontSize: '12px', marginTop: '4px' }}>
+                  {errors[field.id]}
+                </span>
+              )}
             </label>
           ))}
 
@@ -70,7 +188,14 @@ export default function TeacherRegistration() {
                 <span className="teacher-field-label">{field.label}</span>
                 <span className="teacher-field-input">
                   <img className="teacher-field-image" src={field.icon} alt="" aria-hidden="true" />
-                  <input id={field.id} name={field.id} type="text" autoComplete="off" />
+                  <input
+                    id={field.id}
+                    name={field.id}
+                    type="text"
+                    autoComplete="off"
+                    value={formData[field.id] || ''}
+                    onChange={handleInputChange}
+                  />
                 </span>
               </label>
             ))}
@@ -78,7 +203,7 @@ export default function TeacherRegistration() {
 
           <label className="teacher-field">
             <span className="teacher-field-label">ახალი პაროლი</span>
-            <span className="teacher-field-input">
+            <span className="teacher-field-input" style={{ borderColor: errors.password ? '#ff4444' : undefined }}>
               <img className="teacher-field-image" src={ASSETS.key} alt="" aria-hidden="true" />
               <input
                 id="password"
@@ -86,13 +211,20 @@ export default function TeacherRegistration() {
                 type="password"
                 placeholder="************"
                 autoComplete="new-password"
+                value={formData.password || ''}
+                onChange={handleInputChange}
               />
             </span>
+            {errors.password && (
+              <span style={{ color: '#ff4444', fontSize: '12px', marginTop: '4px' }}>
+                {errors.password}
+              </span>
+            )}
           </label>
 
           <label className="teacher-field">
             <span className="teacher-field-label">გაიმეორე პაროლი</span>
-            <span className="teacher-field-input">
+            <span className="teacher-field-input" style={{ borderColor: errors.confirmPassword ? '#ff4444' : undefined }}>
               <img className="teacher-field-image" src={ASSETS.key} alt="" aria-hidden="true" />
               <input
                 id="confirmPassword"
@@ -100,12 +232,29 @@ export default function TeacherRegistration() {
                 type="password"
                 placeholder="************"
                 autoComplete="new-password"
+                value={formData.confirmPassword || ''}
+                onChange={handleInputChange}
               />
             </span>
+            {errors.confirmPassword && (
+              <span style={{ color: '#ff4444', fontSize: '12px', marginTop: '4px' }}>
+                {errors.confirmPassword}
+              </span>
+            )}
           </label>
 
-          <button className="primary-button teacher-register-submit" type="submit">
-            <span className="button-text">დადასტურება</span>
+          {errors.submit && (
+            <div style={{ color: '#ff4444', textAlign: 'center', marginTop: '10px' }}>
+              {errors.submit}
+            </div>
+          )}
+
+          <button
+            className="primary-button teacher-register-submit"
+            type="submit"
+            disabled={loading}
+          >
+            <span className="button-text">{loading ? 'იტვირთება...' : 'დადასტურება'}</span>
             <img className="button-icon" src={ASSETS.arrow} alt="" aria-hidden="true" />
           </button>
         </form>

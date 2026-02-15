@@ -1,8 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
 
 const ASSETS = {
@@ -182,17 +180,22 @@ function getDayName(dayIndex) {
   return days[dayIndex];
 }
 
-function ScheduleSlot({ time, schedule }) {
+function ScheduleSlot({ time, schedule, onManageBooking }) {
   const lesson = schedule[time];
   const stateClass = lesson ? `is-booked is-${lesson.type}` : 'is-empty';
 
   return (
-    <div className={`student-plans-slot ${stateClass}`}>
+    <div
+      className={`student-plans-slot ${stateClass}`}
+      onClick={() => lesson && onManageBooking(lesson)}
+      style={lesson ? { cursor: 'pointer' } : {}}
+    >
       {lesson ? (
         <>
           <div className="student-plans-slot-copy">
             <p className="student-plans-slot-title">{lesson.title}</p>
             <p className="student-plans-slot-range">{lesson.range}</p>
+            <p className="student-plans-slot-teacher">{lesson.teacherName}</p>
           </div>
           <span className="student-plans-slot-icon" aria-hidden="true">
             {lesson.type === 'field' ? <ConeSmallIcon /> : <TrafficSmallIcon />}
@@ -205,16 +208,153 @@ function ScheduleSlot({ time, schedule }) {
   );
 }
 
-function Column({ times, schedule }) {
+function Column({ times, schedule, onManageBooking }) {
   return (
     <div className="student-plans-column">
       {times.map((time) => (
         <div key={time} className="student-plans-row">
           <p className="student-plans-time">{time}</p>
           <div className="student-plans-dash" />
-          <ScheduleSlot time={time} schedule={schedule} />
+          <ScheduleSlot time={time} schedule={schedule} onManageBooking={onManageBooking} />
         </div>
       ))}
+    </div>
+  );
+}
+
+// Booking management modal
+function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
+  const [showReschedule, setShowReschedule] = useState(false);
+  const [newDate, setNewDate] = useState('');
+  const [newTime, setNewTime] = useState('');
+  const [availableTimes, setAvailableTimes] = useState([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+
+  const bookingDate = new Date(`${booking.date}T${booking.times?.[0] || '09:00'}`);
+  const now = new Date();
+  const hoursUntil = (bookingDate - now) / (1000 * 60 * 60);
+  const canRefund = hoursUntil >= 24;
+
+  const fetchAvailableTimes = async (date) => {
+    if (!date || !booking.teacherId) return;
+    setLoadingSlots(true);
+    try {
+      const res = await fetch(`/api/slots?teacherId=${booking.teacherId}&date=${date}`);
+      const data = await res.json();
+      if (data.success) {
+        setAvailableTimes(data.availableTimes || []);
+      }
+    } catch (error) {
+      console.error('Error fetching slots:', error);
+    } finally {
+      setLoadingSlots(false);
+    }
+  };
+
+  const handleDateChange = (e) => {
+    const date = e.target.value;
+    setNewDate(date);
+    setNewTime('');
+    fetchAvailableTimes(date);
+  };
+
+  const handleReschedule = () => {
+    if (newDate && newTime) {
+      onReschedule(booking.bookingId, newDate, [newTime]);
+    }
+  };
+
+  // Generate min date (today)
+  const minDate = new Date().toISOString().split('T')[0];
+  // Generate max date (30 days from now)
+  const maxDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
+  return (
+    <div className="student-booking-modal-overlay" onClick={onClose}>
+      <div className="student-booking-modal" onClick={(e) => e.stopPropagation()}>
+        <button className="student-booking-modal-close" onClick={onClose} disabled={loading}>
+          ✕
+        </button>
+
+        <h2>გაკვეთილის მართვა</h2>
+
+        <div className="student-booking-modal-details">
+          <p><strong>ინსტრუქტორი:</strong> {booking.teacherName}</p>
+          <p><strong>თარიღი:</strong> {booking.date}</p>
+          <p><strong>დრო:</strong> {booking.times?.join(', ')}</p>
+          <p><strong>ტიპი:</strong> {booking.classType === 'training' ? 'მოედანი' : 'ქალაქი'}</p>
+        </div>
+
+        {!showReschedule ? (
+          <div className="student-booking-modal-actions">
+            <button
+              className="student-booking-modal-btn student-booking-modal-btn-reschedule"
+              onClick={() => setShowReschedule(true)}
+              disabled={loading}
+            >
+              გადატანა
+            </button>
+            <button
+              className="student-booking-modal-btn student-booking-modal-btn-cancel"
+              onClick={() => onCancel(booking.bookingId)}
+              disabled={loading}
+            >
+              {loading ? 'იტვირთება...' : 'გაუქმება'}
+            </button>
+          </div>
+        ) : (
+          <div className="student-booking-modal-reschedule">
+            <h3>აირჩიეთ ახალი თარიღი და დრო</h3>
+            <input
+              type="date"
+              value={newDate}
+              onChange={handleDateChange}
+              min={minDate}
+              max={maxDate}
+            />
+            {loadingSlots ? (
+              <p>იტვირთება...</p>
+            ) : availableTimes.length > 0 ? (
+              <div className="student-booking-modal-times">
+                {availableTimes.map((time) => (
+                  <button
+                    key={time}
+                    className={`student-booking-modal-time ${newTime === time ? 'is-selected' : ''}`}
+                    onClick={() => setNewTime(time)}
+                  >
+                    {time}
+                  </button>
+                ))}
+              </div>
+            ) : newDate ? (
+              <p>არ არის ხელმისაწვდომი დრო</p>
+            ) : null}
+
+            <div className="student-booking-modal-actions">
+              <button
+                className="student-booking-modal-btn"
+                onClick={() => setShowReschedule(false)}
+                disabled={loading}
+              >
+                უკან
+              </button>
+              <button
+                className="student-booking-modal-btn student-booking-modal-btn-confirm"
+                onClick={handleReschedule}
+                disabled={loading || !newDate || !newTime}
+              >
+                {loading ? 'იტვირთება...' : 'დადასტურება'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!canRefund && (
+          <p className="student-booking-modal-warning">
+            ⚠️ გაკვეთილამდე დარჩა 24 საათზე ნაკლები. გაუქმების შემთხვევაში თანხა არ დაბრუნდება.
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -225,39 +365,103 @@ export default function StudentPlansPage() {
   const [selectedDay, setSelectedDay] = useState(days[0]);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedBooking, setSelectedBooking] = useState(null);
+  const [actionLoading, setActionLoading] = useState(false);
 
-  useEffect(() => {
-    async function fetchBookings() {
-      if (!user) {
-        setLoading(false);
-        return;
-      }
-
-      try {
-        const bookingsQuery = query(
-          collection(db, 'bookings'),
-          where('studentId', '==', user.uid),
-          where('status', 'in', ['pending', 'confirmed']),
-          orderBy('date', 'asc')
-        );
-        const snapshot = await getDocs(bookingsQuery);
-
-        const fetchedBookings = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        setBookings(fetchedBookings);
-      } catch (error) {
-        console.error('Error fetching bookings:', error);
-      } finally {
-        setLoading(false);
-      }
+  const fetchBookings = async () => {
+    if (!user) {
+      setLoading(false);
+      return;
     }
 
+    try {
+      const res = await fetch(`/api/bookings?userId=${user.uid}&role=student`);
+      const data = await res.json();
+      if (data.success) {
+        // Filter for upcoming bookings only
+        const upcomingBookings = data.bookings.filter(
+          (b) => b.status === 'pending' || b.status === 'confirmed'
+        );
+        setBookings(upcomingBookings);
+      }
+    } catch (error) {
+      console.error('Error fetching bookings:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     if (!authLoading) {
       fetchBookings();
     }
   }, [user, authLoading]);
+
+  const handleCancelBooking = async (bookingId) => {
+    setActionLoading(true);
+    try {
+      const res = await fetch('/api/bookings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingId,
+          action: 'cancel',
+          userId: user.uid,
+          userRole: 'student',
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSelectedBooking(null);
+        fetchBookings(); // Refresh bookings
+        alert(data.refundEligible
+          ? 'გაკვეთილი გაუქმდა. თანხა დაბრუნდება 3-5 სამუშაო დღეში.'
+          : 'გაკვეთილი გაუქმდა. გაუქმება მოხდა 24 საათზე ნაკლები ვადით ადრე, თანხა არ დაბრუნდება.');
+      } else {
+        alert('შეცდომა: ' + data.error);
+      }
+    } catch (error) {
+      console.error('Error cancelling booking:', error);
+      alert('შეცდომა გაკვეთილის გაუქმებისას');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleRescheduleBooking = async (bookingId, newDate, newTimes) => {
+    setActionLoading(true);
+    try {
+      const res = await fetch('/api/bookings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingId,
+          action: 'reschedule',
+          newDate,
+          newTimes,
+          userId: user.uid,
+          userRole: 'student',
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSelectedBooking(null);
+        fetchBookings(); // Refresh bookings
+        alert(`გაკვეთილი გადატანილია: ${newDate}, ${newTimes.join(', ')}`);
+      } else {
+        alert('შეცდომა: ' + data.error);
+      }
+    } catch (error) {
+      console.error('Error rescheduling booking:', error);
+      alert('შეცდომა გაკვეთილის გადატანისას');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleManageBooking = (lesson) => {
+    setSelectedBooking(lesson);
+  };
 
   // Build schedule for selected day from bookings
   const schedule = {};
@@ -270,7 +474,14 @@ export default function StudentPlansPage() {
           title: booking.classType === 'training' ? 'მოედნის გაკვეთილი' : 'ქალაქის გაკვეთილი',
           range: `${time}-${endHour}:00`,
           type: booking.classType === 'training' ? 'field' : 'city',
-          teacherName: booking.teacherName,
+          teacherName: booking.teacherName || booking.relatedUserName,
+          // Include full booking data for modal
+          bookingId: booking.id,
+          teacherId: booking.teacherId,
+          date: booking.date,
+          times: booking.times,
+          classType: booking.classType,
+          status: booking.status,
         };
       });
     });
@@ -351,10 +562,22 @@ export default function StudentPlansPage() {
         </div>
 
         <div className="student-plans-timeline">
-          <Column times={LEFT_COLUMN} schedule={schedule} />
-          <Column times={RIGHT_COLUMN} schedule={schedule} />
+          <Column times={LEFT_COLUMN} schedule={schedule} onManageBooking={handleManageBooking} />
+          <Column times={RIGHT_COLUMN} schedule={schedule} onManageBooking={handleManageBooking} />
         </div>
+
+        <p className="student-plans-hint">დააკლიკეთ გაკვეთილზე გადატანის ან გაუქმებისთვის</p>
       </section>
+
+      {selectedBooking && (
+        <BookingModal
+          booking={selectedBooking}
+          onClose={() => setSelectedBooking(null)}
+          onCancel={handleCancelBooking}
+          onReschedule={handleRescheduleBooking}
+          loading={actionLoading}
+        />
+      )}
 
       <button className="student-home-chat" type="button" aria-label="Chat support">
         <img src={ASSETS.chat} alt="" aria-hidden="true" />

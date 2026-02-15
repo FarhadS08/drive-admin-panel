@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { registerTeacher } from "@/services/authService";
 
 const ASSETS = {
   arrow: "https://www.figma.com/api/mcp/asset/7848efef-f15e-4c36-acc0-2c1e71af5e13"
@@ -49,7 +50,71 @@ const SECTIONS = [
 
 export default function TeacherContractPage() {
   const [accepted, setAccepted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [registrationData, setRegistrationData] = useState(null);
   const router = useRouter();
+
+  useEffect(() => {
+    // Load registration data from sessionStorage
+    const storedData = sessionStorage.getItem('teacherRegistrationData');
+    if (storedData) {
+      setRegistrationData(JSON.parse(storedData));
+    } else {
+      // If no data, redirect back to first step
+      router.push('/register/teacher');
+    }
+  }, [router]);
+
+  const handleConfirm = async () => {
+    if (!accepted || !registrationData) return;
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      // Convert base64 photo back to file if exists
+      let photoFile = null;
+      if (registrationData.photo) {
+        const response = await fetch(registrationData.photo);
+        const blob = await response.blob();
+        photoFile = new File([blob], 'profile.jpg', { type: 'image/jpeg' });
+      }
+
+      // Prepare data for Firebase
+      const teacherData = {
+        firstname: registrationData.firstName,
+        lastname: registrationData.lastName,
+        phone: registrationData.phone,
+        personalId: registrationData.personalId,
+        dateOfBirth: registrationData.birthDate,
+        city: registrationData.city || '',
+        streetAddress: registrationData.streetAddress || '',
+        carType: registrationData.carType,
+        teachingType: registrationData.schoolType || 'field',
+        fieldPrice: registrationData.morningPrice || '',
+        cityPrice: registrationData.cityPrice || '',
+        educationLevel: registrationData.educationLevel || '',
+        password: registrationData.password,
+        photo: photoFile,
+        docs: {}, // Can add documents from previous steps if needed
+      };
+
+      // Register teacher in Firebase
+      await registerTeacher(teacherData);
+
+      // Clear registration data
+      sessionStorage.removeItem('teacherRegistrationData');
+
+      // Redirect to teacher home page
+      router.push('/teacher/home');
+    } catch (err) {
+      console.error('Registration error:', err);
+      setError(err.message || 'რეგისტრაცია ვერ მოხერხდა. სცადეთ თავიდან.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <main className="contract-page">
@@ -84,18 +149,24 @@ export default function TeacherContractPage() {
           <span>ვადასტურებ, რომ გავეცანი ხელშეკრულების პირობებს და ვეთანხმები მათ.</span>
         </label>
 
+        {error && (
+          <div style={{ color: '#ff4444', textAlign: 'center', marginTop: '10px' }}>
+            {error}
+          </div>
+        )}
+
         <div className="contract-actions">
           <Link className="contract-button contract-button-reject" href="/register/teacher">
             უარყოფა
           </Link>
 
           <button
-            className={`contract-button contract-button-confirm ${accepted ? "" : "is-disabled"}`}
+            className={`contract-button contract-button-confirm ${accepted && !loading ? "" : "is-disabled"}`}
             type="button"
-            disabled={!accepted}
-            onClick={() => router.push("/verification?role=teacher")}
+            disabled={!accepted || loading}
+            onClick={handleConfirm}
           >
-            <span>დადასტურება</span>
+            <span>{loading ? 'იტვირთება...' : 'დადასტურება'}</span>
             <img className="button-icon" src={ASSETS.arrow} alt="" aria-hidden="true" />
           </button>
         </div>
