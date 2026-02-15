@@ -28,18 +28,19 @@ export function AuthProvider({ children }) {
         if (userDoc.exists()) {
           const raw = userDoc.data();
           // Normalize field names (some teachers have capitalized fields)
-          // Normalize approvalStatus: support legacy 'status' and 'isApproved' fields
+          // Normalize approvalStatus: resolve from all legacy fields.
+          // If admin set isApproved=true in Firebase (even without updating
+          // approvalStatus), the teacher should be considered approved.
           let approvalStatus = raw.approvalStatus || null;
-          if (!approvalStatus) {
-            if (raw.status === 'pending') {
-              approvalStatus = 'pending';
-            } else if (raw.isApproved === false) {
-              approvalStatus = 'pending';
-            } else if (raw.isApproved === true || raw.status === 'approved') {
-              approvalStatus = 'approved';
-            } else if (raw.status === 'rejected') {
-              approvalStatus = 'rejected';
-            }
+          if (raw.isApproved === true) {
+            approvalStatus = 'approved';
+          } else if (approvalStatus === 'approved') {
+            // explicit approvalStatus takes precedence
+          } else if (approvalStatus === 'rejected' || raw.status === 'rejected') {
+            approvalStatus = 'rejected';
+          } else {
+            // Default to pending for teachers, null for others
+            approvalStatus = (raw.type === 'teacher' || raw.role === 'teacher') ? 'pending' : null;
           }
 
           const normalized = {
@@ -169,16 +170,14 @@ export function AuthProvider({ children }) {
       const raw = userDoc.data();
 
       let approvalStatus = raw.approvalStatus || null;
-      if (!approvalStatus) {
-        if (raw.status === 'pending') {
-          approvalStatus = 'pending';
-        } else if (raw.isApproved === false) {
-          approvalStatus = 'pending';
-        } else if (raw.isApproved === true || raw.status === 'approved') {
-          approvalStatus = 'approved';
-        } else if (raw.status === 'rejected') {
-          approvalStatus = 'rejected';
-        }
+      if (raw.isApproved === true) {
+        approvalStatus = 'approved';
+      } else if (approvalStatus === 'approved') {
+        // explicit approvalStatus takes precedence
+      } else if (approvalStatus === 'rejected' || raw.status === 'rejected') {
+        approvalStatus = 'rejected';
+      } else {
+        approvalStatus = (raw.type === 'teacher' || raw.role === 'teacher') ? 'pending' : null;
       }
 
       const normalized = {

@@ -40,16 +40,16 @@ export function AuthProvider({ children }) {
 
           if (userDoc.exists()) {
             const raw = userDoc.data();
-            // Normalize approvalStatus from legacy fields
+            // Normalize approvalStatus: isApproved=true always means approved
             let approvalStatus = raw.approvalStatus || null;
-            if (!approvalStatus) {
-              if (raw.status === 'pending' || raw.isApproved === false) {
-                approvalStatus = 'pending';
-              } else if (raw.isApproved === true || raw.status === 'approved') {
-                approvalStatus = 'approved';
-              } else if (raw.status === 'rejected') {
-                approvalStatus = 'rejected';
-              }
+            if (raw.isApproved === true) {
+              approvalStatus = 'approved';
+            } else if (approvalStatus === 'approved') {
+              // explicit approvalStatus takes precedence
+            } else if (approvalStatus === 'rejected' || raw.status === 'rejected') {
+              approvalStatus = 'rejected';
+            } else {
+              approvalStatus = (raw.type === 'teacher' || raw.role === 'teacher') ? 'pending' : null;
             }
             setUserData({ ...raw, approvalStatus });
           }
