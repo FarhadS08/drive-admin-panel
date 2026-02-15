@@ -74,7 +74,7 @@ export const TEACHERS = [
 ];
 
 export function getTeacherById(id) {
-  return TEACHERS.find((teacher) => teacher.id === id) || TEACHERS[0];
+  return TEACHERS.find((teacher) => teacher.id === id) || null;
 }
 
 export function getClassTypeLabel(classType) {

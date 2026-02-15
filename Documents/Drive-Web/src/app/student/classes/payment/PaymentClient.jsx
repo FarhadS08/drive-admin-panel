@@ -198,6 +198,10 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       return { success: false };
     }
 
+    if (!teacher) {
+      return { success: false, error: 'Teacher data not loaded' };
+    }
+
     const times = extractTimes(normalizedSlots);
     const teacherName = teacher?.name || '';
     const teacherPrice = teacher?.price || teacher?.cityPrice || 40;
@@ -330,7 +334,22 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
   if (teacherLoading) {
     return (
       <main className="student-payment-page">
-        <div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>
+        <section className="student-payment-panel">
+          <div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>
+        </section>
+      </main>
+    );
+  }
+
+  if (!teacher) {
+    return (
+      <main className="student-payment-page">
+        <section className="student-payment-panel">
+          <div style={{ textAlign: 'center', padding: '3rem' }}>
+            <p>ინსტრუქტორის მონაცემები ვერ ჩაიტვირთა</p>
+            <a href="/student/classes/city">უკან დაბრუნება</a>
+          </div>
+        </section>
       </main>
     );
   }
