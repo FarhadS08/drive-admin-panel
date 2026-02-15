@@ -55,9 +55,17 @@ function AutomaticIcon() {
 export default function ClassModeSelection({ typeLabel, classType }) {
   const router = useRouter();
   const [mode, setMode] = useState("manual");
-  const [location, setLocation] = useState("");
+  const [location, setLocation] = useState("all"); // Default to all cities
 
-  const canProceed = Boolean(location);
+  const handleProceed = () => {
+    const params = new URLSearchParams();
+    params.set('classType', classType);
+    params.set('gear', mode);
+    if (location && location !== 'all') {
+      params.set('city', location);
+    }
+    router.push(`/student/classes/teachers?${params.toString()}`);
+  };
 
   return (
     <main className="student-class-mode-page">
@@ -107,9 +115,9 @@ export default function ClassModeSelection({ typeLabel, classType }) {
             id="student-class-location"
             value={location}
             onChange={(event) => setLocation(event.target.value)}
-            className={`student-class-mode-select ${location ? "is-selected" : ""}`}
+            className="student-class-mode-select is-selected"
           >
-            <option value="">ქალაქი</option>
+            <option value="all">ყველა ქალაქი</option>
             {CITY_OPTIONS.map((city) => (
               <option key={city} value={city}>
                 {city}
@@ -120,13 +128,8 @@ export default function ClassModeSelection({ typeLabel, classType }) {
 
         <button
           type="button"
-          className={`student-class-mode-submit ${canProceed ? "" : "is-disabled"}`}
-          disabled={!canProceed}
-          onClick={() =>
-            router.push(
-              `/student/classes/teachers?classType=${encodeURIComponent(classType)}&gear=${encodeURIComponent(mode)}&city=${encodeURIComponent(location)}`
-            )
-          }
+          className="student-class-mode-submit"
+          onClick={handleProceed}
         >
           <span>დადასტურება</span>
           <span aria-hidden="true">→</span>

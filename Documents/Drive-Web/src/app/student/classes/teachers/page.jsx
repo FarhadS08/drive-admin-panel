@@ -1,8 +1,9 @@
-import { TEACHERS, getClassTypeLabel } from "../data";
+'use client';
 
-const ASSETS = {
-  avatar: "/registration/avatar-placeholder.svg"
-};
+import { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { getClassTypeLabel } from '../data';
+import CarAvatar from '@/components/CarAvatar';
 
 function PinIcon() {
   return (
@@ -27,23 +28,108 @@ function ClockIcon() {
   );
 }
 
-export default function StudentTeachersPage({ searchParams }) {
-  const classType = searchParams?.classType || "city";
-  const gear = searchParams?.gear || "manual";
-  const city = searchParams?.city || "";
+function TeachersContent() {
+  const searchParams = useSearchParams();
+  const classType = searchParams.get('classType') || '';
+  const gear = searchParams.get('gear') || '';
+  const city = searchParams.get('city') || '';
 
-  const filtered = TEACHERS.filter((teacher) => {
-    const gearMatch = teacher.gears.includes(gear);
-    const typeMatch = teacher.classTypes.includes(classType);
-    const cityMatch = city ? teacher.city === city : true;
+  const [teachers, setTeachers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [dataSource, setDataSource] = useState('loading');
+  const [error, setError] = useState(null);
+
+  const fetchTeachers = async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      // Fetch from our API route (server-side Firebase, no ad blocker issues)
+      const response = await fetch('/api/teachers');
+      const result = await response.json();
+
+      if (result.success && result.teachers?.length > 0) {
+        setTeachers(result.teachers);
+        setDataSource(result.source);
+      } else {
+        setTeachers([]);
+        setDataSource('empty');
+      }
+    } catch (err) {
+      console.error('Error fetching teachers:', err.message);
+      setError(err.message || 'Failed to load teachers');
+      setTeachers([]);
+      setDataSource('error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTeachers();
+  }, []);
+
+  // Filter teachers based on search params
+  // If no city selected, show all teachers matching gear and classType
+  const filtered = teachers.filter((teacher) => {
+    const gearMatch = !gear || teacher.gears?.includes(gear);
+    const typeMatch = !classType || teacher.classTypes?.includes(classType);
+    const cityMatch = !city || teacher.city === city;
     return gearMatch && typeMatch && cityMatch;
   });
 
   const titleType = getClassTypeLabel(classType);
 
+  if (loading) {
+    return (
+      <main className="student-teacher-list-page">
+        <section className="student-teacher-list-panel">
+          <div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <main className="student-teacher-list-page">
       <section className="student-teacher-list-panel">
+        {/* Connection status banner */}
+        {error && (
+          <div style={{
+            background: '#f8d7da',
+            border: '1px solid #f5c6cb',
+            padding: '12px 16px',
+            borderRadius: '8px',
+            marginBottom: '16px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px'
+          }}>
+            <div>
+              <strong style={{ color: '#721c24' }}>შეცდომა</strong>
+              <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#721c24' }}>
+                ინსტრუქტორების ჩატვირთვა ვერ მოხერხდა
+              </p>
+            </div>
+            <button
+              onClick={fetchTeachers}
+              style={{
+                background: '#721c24',
+                color: 'white',
+                border: 'none',
+                padding: '8px 16px',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              ხელახლა ცდა
+            </button>
+          </div>
+        )}
+
+
         <h1 className="student-teacher-list-title">
           აირჩიე შენთვის <span>სასურველი {titleType} ინსტრუქტორი</span>
         </h1>
@@ -52,12 +138,22 @@ export default function StudentTeachersPage({ searchParams }) {
           <div className="student-teacher-list-grid">
             {filtered.map((teacher) => (
               <article className="student-teacher-card" key={teacher.id}>
-                <img src={ASSETS.avatar} alt={teacher.name} className="student-teacher-card-image" />
+                {teacher.photoURL ? (
+                  <img
+                    src={teacher.photoURL}
+                    alt={teacher.name}
+                    className="student-teacher-card-image"
+                  />
+                ) : (
+                  <div className="student-teacher-card-image student-teacher-card-avatar">
+                    <CarAvatar id={teacher.id} name={teacher.name} size={120} />
+                  </div>
+                )}
                 <div className="student-teacher-card-body">
                   <h2>{teacher.name}</h2>
                   <p className="student-teacher-card-rating">
-                    <span>★ ★ ★ ★ ★</span>
-                    <strong>{teacher.rating}</strong>
+                    <span>&#9733; &#9733; &#9733; &#9733; &#9733;</span>
+                    <strong>{teacher.rating || '5.0(0)'}</strong>
                   </p>
                   <div className="student-teacher-card-meta">
                     <p>
@@ -66,7 +162,7 @@ export default function StudentTeachersPage({ searchParams }) {
                     </p>
                     <p>
                       <ClockIcon />
-                      {teacher.duration}წთ
+                      {teacher.duration || teacher.lessonDuration || 45} წთ
                     </p>
                     <a
                       href={`/student/classes/teacher?teacherId=${encodeURIComponent(teacher.id)}&classType=${encodeURIComponent(classType)}&gear=${encodeURIComponent(gear)}&city=${encodeURIComponent(city || teacher.city)}`}
@@ -82,10 +178,18 @@ export default function StudentTeachersPage({ searchParams }) {
         ) : (
           <div className="student-teacher-list-empty">
             <p>მითითებული ფილტრებით ინსტრუქტორი ვერ მოიძებნა.</p>
-            <a href={`/student/classes/${classType === "training" ? "training" : "city"}`}>ფილტრების შეცვლა</a>
+            <a href={`/student/classes/${classType === 'training' ? 'training' : 'city'}`}>ფილტრების შეცვლა</a>
           </div>
         )}
       </section>
     </main>
+  );
+}
+
+export default function StudentTeachersPage() {
+  return (
+    <Suspense fallback={<div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>}>
+      <TeachersContent />
+    </Suspense>
   );
 }

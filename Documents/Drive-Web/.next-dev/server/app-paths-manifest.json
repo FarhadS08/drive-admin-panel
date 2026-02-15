@@ -1,0 +1,10 @@
+{
+  "/student/home/page": "app/student/home/page.js",
+  "/student/profile/page": "app/student/profile/page.js",
+  "/student/profile/edit/page": "app/student/profile/edit/page.js",
+  "/student/history/page": "app/student/history/page.js",
+  "/student/plans/page": "app/student/plans/page.js",
+  "/student/classes/city/page": "app/student/classes/city/page.js",
+  "/student/classes/teachers/page": "app/student/classes/teachers/page.js",
+  "/api/teachers/route": "app/api/teachers/route.js"
+}

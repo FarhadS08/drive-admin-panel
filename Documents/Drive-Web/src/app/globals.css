@@ -3110,6 +3110,18 @@ img {
   background: #dde2ea;
 }
 
+.student-teacher-card-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+}
+
+.student-teacher-card-avatar svg {
+  width: 140px;
+  height: 140px;
+}
+
 .student-teacher-card-body h2 {
   margin: 12px 0 8px;
   color: #111111;
@@ -3226,6 +3238,19 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.student-booking-car-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+  border-radius: 50%;
+}
+
+.student-booking-car-avatar svg {
+  width: 160px;
+  height: 160px;
 }
 
 .student-booking-head h1 {
@@ -3876,6 +3901,170 @@ img {
   line-height: 1.2;
   font-weight: 600;
   text-align: center;
+}
+
+/* Car driving animation for payment success */
+.payment-success-page {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #f0f4f8 0%, #e2e8f0 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.success-content {
+  text-align: center;
+  width: 100%;
+  max-width: 600px;
+  padding: 2rem;
+}
+
+/* Success checkmark stage */
+.success-checkmark {
+  animation: fadeInScale 0.5s ease-out;
+}
+
+.success-checkmark .check-icon {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 24px;
+  animation: checkPop 0.6s ease-out;
+}
+
+.success-checkmark p {
+  font-size: 28px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin: 0;
+}
+
+@keyframes fadeInScale {
+  0% { opacity: 0; transform: scale(0.8); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes checkPop {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+/* Car animation stage */
+.car-animation-container {
+  position: relative;
+  height: 200px;
+  animation: fadeIn 0.5s ease-out;
+}
+
+@keyframes fadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* Road */
+.road {
+  position: absolute;
+  bottom: 40px;
+  left: -50%;
+  right: -50%;
+  height: 60px;
+  background: #374151;
+  border-radius: 4px;
+}
+
+.road-lines {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 4px;
+  transform: translateY(-50%);
+  display: flex;
+  justify-content: space-around;
+  overflow: hidden;
+}
+
+.road-lines span {
+  width: 60px;
+  height: 4px;
+  background: #fbbf24;
+  border-radius: 2px;
+  animation: roadLineMove 0.5s linear infinite;
+}
+
+@keyframes roadLineMove {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-100px); }
+}
+
+/* Car */
+.car-wrapper {
+  position: absolute;
+  bottom: 55px;
+  left: 50%;
+  transform: translateX(-50%);
+  transition: all 1s ease-in-out;
+}
+
+.car-icon {
+  width: 150px;
+  height: 75px;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
+}
+
+/* Car bouncing while driving */
+.car-driving {
+  animation: carBounce 0.3s ease-in-out infinite;
+}
+
+@keyframes carBounce {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-3px); }
+}
+
+/* Car driving off to the right */
+.car-exit {
+  animation: carDriveOff 1s ease-in forwards;
+}
+
+@keyframes carDriveOff {
+  0% {
+    left: 50%;
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+  100% {
+    left: 120%;
+    transform: translateX(0) translateY(0);
+    opacity: 0;
+  }
+}
+
+/* Driving text */
+.driving-text {
+  position: absolute;
+  bottom: -20px;
+  left: 0;
+  right: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin: 0;
+}
+
+/* Stage transitions */
+.stage-exit .road-lines span {
+  animation-duration: 0.2s;
+}
+
+.stage-exit {
+  animation: pageFadeOut 0.5s ease-in 0.8s forwards;
+}
+
+@keyframes pageFadeOut {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 .student-history-page {
@@ -7220,5 +7409,854 @@ img {
 
   .contract-section h2 {
     font-size: 22px;
+  }
+}
+
+/* ========================================
+   CHAT SUPPORT WIDGET
+   ======================================== */
+
+.chat-support-button {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: white;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 20px rgba(35, 35, 182, 0.4);
+  z-index: 1000;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.chat-support-button:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 24px rgba(35, 35, 182, 0.5);
+}
+
+.chat-support-button svg {
+  width: 28px;
+  height: 28px;
+}
+
+.chat-support-window {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 380px;
+  height: 520px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.15);
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: chatSlideIn 0.3s ease-out;
+}
+
+@keyframes chatSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.chat-support-header {
+  background: var(--brand);
+  color: white;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chat-support-header-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.chat-support-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.chat-support-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.chat-support-header p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.chat-support-close {
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+
+.chat-support-close:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.chat-support-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.chat-support-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #f8f9fa;
+}
+
+.chat-support-message {
+  max-width: 80%;
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  position: relative;
+}
+
+.chat-support-message.is-bot {
+  background: white;
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.chat-support-message.is-user {
+  background: var(--brand);
+  color: white;
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+}
+
+.chat-support-message p {
+  margin: 0;
+}
+
+.chat-support-time {
+  display: block;
+  font-size: 10px;
+  opacity: 0.6;
+  margin-top: 4px;
+}
+
+.chat-support-message.is-typing {
+  padding: 16px 20px;
+}
+
+.chat-support-typing {
+  display: flex;
+  gap: 4px;
+}
+
+.chat-support-typing span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #bbb;
+  animation: typingBounce 1.4s infinite ease-in-out;
+}
+
+.chat-support-typing span:nth-child(1) { animation-delay: 0s; }
+.chat-support-typing span:nth-child(2) { animation-delay: 0.2s; }
+.chat-support-typing span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes typingBounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-6px); }
+}
+
+.chat-support-quick-actions {
+  padding: 8px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: #f8f9fa;
+  border-top: 1px solid #eee;
+}
+
+.chat-support-quick-actions button {
+  background: white;
+  border: 1px solid #ddd;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: #333;
+}
+
+.chat-support-quick-actions button:hover {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: white;
+}
+
+.chat-support-input {
+  padding: 12px 16px;
+  display: flex;
+  gap: 10px;
+  background: white;
+  border-top: 1px solid #eee;
+}
+
+.chat-support-input input {
+  flex: 1;
+  border: 1px solid #ddd;
+  border-radius: 24px;
+  padding: 12px 18px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.chat-support-input input:focus {
+  border-color: var(--brand);
+}
+
+.chat-support-input button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: white;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s;
+}
+
+.chat-support-input button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chat-support-input button svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (max-width: 480px) {
+  .chat-support-window {
+    width: calc(100vw - 32px);
+    height: calc(100vh - 120px);
+    bottom: 16px;
+    right: 16px;
+  }
+
+  .chat-support-button {
+    bottom: 16px;
+    right: 16px;
+    width: 54px;
+    height: 54px;
+  }
+}
+
+/* ========================================
+   SEARCH BAR DROPDOWN
+   ======================================== */
+
+.search-bar-wrapper {
+  position: relative;
+}
+
+.search-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  z-index: 100;
+  max-height: 400px;
+  overflow-y: auto;
+  animation: dropdownSlide 0.2s ease-out;
+}
+
+@keyframes dropdownSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.search-dropdown-loading,
+.search-dropdown-empty {
+  padding: 20px;
+  text-align: center;
+  color: #666;
+  font-size: 14px;
+}
+
+.search-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.search-dropdown-item:hover {
+  background: #f5f5f5;
+}
+
+.search-dropdown-item:first-child {
+  border-radius: 12px 12px 0 0;
+}
+
+.search-dropdown-item:last-child {
+  border-radius: 0 0 12px 12px;
+}
+
+.search-dropdown-item:only-child {
+  border-radius: 12px;
+}
+
+.search-dropdown-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #e0e7ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-dropdown-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.search-dropdown-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #e0e7ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--brand);
+}
+
+.search-dropdown-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.search-dropdown-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.search-dropdown-name {
+  font-weight: 500;
+  color: #111;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-dropdown-meta {
+  font-size: 12px;
+  color: #666;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.search-dropdown-meta svg {
+  flex-shrink: 0;
+}
+
+/* ========================================
+   BOOKING MANAGEMENT MODAL
+   ======================================== */
+
+.student-booking-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.student-booking-modal {
+  background: white;
+  border-radius: 20px;
+  padding: 28px;
+  max-width: 420px;
+  width: 100%;
+  position: relative;
+  animation: modalSlide 0.25s ease-out;
+}
+
+@keyframes modalSlide {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.student-booking-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: #f0f0f0;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+  color: #666;
+  transition: background 0.15s, color 0.15s;
+}
+
+.student-booking-modal-close:hover {
+  background: #e0e0e0;
+  color: #111;
+}
+
+.student-booking-modal-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.student-booking-modal h2 {
+  font-size: 22px;
+  font-weight: 600;
+  color: #111;
+  margin: 0 0 20px 0;
+}
+
+.student-booking-modal-details {
+  background: #f8f9fa;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.student-booking-modal-details p {
+  margin: 6px 0;
+  font-size: 14px;
+  color: #333;
+}
+
+.student-booking-modal-details p strong {
+  color: #111;
+}
+
+.student-booking-modal-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.student-booking-modal-btn {
+  flex: 1;
+  padding: 14px 20px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.student-booking-modal-btn:hover {
+  transform: translateY(-1px);
+}
+
+.student-booking-modal-btn:active {
+  transform: translateY(0);
+}
+
+.student-booking-modal-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.student-booking-modal-btn-reschedule {
+  background: #e0e7ff;
+  color: var(--brand);
+}
+
+.student-booking-modal-btn-reschedule:hover {
+  background: #c7d2fe;
+}
+
+.student-booking-modal-btn-cancel {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.student-booking-modal-btn-cancel:hover {
+  background: #fecaca;
+}
+
+.student-booking-modal-btn-confirm {
+  background: var(--brand);
+  color: white;
+}
+
+.student-booking-modal-btn-confirm:hover {
+  background: #1a1a8f;
+}
+
+.student-booking-modal-warning {
+  margin-top: 16px;
+  padding: 12px;
+  background: #fef3c7;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #92400e;
+  line-height: 1.4;
+}
+
+.student-booking-modal-reschedule h3 {
+  font-size: 16px;
+  font-weight: 500;
+  color: #111;
+  margin: 0 0 16px 0;
+}
+
+.student-booking-modal-reschedule input[type="date"] {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 15px;
+  margin-bottom: 16px;
+  transition: border-color 0.15s;
+}
+
+.student-booking-modal-reschedule input[type="date"]:focus {
+  outline: none;
+  border-color: var(--brand);
+}
+
+.student-booking-modal-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.student-booking-modal-time {
+  padding: 10px 16px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  background: white;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.student-booking-modal-time:hover {
+  border-color: var(--brand);
+}
+
+.student-booking-modal-time.is-selected {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: white;
+}
+
+.student-plans-hint {
+  text-align: center;
+  font-size: 13px;
+  color: #666;
+  margin-top: 16px;
+}
+
+.student-plans-slot-teacher {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.8);
+  margin-top: 2px;
+}
+
+/* ========================================
+   TEACHER AVAILABILITY MANAGEMENT
+   ======================================== */
+
+.teacher-availability-page {
+  padding: 24px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.teacher-availability-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.teacher-availability-header h1 {
+  font-size: 24px;
+  font-weight: 600;
+  color: #111;
+  margin: 0;
+}
+
+.teacher-availability-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  margin-bottom: 32px;
+}
+
+.teacher-availability-day {
+  background: white;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 12px 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.teacher-availability-day:hover {
+  border-color: var(--brand);
+}
+
+.teacher-availability-day.is-selected {
+  border-color: var(--brand);
+  background: #e0e7ff;
+}
+
+.teacher-availability-day.is-unavailable {
+  background: #fee2e2;
+  border-color: #fecaca;
+}
+
+.teacher-availability-day-label {
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 4px;
+}
+
+.teacher-availability-day-number {
+  font-size: 18px;
+  font-weight: 600;
+  color: #111;
+}
+
+.teacher-availability-times {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.teacher-availability-times h2 {
+  font-size: 18px;
+  font-weight: 500;
+  color: #111;
+  margin: 0 0 16px 0;
+}
+
+.teacher-availability-time-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.teacher-availability-time-slot {
+  padding: 12px;
+  border: 2px solid #e5e7eb;
+  border-radius: 10px;
+  background: white;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+
+.teacher-availability-time-slot:hover {
+  border-color: var(--brand);
+}
+
+.teacher-availability-time-slot.is-available {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.teacher-availability-time-slot.is-booked {
+  background: #fee2e2;
+  border-color: #fecaca;
+  color: #991b1b;
+  cursor: not-allowed;
+}
+
+.teacher-availability-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.teacher-availability-btn {
+  flex: 1;
+  padding: 14px 20px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.teacher-availability-btn-unavailable {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.teacher-availability-btn-unavailable:hover {
+  background: #fecaca;
+}
+
+.teacher-availability-btn-save {
+  background: var(--brand);
+  color: white;
+}
+
+.teacher-availability-btn-save:hover {
+  background: #1a1a8f;
+}
+
+/* ========================================
+   TEACHER BOOKING STATUS CONTROLS
+   ======================================== */
+
+.teacher-booking-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.teacher-booking-btn {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.teacher-booking-btn-complete {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.teacher-booking-btn-complete:hover {
+  background: #bbf7d0;
+}
+
+.teacher-booking-btn-noshow {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.teacher-booking-btn-noshow:hover {
+  background: #fecaca;
+}
+
+.teacher-booking-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .student-booking-modal {
+    padding: 20px;
+  }
+
+  .student-booking-modal h2 {
+    font-size: 18px;
+  }
+
+  .student-booking-modal-actions {
+    flex-direction: column;
+  }
+
+  .teacher-availability-calendar {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .teacher-availability-time-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }

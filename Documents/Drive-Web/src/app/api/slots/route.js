@@ -1,0 +1,195 @@
+import { NextResponse } from 'next/server';
+import { collection, query, where, getDocs, doc, setDoc, deleteDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+
+export const dynamic = 'force-dynamic';
+
+const DEFAULT_TIMES = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
+
+// GET available slots for a teacher on a specific date
+export async function GET(request) {
+  const { searchParams } = new URL(request.url);
+  const teacherId = searchParams.get('teacherId');
+  const date = searchParams.get('date');
+
+  if (!teacherId || !date) {
+    return NextResponse.json(
+      { success: false, error: 'teacherId and date are required' },
+      { status: 400 }
+    );
+  }
+
+  try {
+    // Check teacher's custom availability first
+    const availabilityQuery = query(
+      collection(db, 'teacherAvailability'),
+      where('teacherId', '==', teacherId),
+      where('date', '==', date)
+    );
+    const availabilitySnap = await getDocs(availabilityQuery);
+
+    let availableTimes = DEFAULT_TIMES;
+
+    // If teacher has custom availability for this date
+    if (!availabilitySnap.empty) {
+      const availability = availabilitySnap.docs[0].data();
+      if (availability.isUnavailable) {
+        // Teacher marked this day as unavailable
+        return NextResponse.json({
+          success: true,
+          source: 'custom',
+          availableTimes: [],
+          isUnavailable: true,
+        });
+      }
+      if (availability.times && availability.times.length > 0) {
+        availableTimes = availability.times;
+      }
+    }
+
+    // Now check which slots are already booked
+    const slotsQuery = query(
+      collection(db, 'slots'),
+      where('instructorId', '==', teacherId),
+      where('date', '==', date)
+    );
+    const slotsSnap = await getDocs(slotsQuery);
+
+    const bookedTimes = new Set();
+    slotsSnap.docs.forEach((doc) => {
+      const data = doc.data();
+      if (data.status === 'booked') {
+        bookedTimes.add(data.time);
+      }
+    });
+
+    // Filter out booked times
+    const finalAvailableTimes = availableTimes.filter((time) => !bookedTimes.has(time));
+
+    return NextResponse.json({
+      success: true,
+      source: 'firebase',
+      availableTimes: finalAvailableTimes,
+      allTimes: availableTimes,
+      bookedTimes: Array.from(bookedTimes),
+    });
+  } catch (error) {
+    console.error('Error fetching slots:', error);
+    return NextResponse.json({
+      success: true,
+      source: 'error-fallback',
+      availableTimes: DEFAULT_TIMES,
+      error: error.message,
+    });
+  }
+}
+
+// POST - Set teacher availability for a specific date
+export async function POST(request) {
+  try {
+    const body = await request.json();
+    const { teacherId, date, times, isUnavailable } = body;
+
+    if (!teacherId || !date) {
+      return NextResponse.json(
+        { success: false, error: 'teacherId and date are required' },
+        { status: 400 }
+      );
+    }
+
+    const availabilityId = `${teacherId}_${date}`;
+    const availabilityRef = doc(db, 'teacherAvailability', availabilityId);
+
+    if (isUnavailable) {
+      // Mark entire day as unavailable
+      await setDoc(availabilityRef, {
+        teacherId,
+        date,
+        isUnavailable: true,
+        times: [],
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      // Set custom available times
+      await setDoc(availabilityRef, {
+        teacherId,
+        date,
+        isUnavailable: false,
+        times: times || DEFAULT_TIMES,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: 'Availability updated',
+      availabilityId,
+    });
+  } catch (error) {
+    console.error('Error setting availability:', error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
+// PUT - Update slot status (book/cancel)
+export async function PUT(request) {
+  try {
+    const body = await request.json();
+    const { teacherId, date, time, status, bookingId } = body;
+
+    if (!teacherId || !date || !time) {
+      return NextResponse.json(
+        { success: false, error: 'teacherId, date, and time are required' },
+        { status: 400 }
+      );
+    }
+
+    const slotId = `${teacherId}_${date}_${time}`;
+    const slotRef = doc(db, 'slots', slotId);
+
+    await setDoc(slotRef, {
+      instructorId: teacherId,
+      date,
+      time,
+      status: status || 'available',
+      bookingId: bookingId || null,
+      updatedAt: serverTimestamp(),
+    }, { merge: true });
+
+    return NextResponse.json({
+      success: true,
+      message: 'Slot updated',
+      slotId,
+    });
+  } catch (error) {
+    console.error('Error updating slot:', error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
+// DELETE - Remove custom availability (revert to default)
+export async function DELETE(request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const teacherId = searchParams.get('teacherId');
+    const date = searchParams.get('date');
+
+    if (!teacherId || !date) {
+      return NextResponse.json(
+        { success: false, error: 'teacherId and date are required' },
+        { status: 400 }
+      );
+    }
+
+    const availabilityId = `${teacherId}_${date}`;
+    await deleteDoc(doc(db, 'teacherAvailability', availabilityId));
+
+    return NextResponse.json({
+      success: true,
+      message: 'Custom availability removed, reverting to defaults',
+    });
+  } catch (error) {
+    console.error('Error deleting availability:', error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}

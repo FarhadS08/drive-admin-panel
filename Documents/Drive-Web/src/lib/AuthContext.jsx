@@ -1,0 +1,209 @@
+'use client';
+
+import { createContext, useContext, useEffect, useState } from 'react';
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  sendPasswordResetEmail,
+  updateProfile,
+} from 'firebase/auth';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { auth, db } from './firebase';
+
+const AuthContext = createContext({});
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [userProfile, setUserProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        setUser(firebaseUser);
+        // Fetch user profile from Firestore
+        const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+        if (userDoc.exists()) {
+          setUserProfile(userDoc.data());
+        }
+      } else {
+        setUser(null);
+        setUserProfile(null);
+      }
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // Register a new student
+  const registerStudent = async ({ name, email, password, phone }) => {
+    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    const { uid } = userCredential.user;
+
+    await updateProfile(userCredential.user, { displayName: name });
+
+    const userData = {
+      uid,
+      name,
+      email,
+      phone,
+      role: 'student',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    await setDoc(doc(db, 'users', uid), userData);
+    setUserProfile(userData);
+
+    return userCredential.user;
+  };
+
+  // Register a new teacher
+  const registerTeacher = async ({
+    firstName,
+    lastName,
+    phone,
+    personalId,
+    birthDate,
+    carType,
+    schoolType,
+    lessonDuration,
+    morningPrice,
+    cityPrice,
+    password,
+    email,
+    city,
+    photoURL,
+  }) => {
+    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    const { uid } = userCredential.user;
+
+    const displayName = `${firstName} ${lastName}`;
+    await updateProfile(userCredential.user, { displayName, photoURL });
+
+    // Create user document
+    const userData = {
+      uid,
+      name: displayName,
+      firstName,
+      lastName,
+      email,
+      phone,
+      role: 'teacher',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    await setDoc(doc(db, 'users', uid), userData);
+
+    // Create teacher/instructor profile
+    const teacherData = {
+      uid,
+      name: displayName,
+      firstName,
+      lastName,
+      email,
+      phone,
+      personalId,
+      birthDate,
+      carType,
+      schoolType,
+      lessonDuration: parseInt(lessonDuration) || 45,
+      morningPrice: parseFloat(morningPrice) || 0,
+      cityPrice: parseFloat(cityPrice) || 0,
+      city,
+      photoURL: photoURL || null,
+      rating: '5.0(0)',
+      about: '',
+      gears: ['manual', 'automatic'],
+      classTypes: ['city', 'training'],
+      isApproved: false, // Teachers need admin approval
+      isAvailable: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    await setDoc(doc(db, 'teachers', uid), teacherData);
+    await setDoc(doc(db, 'instructors', uid), teacherData);
+
+    setUserProfile(userData);
+
+    return userCredential.user;
+  };
+
+  // Sign in with email and password
+  const signIn = async (email, password) => {
+    const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    const userDoc = await getDoc(doc(db, 'users', userCredential.user.uid));
+    if (userDoc.exists()) {
+      setUserProfile(userDoc.data());
+    }
+    return userCredential.user;
+  };
+
+  // Sign in with phone (lookup email by phone, then sign in)
+  const signInWithPhone = async (phone, password) => {
+    // First, we need to find the user by phone number
+    // This requires a server-side function or a query
+    // For now, we'll assume phone is used as email format
+    const emailFromPhone = `${phone.replace(/\+/g, '')}@drivenet.ge`;
+    return signIn(emailFromPhone, password);
+  };
+
+  // Sign out
+  const signOut = async () => {
+    await firebaseSignOut(auth);
+    setUser(null);
+    setUserProfile(null);
+  };
+
+  // Reset password
+  const resetPassword = async (email) => {
+    return sendPasswordResetEmail(auth, email);
+  };
+
+  // Update user profile
+  const updateUserProfile = async (data) => {
+    if (!user) throw new Error('No user logged in');
+
+    await setDoc(doc(db, 'users', user.uid), {
+      ...userProfile,
+      ...data,
+      updatedAt: serverTimestamp(),
+    }, { merge: true });
+
+    setUserProfile((prev) => ({ ...prev, ...data }));
+  };
+
+  const value = {
+    user,
+    userProfile,
+    loading,
+    registerStudent,
+    registerTeacher,
+    signIn,
+    signInWithPhone,
+    signOut,
+    resetPassword,
+    updateUserProfile,
+  };
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}
+
+export default AuthContext;

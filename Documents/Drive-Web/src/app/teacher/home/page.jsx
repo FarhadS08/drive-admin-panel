@@ -1,38 +1,27 @@
-import Link from "next/link";
-import TeacherDashboardHeader from "../components/TeacherDashboardHeader";
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { collection, query, where, getDocs, orderBy, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { useAuth } from '@/lib/AuthContext';
+import TeacherDashboardHeader from '../components/TeacherDashboardHeader';
 
 const ASSETS = {
-  avatar: "/registration/avatar-placeholder.svg",
-  cone: "/traffic-light.png",
-  traffic: "/cone.png"
+  avatar: '/registration/avatar-placeholder.svg',
+  cone: '/traffic-light.png',
+  traffic: '/cone.png',
 };
 
 const NAV_ITEMS = [
-  { label: "მთავარი", href: "/teacher/home", active: true, icon: HomeIcon },
-  { label: "პარამეტრები", href: "/teacher/settings", icon: GearIcon },
-  { label: "გეგმები", href: "/teacher/plans", icon: BookmarkIcon },
-  { label: "ისტორიები", href: "/teacher/history", icon: HistoryIcon },
-  { label: "პოლიტიკა", href: "/teacher/terms", icon: ShieldIcon }
+  { label: 'მთავარი', href: '/teacher/home', active: true, icon: HomeIcon },
+  { label: 'პარამეტრები', href: '/teacher/settings', icon: GearIcon },
+  { label: 'გეგმები', href: '/teacher/plans', icon: BookmarkIcon },
+  { label: 'ისტორიები', href: '/teacher/history', icon: HistoryIcon },
+  { label: 'პოლიტიკა', href: '/teacher/terms', icon: ShieldIcon },
 ];
 
-const RANGE_ITEMS = ["24 სთ", "7 დღე", "30 დღე", "3 თვე", "6 თვე", "12 თვე"];
-
-const HISTORY = [
-  {
-    icon: ASSETS.cone,
-    bg: "is-green",
-    title: "ემირ გიორგაძე",
-    time: "20/04/25; 15:00 - 16:00",
-    price: "40 ₾"
-  },
-  {
-    icon: ASSETS.traffic,
-    bg: "is-blue",
-    title: "ემირ გიორგაძე",
-    time: "20/04/25; 15:00 - 16:00",
-    price: "40 ₾"
-  }
-];
+const RANGE_ITEMS = ['24 სთ', '7 დღე', '30 დღე', '3 თვე', '6 თვე', '12 თვე'];
 
 function HomeIcon() {
   return (
@@ -115,11 +104,11 @@ function ShieldIcon() {
   );
 }
 
-function StarRow() {
+function StarRow({ rating }) {
   return (
-    <div className="teacher-dashboard-stars" aria-label="Rating 5.0">
-      <span>★ ★ ★ ★ ★</span>
-      <strong>5.0(100)</strong>
+    <div className="teacher-dashboard-stars" aria-label={`Rating ${rating}`}>
+      <span>* * * * *</span>
+      <strong>{rating}</strong>
     </div>
   );
 }
@@ -152,10 +141,17 @@ function AreaChart({ chartId }) {
 }
 
 function RangeTabs() {
+  const [active, setActive] = useState(0);
+
   return (
     <div className="teacher-range-tabs">
       {RANGE_ITEMS.map((item, index) => (
-        <button key={item} className={`teacher-range-tab ${index === 0 ? "is-active" : ""}`} type="button">
+        <button
+          key={item}
+          className={`teacher-range-tab ${index === active ? 'is-active' : ''}`}
+          type="button"
+          onClick={() => setActive(index)}
+        >
           {item}
         </button>
       ))}
@@ -163,32 +159,42 @@ function RangeTabs() {
   );
 }
 
-function HistoryRow() {
+function HistoryRow({ bookings }) {
+  if (!bookings.length) {
+    return (
+      <div className="teacher-history-row">
+        <p style={{ color: '#888', textAlign: 'center', padding: '1rem' }}>ჯერ ისტორია არ არის</p>
+      </div>
+    );
+  }
+
   return (
     <div className="teacher-history-row">
-      {HISTORY.map((entry) => (
-        <article key={`${entry.title}-${entry.bg}`} className="teacher-history-card">
-          <div className={`teacher-history-icon ${entry.bg}`}>
-            <img src={entry.icon} alt="" aria-hidden="true" />
+      {bookings.slice(0, 4).map((booking) => (
+        <article key={booking.id} className="teacher-history-card">
+          <div className={`teacher-history-icon ${booking.classType === 'training' ? 'is-green' : 'is-blue'}`}>
+            <img src={booking.classType === 'training' ? ASSETS.cone : ASSETS.traffic} alt="" aria-hidden="true" />
           </div>
           <div className="teacher-history-text">
-            <h4>{entry.title}</h4>
-            <p>{entry.time}</p>
+            <h4>{booking.studentName}</h4>
+            <p>{booking.date}; {booking.times?.join(', ')}</p>
           </div>
-          <span className={`teacher-history-price ${entry.bg}`}>{entry.price}</span>
+          <span className={`teacher-history-price ${booking.classType === 'training' ? 'is-green' : 'is-blue'}`}>
+            {booking.totalPrice || booking.price} GEL
+          </span>
         </article>
       ))}
     </div>
   );
 }
 
-function RevenueSection({ title, chartId }) {
+function RevenueSection({ title, value, chartId, bookings }) {
   return (
     <section className="teacher-revenue-section">
       <header className="teacher-revenue-head">
         <span>{title}</span>
         <h2>
-          200.00 <small>₾</small> <em>+1.00 %</em>
+          {value.toFixed(2)} <small>GEL</small> <em>+1.00 %</em>
         </h2>
       </header>
 
@@ -199,43 +205,168 @@ function RevenueSection({ title, chartId }) {
 
       <div className="teacher-history-head">
         <h3>ისტორია:</h3>
-        <button type="button">სრულად ნახვა</button>
+        <Link href="/teacher/history">სრულად ნახვა</Link>
       </div>
-      <HistoryRow />
+      <HistoryRow bookings={bookings} />
     </section>
   );
 }
 
 export default function TeacherHome() {
+  const { user, userProfile, loading: authLoading, signOut } = useAuth();
+  const [teacherData, setTeacherData] = useState(null);
+  const [bookings, setBookings] = useState([]);
+  const [totalRevenue, setTotalRevenue] = useState(0);
+  const [totalLessons, setTotalLessons] = useState(0);
+  const [isWorking, setIsWorking] = useState(true);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchData() {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        // Fetch teacher profile
+        const teacherQuery = query(
+          collection(db, 'teachers'),
+          where('uid', '==', user.uid)
+        );
+        const teacherSnapshot = await getDocs(teacherQuery);
+
+        if (!teacherSnapshot.empty) {
+          const teacher = { id: teacherSnapshot.docs[0].id, ...teacherSnapshot.docs[0].data() };
+          setTeacherData(teacher);
+          setIsWorking(teacher.isAvailable !== false);
+        }
+
+        // Fetch bookings for this teacher
+        const bookingsQuery = query(
+          collection(db, 'bookings'),
+          where('teacherId', '==', user.uid),
+          orderBy('createdAt', 'desc')
+        );
+        const bookingsSnapshot = await getDocs(bookingsQuery);
+
+        const fetchedBookings = bookingsSnapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }));
+        setBookings(fetchedBookings);
+
+        // Calculate totals
+        const completed = fetchedBookings.filter((b) => b.status === 'completed' || b.status === 'confirmed');
+        const revenue = completed.reduce((sum, b) => sum + (b.totalPrice || 0), 0);
+        setTotalRevenue(revenue);
+        setTotalLessons(completed.length);
+      } catch (error) {
+        console.error('Error fetching data:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    if (!authLoading) {
+      fetchData();
+    }
+  }, [user, authLoading]);
+
+  const toggleWorkStatus = async (working) => {
+    setIsWorking(working);
+
+    if (user && teacherData) {
+      try {
+        await updateDoc(doc(db, 'teachers', teacherData.id), {
+          isAvailable: working,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        console.error('Error updating status:', error);
+      }
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    window.location.href = '/login?role=teacher';
+  };
+
+  if (authLoading || loading) {
+    return (
+      <main className="teacher-dashboard-page">
+        <div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="teacher-dashboard-page">
+        <div style={{ textAlign: 'center', padding: '3rem' }}>
+          <p>გთხოვთ შეხვიდეთ სისტემაში</p>
+          <a href="/login?role=teacher">შესვლა</a>
+        </div>
+      </main>
+    );
+  }
+
+  const displayName = teacherData?.name || userProfile?.name || user.displayName || 'მასწავლებელი';
+  const rating = teacherData?.rating || '5.0(0)';
+  const photoURL = teacherData?.photoURL || ASSETS.avatar;
+
   return (
     <main className="teacher-dashboard-page">
       <TeacherDashboardHeader navItems={NAV_ITEMS} searchId="teacher-home-search" />
 
       <section className="teacher-profile-block">
         <div className="teacher-profile-avatar">
-          <img src={ASSETS.avatar} alt="ნიკა ლიპარტელიანი" />
+          <img src={photoURL} alt={displayName} />
         </div>
-        <h1>ნიკა ლიპარტელიანი</h1>
-        <StarRow />
+        <h1>{displayName}</h1>
+        <StarRow rating={rating} />
         <Link className="teacher-profile-edit" href="/teacher/profile/edit">
           რედაქტირება
         </Link>
         <p className="teacher-profile-greeting">მოგესალმებით თბილად!</p>
         <p className="teacher-profile-question">მუშაობა თუ აპირებთ?</p>
         <div className="teacher-profile-actions">
-          <button className="is-on" type="button">ვმუშაობ</button>
-          <button type="button">ვისვენებ</button>
+          <button
+            className={isWorking ? 'is-on' : ''}
+            type="button"
+            onClick={() => toggleWorkStatus(true)}
+          >
+            ვმუშაობ
+          </button>
+          <button
+            className={!isWorking ? 'is-on' : ''}
+            type="button"
+            onClick={() => toggleWorkStatus(false)}
+          >
+            ვისვენებ
+          </button>
         </div>
       </section>
 
       <div className="teacher-sections">
-        <RevenueSection title="ჯამური შემოსავალი" chartId="top" />
-        <RevenueSection title="ჯამური რაოდენობა" chartId="bottom" />
+        <RevenueSection
+          title="ჯამური შემოსავალი"
+          value={totalRevenue}
+          chartId="top"
+          bookings={bookings}
+        />
+        <RevenueSection
+          title="ჯამური რაოდენობა"
+          value={totalLessons}
+          chartId="bottom"
+          bookings={bookings}
+        />
       </div>
 
-      <Link className="flow-bypass" href="/login?role=teacher">
+      <button className="flow-bypass" onClick={handleSignOut} type="button">
         გასვლა
-      </Link>
+      </button>
     </main>
   );
 }

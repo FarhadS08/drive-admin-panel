@@ -1,0 +1,73 @@
+import { NextResponse } from 'next/server';
+import { collection, getDocs } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+
+export async function GET() {
+  try {
+    const allTeachers = [];
+
+    // Fetch from 'users' collection where type is 'teacher'
+    const usersSnapshot = await getDocs(collection(db, 'users'));
+    usersSnapshot.docs.forEach((doc) => {
+      const data = doc.data();
+      // Check if user is a teacher (by type or role field)
+      if (data.type === 'teacher' || data.role === 'teacher') {
+        // Only include approved teachers
+        if (data.isApproved !== false && data.approvalStatus !== 'rejected') {
+          allTeachers.push({
+            id: doc.id,
+            source: 'users',
+            // Map user fields to teacher fields with proper fallbacks
+            name: data.name || data.displayName || data.Name || `${data.firstName || data.firstname || ''} ${data.lastName || data.lastname || ''}`.trim(),
+            firstName: data.firstName || data.firstname,
+            lastName: data.lastName || data.lastname,
+            phone: data.phone || data.phoneNumber || data.Phone,
+            email: data.email || data.Email,
+            city: data.city || data.City || 'არ არის მითითებული',
+            photoURL: data.photoURL,
+            car: data.car || data.carType || data.CarType || data.carModel || data.vehicleModel,
+            carType: data.carType || data.car || data.CarType || data.carModel,
+            gears: data.gears || (data.CarType === 'Both' || data.carType === 'Both' ? ['manual', 'automatic'] : data.CarType === 'Automatic' || data.carType === 'Automatic' ? ['automatic'] : ['manual']),
+            classTypes: data.classTypes || (data.teachingType === 'both' || data.TeachingType === 'ორივე' ? ['city', 'training'] : data.teachingType === 'city' || data.TeachingType === 'ქალაქი' ? ['city'] : ['city']),
+            price: data.price || data.CityPrice || data.cityPrice || 40,
+            lessonDuration: data.lessonDuration || data.LessonDuration || data.duration || 45,
+            duration: data.duration || data.LessonDuration || data.lessonDuration || 45,
+            rating: data.rating || '5.0(0)',
+            about: data.about || data.bio || '',
+            isApproved: data.isApproved !== false,
+            isAvailable: data.isAvailable !== false,
+            uid: data.uid || doc.id,
+            // Keep original data for any other fields
+            ...data,
+          });
+        }
+      }
+    });
+
+    if (allTeachers.length === 0) {
+      return NextResponse.json({
+        success: false,
+        source: 'firebase',
+        count: 0,
+        teachers: [],
+        message: 'No teachers found in Firebase.',
+      });
+    }
+
+    return NextResponse.json({
+      success: true,
+      source: 'firebase',
+      count: allTeachers.length,
+      teachers: allTeachers,
+    });
+  } catch (error) {
+    console.error('Error fetching teachers:', error.message);
+    return NextResponse.json({
+      success: false,
+      source: 'firebase',
+      count: 0,
+      teachers: [],
+      error: error.message,
+    }, { status: 500 });
+  }
+}

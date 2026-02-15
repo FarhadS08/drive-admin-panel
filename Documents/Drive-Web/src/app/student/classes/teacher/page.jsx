@@ -1,10 +1,13 @@
-import { getTeacherById } from "../data";
+'use client';
+
+import { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import CarAvatar from '@/components/CarAvatar';
 
 const ASSETS = {
-  avatar: "/registration/avatar-placeholder.svg",
-  iconCar: "/registration/icon-car.svg",
-  iconClock: "/registration/icon-clock.svg",
-  iconCalendar: "/registration/icon-calendar.svg"
+  iconCar: '/registration/icon-car.svg',
+  iconClock: '/registration/icon-clock.svg',
+  iconCalendar: '/registration/icon-calendar.svg',
 };
 
 function PinIcon() {
@@ -28,17 +31,72 @@ function DetailField({ label, value, icon, iconComponent: IconComponent, multili
         {label}
         {IconComponent ? <IconComponent /> : <img src={icon} alt="" aria-hidden="true" />}
       </p>
-      <div className={`student-booking-field-box ${multiline ? "is-multiline" : ""}`}>{value}</div>
+      <div className={`student-booking-field-box ${multiline ? 'is-multiline' : ''}`}>{value}</div>
     </div>
   );
 }
 
-export default function StudentTeacherDetailPage({ searchParams }) {
-  const teacherId = searchParams?.teacherId || "";
-  const classType = searchParams?.classType || "city";
-  const gear = searchParams?.gear || "manual";
-  const city = searchParams?.city || "";
-  const teacher = getTeacherById(teacherId);
+function TeacherDetailContent() {
+  const searchParams = useSearchParams();
+  const teacherId = searchParams.get('teacherId') || '';
+  const classType = searchParams.get('classType') || 'city';
+  const gear = searchParams.get('gear') || 'manual';
+  const city = searchParams.get('city') || '';
+
+  const [teacher, setTeacher] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchTeacher() {
+      if (!teacherId) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        // Fetch from API route (server-side Firebase)
+        const response = await fetch(`/api/teachers/${encodeURIComponent(teacherId)}`);
+        const result = await response.json();
+
+        if (result.success && result.teacher) {
+          setTeacher(result.teacher);
+        } else {
+          setTeacher(null);
+        }
+      } catch (error) {
+        console.error('Error fetching teacher:', error);
+        setTeacher(null);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchTeacher();
+  }, [teacherId]);
+
+  if (loading) {
+    return (
+      <main className="student-booking-page">
+        <section className="student-booking-panel">
+          <div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>
+        </section>
+      </main>
+    );
+  }
+
+  if (!teacher) {
+    return (
+      <main className="student-booking-page">
+        <section className="student-booking-panel">
+          <div style={{ textAlign: 'center', padding: '3rem' }}>
+            <p>ინსტრუქტორი ვერ მოიძებნა</p>
+            <a href="/student/classes/city">უკან დაბრუნება</a>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   const resolvedCity = city || teacher.city;
 
   return (
@@ -46,24 +104,51 @@ export default function StudentTeacherDetailPage({ searchParams }) {
       <section className="student-booking-panel">
         <div className="student-booking-head">
           <div className="student-booking-avatar-ring">
-            <img src={ASSETS.avatar} alt={teacher.name} className="student-booking-avatar" />
+            {teacher.photoURL ? (
+              <img
+                src={teacher.photoURL}
+                alt={teacher.name}
+                className="student-booking-avatar"
+              />
+            ) : (
+              <div className="student-booking-avatar student-booking-car-avatar">
+                <CarAvatar id={teacher.id} name={teacher.name} size={100} />
+              </div>
+            )}
           </div>
           <h1>{teacher.name}</h1>
           <p className="student-booking-rating">
-            შეფასება <span>★ ★ ★ ★ ★</span> <strong>{teacher.rating}</strong>
+            შეფასება <span>&#9733; &#9733; &#9733; &#9733; &#9733;</span> <strong>{teacher.rating || '5.0(0)'}</strong>
           </p>
         </div>
 
         <div className="student-booking-grid">
           <div className="student-booking-column">
             <DetailField label="მდებარეობა" value={resolvedCity} iconComponent={PinIcon} />
-            <DetailField label="გაკვეთილის ხანგრძლივობა" value={`${teacher.duration} წუთი`} icon={ASSETS.iconClock} />
-            <DetailField label="ჩემს შესახებ" value={teacher.about} icon={ASSETS.iconCalendar} multiline />
+            <DetailField
+              label="გაკვეთილის ხანგრძლივობა"
+              value={`${teacher.duration || teacher.lessonDuration || 45} წუთი`}
+              icon={ASSETS.iconClock}
+            />
+            <DetailField
+              label="ჩემს შესახებ"
+              value={teacher.about || 'ინფორმაცია მალე დაემატება'}
+              icon={ASSETS.iconCalendar}
+              multiline
+            />
           </div>
 
           <div className="student-booking-column">
-            <DetailField label="ავტომობილი" value={teacher.car} icon={ASSETS.iconCar} />
-            <DetailField label="გაკვეთილის ღირებულება" value={`${teacher.price} ლარი`} icon={ASSETS.iconCalendar} />
+            <DetailField
+              label="ავტომობილი"
+              value={teacher.car || teacher.carType || 'არ არის მითითებული'}
+              icon={ASSETS.iconCar}
+            />
+            <DetailField
+              label="გაკვეთილის ღირებულება"
+              value={`${teacher.price || teacher.cityPrice || 40} ლარი`}
+              icon={ASSETS.iconCalendar}
+            />
           </div>
         </div>
 
@@ -77,5 +162,13 @@ export default function StudentTeacherDetailPage({ searchParams }) {
         </div>
       </section>
     </main>
+  );
+}
+
+export default function StudentTeacherDetailPage() {
+  return (
+    <Suspense fallback={<div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>}>
+      <TeacherDetailContent />
+    </Suspense>
   );
 }

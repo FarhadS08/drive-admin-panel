@@ -1,3 +1,9 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/AuthContext';
+
 const ASSETS = {
   logo: "/logo.png",
   orb: "/orb.png",
@@ -56,6 +62,116 @@ function KeyIcon() {
 }
 
 export default function StudentRegistration() {
+  const router = useRouter();
+  const { registerStudent } = useAuth();
+
+  const [formData, setFormData] = useState({
+    name: '',
+    phone: '',
+    email: '',
+    password: '',
+    passwordRepeat: '',
+    terms: false,
+  });
+
+  const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [generalError, setGeneralError] = useState('');
+
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value,
+    }));
+    // Clear error when user starts typing
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: '' }));
+    }
+  };
+
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!formData.name.trim()) {
+      newErrors.name = 'სახელი აუცილებელია';
+    }
+
+    if (!formData.phone.trim()) {
+      newErrors.phone = 'ტელეფონის ნომერი აუცილებელია';
+    } else if (!/^\+?[0-9]{9,15}$/.test(formData.phone.replace(/\s/g, ''))) {
+      newErrors.phone = 'არასწორი ტელეფონის ფორმატი';
+    }
+
+    if (!formData.email.trim()) {
+      newErrors.email = 'ელფოსტა აუცილებელია';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = 'არასწორი ელფოსტის ფორმატი';
+    }
+
+    if (!formData.password) {
+      newErrors.password = 'პაროლი აუცილებელია';
+    } else if (formData.password.length < 6) {
+      newErrors.password = 'პაროლი უნდა იყოს მინიმუმ 6 სიმბოლო';
+    }
+
+    if (formData.password !== formData.passwordRepeat) {
+      newErrors.passwordRepeat = 'პაროლები არ ემთხვევა';
+    }
+
+    if (!formData.terms) {
+      newErrors.terms = 'უნდა დაეთანხმოთ წესებსა და პირობებს';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setGeneralError('');
+
+    if (!validateForm()) {
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      await registerStudent({
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+        phone: formData.phone,
+      });
+
+      // Send verification email
+      await fetch('/api/send-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: formData.email, type: 'email' }),
+      });
+
+      // Redirect to verification page
+      router.push(`/verification?role=student&email=${encodeURIComponent(formData.email)}`);
+    } catch (error) {
+      console.error('Registration error:', error);
+      if (error.code === 'auth/email-already-in-use') {
+        setGeneralError('ეს ელფოსტა უკვე რეგისტრირებულია');
+      } else if (error.code === 'auth/weak-password') {
+        setGeneralError('პაროლი ძალიან სუსტია');
+      } else {
+        setGeneralError('რეგისტრაცია ვერ მოხერხდა. სცადეთ თავიდან.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const isFormValid = formData.name && formData.phone && formData.email &&
+    formData.password && formData.passwordRepeat && formData.terms &&
+    formData.password === formData.passwordRepeat;
+
   return (
     <main className="student-register-page">
       <img className="logo" src={ASSETS.logo} alt="Drive" />
@@ -67,70 +183,117 @@ export default function StudentRegistration() {
           <span className="title-accent">რეგისტრაცია</span>
         </h1>
 
-        <form className="student-register-form" action="#" method="post">
+        {generalError && (
+          <div className="error-message" style={{ color: 'red', marginBottom: '1rem', textAlign: 'center' }}>
+            {generalError}
+          </div>
+        )}
+
+        <form className="student-register-form" onSubmit={handleSubmit}>
           <label className="student-field" htmlFor="student-name">
             <span className="label">მომხმარებელი</span>
-            <span className="student-input-wrap">
+            <span className={`student-input-wrap ${errors.name ? 'is-error' : ''}`}>
               <UserIcon />
-              <input id="student-name" name="name" type="text" autoComplete="name" />
+              <input
+                id="student-name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                value={formData.name}
+                onChange={handleChange}
+              />
             </span>
+            {errors.name && <span className="field-error">{errors.name}</span>}
           </label>
 
           <label className="student-field" htmlFor="student-phone">
             <span className="label">მობილურის ნომერი</span>
-            <span className="student-input-wrap">
+            <span className={`student-input-wrap ${errors.phone ? 'is-error' : ''}`}>
               <PhoneIcon />
-              <input id="student-phone" name="phone" type="tel" placeholder="+995" autoComplete="tel" />
+              <input
+                id="student-phone"
+                name="phone"
+                type="tel"
+                placeholder="+995"
+                autoComplete="tel"
+                value={formData.phone}
+                onChange={handleChange}
+              />
             </span>
+            {errors.phone && <span className="field-error">{errors.phone}</span>}
           </label>
 
           <label className="student-field" htmlFor="student-email">
             <span className="label">ელფოსტის მისამართი</span>
-            <span className="student-input-wrap">
+            <span className={`student-input-wrap ${errors.email ? 'is-error' : ''}`}>
               <MailIcon />
-              <input id="student-email" name="email" type="email" autoComplete="email" />
+              <input
+                id="student-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                value={formData.email}
+                onChange={handleChange}
+              />
             </span>
+            {errors.email && <span className="field-error">{errors.email}</span>}
           </label>
 
           <label className="student-field" htmlFor="student-password">
             <span className="label">პაროლი</span>
-            <span className="student-input-wrap is-error">
+            <span className={`student-input-wrap ${errors.password ? 'is-error' : ''}`}>
               <KeyIcon />
               <input
                 id="student-password"
                 name="password"
                 type="password"
-                defaultValue="*************"
+                placeholder="************"
                 autoComplete="new-password"
+                value={formData.password}
+                onChange={handleChange}
               />
             </span>
+            {errors.password && <span className="field-error">{errors.password}</span>}
           </label>
 
           <label className="student-field" htmlFor="student-password-repeat">
             <span className="label">გაიმეორე პაროლი</span>
-            <span className="student-input-wrap is-error">
+            <span className={`student-input-wrap ${errors.passwordRepeat ? 'is-error' : ''}`}>
               <KeyIcon />
               <input
                 id="student-password-repeat"
                 name="passwordRepeat"
                 type="password"
-                defaultValue="*************"
+                placeholder="************"
                 autoComplete="new-password"
+                value={formData.passwordRepeat}
+                onChange={handleChange}
               />
             </span>
+            {errors.passwordRepeat && <span className="field-error">{errors.passwordRepeat}</span>}
           </label>
 
           <label className="student-terms">
-            <input type="checkbox" name="terms" />
+            <input
+              type="checkbox"
+              name="terms"
+              checked={formData.terms}
+              onChange={handleChange}
+            />
             <span className="student-terms-check" aria-hidden="true" />
             <span>
-              ვეთანხმები <a href="#">წესებს და პირობებს</a>
+              ვეთანხმები <a href="/student/terms">წესებს და პირობებს</a>
             </span>
           </label>
+          {errors.terms && <span className="field-error" style={{ marginTop: '-0.5rem' }}>{errors.terms}</span>}
 
-          <button className="primary-button student-register-submit is-disabled" type="button" disabled>
-            <span className="button-text">შესვლა</span>
-            <img className="button-icon" src={ASSETS.arrow} alt="" aria-hidden="true" />
+          <button
+            className={`primary-button student-register-submit ${!isFormValid || loading ? 'is-disabled' : ''}`}
+            type="submit"
+            disabled={!isFormValid || loading}
+          >
+            <span className="button-text">{loading ? 'იტვირთება...' : 'რეგისტრაცია'}</span>
+            {!loading && <img className="button-icon" src={ASSETS.arrow} alt="" aria-hidden="true" />}
           </button>
         </form>
 

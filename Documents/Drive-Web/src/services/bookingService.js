@@ -46,15 +46,18 @@ export async function createBooking({ teacherId, studentId, studentName, date, s
   // batch.set() is required here — batch.update() would throw because
   // the slot documents don't exist yet (we're creating them, not updating).
   for (const slot of slots) {
-    const slotRef = doc(collection(db, 'slots'));
+    const time = slot.split('-')[0]; // "09:00-10:00" -> "09:00"
+    const slotId = `${teacherId}_${date}_${time}`;
+    const slotRef = doc(db, 'slots', slotId);
     batch.set(slotRef, {
       bookingId: bookingRef.id,
       teacherId,
       studentId,
       date,
-      time: slot,
+      time,
       status: 'booked',
       createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
     });
   }
 
