@@ -1,11 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { collection, addDoc, serverTimestamp, doc, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
-import { getTeacherById as getLocalTeacher } from '../data';
 
 const INITIAL_CARDS = [
   { id: 'tbc-7064', label: 'TBC **** 7064', brand: 'mc' },
@@ -148,7 +147,31 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
   const searchParams = useSearchParams();
   const { user, userProfile } = useAuth();
 
-  const teacher = getLocalTeacher(teacherId);
+  const [teacher, setTeacher] = useState(null);
+  const [teacherLoading, setTeacherLoading] = useState(true);
+
+  // Fetch teacher from API (same pattern as schedule and detail pages)
+  useEffect(() => {
+    async function fetchTeacher() {
+      if (!teacherId) {
+        setTeacherLoading(false);
+        return;
+      }
+      try {
+        const response = await fetch(`/api/teachers/${encodeURIComponent(teacherId)}`);
+        const result = await response.json();
+        if (result.success && result.teacher) {
+          setTeacher(result.teacher);
+        }
+      } catch (error) {
+        console.error('Error fetching teacher:', error);
+      } finally {
+        setTeacherLoading(false);
+      }
+    }
+    fetchTeacher();
+  }, [teacherId]);
+
   const normalizedSlots = (slots || '').split(',').filter(Boolean);
   const count = normalizedSlots.length || 1;
   const amount = 5 * count; // Commission per slot
@@ -174,8 +197,13 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       return { success: false };
     }
 
+    if (!teacher) {
+      return { success: false, error: 'Teacher data not loaded' };
+    }
+
     const times = extractTimes(normalizedSlots);
     const batch = writeBatch(db);
+    const teacherPrice = teacher.price || teacher.cityPrice || 40;
 
     try {
       // Create booking
@@ -184,14 +212,14 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
         studentId: user.uid,
         studentName: userProfile?.name || user.displayName || 'Student',
         teacherId: teacherId,
-        teacherName: teacher.name,
+        teacherName: teacher.name || 'ინსტრუქტორი',
         date: bookingDate,
         times: times,
         classType: classType || 'city',
         gear: gear || 'manual',
-        city: city || teacher.city,
-        price: teacher.price || 40,
-        totalPrice: (teacher.price || 40) * count,
+        city: city || teacher.city || '',
+        price: teacherPrice,
+        totalPrice: teacherPrice * count,
         status: 'confirmed',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -256,12 +284,12 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
               to: user.email || userProfile?.email,
               data: {
                 studentName: userProfile?.name || user.displayName || 'მოსწავლე',
-                teacherName: teacher.name,
+                teacherName: teacher.name || 'ინსტრუქტორი',
                 date: bookingDate,
                 times: times,
-                city: city || teacher.city,
+                city: city || teacher.city || '',
                 classType: classType || 'city',
-                totalPrice: (teacher.price || 40) * count,
+                totalPrice: teacherPrice * count,
               },
             }),
           });
@@ -307,6 +335,29 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       setDueModalOpen(false);
     }
   };
+
+  if (teacherLoading) {
+    return (
+      <main className="student-payment-page">
+        <section className="student-payment-panel">
+          <div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>
+        </section>
+      </main>
+    );
+  }
+
+  if (!teacher) {
+    return (
+      <main className="student-payment-page">
+        <section className="student-payment-panel">
+          <div style={{ textAlign: 'center', padding: '3rem' }}>
+            <p>ინსტრუქტორის მონაცემები ვერ ჩაიტვირთა</p>
+            <a href="/student/classes/city">უკან დაბრუნება</a>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="student-payment-page">
