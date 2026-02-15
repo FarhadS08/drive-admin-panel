@@ -15,13 +15,26 @@ function ensureFirebase() {
 }
 
 /**
+ * Normalize a phone number to 9-digit Georgian format.
+ * Strips all non-digit characters and removes the +995 country code if present.
+ */
+function normalizePhone(phone) {
+  const digits = phone.replace(/\D/g, '');
+  // Strip Georgian country code (995) if the number is 12 digits
+  if (digits.length === 12 && digits.startsWith('995')) {
+    return digits.slice(3);
+  }
+  return digits;
+}
+
+/**
  * Register a new teacher account
  */
 export async function registerTeacher(data) {
   ensureFirebase();
   try {
     // Create auth user with email/password
-    const email = `${data.phone}@drivenet.ge`; // Use phone as email
+    const email = `${normalizePhone(data.phone)}@drivenet.ge`; // Use phone as email
     const userCredential = await createUserWithEmailAndPassword(
       auth,
       email,
@@ -53,7 +66,7 @@ export async function registerTeacher(data) {
       type: 'teacher',
       firstname: data.firstname,
       lastname: data.lastname,
-      phone: data.phone,
+      phone: normalizePhone(data.phone),
       personalId: data.personalId,
       dateOfBirth: data.dateOfBirth,
       city: data.city,
@@ -100,7 +113,7 @@ export async function registerTeacher(data) {
 export async function signInTeacher(phone, password) {
   ensureFirebase();
   try {
-    const email = `${phone}@drivenet.ge`;
+    const email = `${normalizePhone(phone)}@drivenet.ge`;
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
 
     // Verify user is a teacher
@@ -114,7 +127,7 @@ export async function signInTeacher(phone, password) {
   } catch (error) {
     console.error('Sign in error:', error);
 
-    if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+    if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
       throw new Error('არასწორი ტელეფონის ნომერი ან პაროლი');
     } else if (error.code === 'auth/too-many-requests') {
       throw new Error('ძალიან ბევრი მცდელობა. სცადეთ მოგვიანებით.');
@@ -130,13 +143,13 @@ export async function signInTeacher(phone, password) {
 export async function resetPassword(phone) {
   ensureFirebase();
   try {
-    const email = `${phone}@drivenet.ge`;
+    const email = `${normalizePhone(phone)}@drivenet.ge`;
     await sendPasswordResetEmail(auth, email);
     return { success: true };
   } catch (error) {
     console.error('Password reset error:', error);
 
-    if (error.code === 'auth/user-not-found') {
+    if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
       throw new Error('ამ ნომერზე ანგარიში არ მოიძებნა');
     } else {
       throw new Error('პაროლის აღდგენა ვერ მოხერხდა');
