@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { collection, addDoc, serverTimestamp, doc, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, doc, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
 import { getTeacherById as getLocalTeacher } from '../data';
@@ -199,13 +199,20 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
 
       batch.set(bookingRef, bookingData);
 
-      // Update slot statuses to 'booked'
+      // Create slot documents for each booked time.
+      // Uses batch.set() because slot documents don't exist yet — we are
+      // creating them, not updating existing ones. batch.update() would
+      // throw a "not-found" error here.
       for (const time of times) {
         const slotId = `${teacherId}_${bookingDate}_${time}`;
         const slotRef = doc(db, 'slots', slotId);
-        batch.update(slotRef, {
+        batch.set(slotRef, {
+          teacherId: teacherId,
+          date: bookingDate,
+          time: time,
           status: 'booked',
           bookingId: bookingRef.id,
+          createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
       }
@@ -327,8 +334,13 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
           </button>
         </div>
 
-        <button type="button" className="student-payment-submit" onClick={() => setDueModalOpen(true)}>
-          გადახდა
+        <button
+          type="button"
+          className="student-payment-submit"
+          disabled={loading}
+          onClick={() => setDueModalOpen(true)}
+        >
+          {loading ? 'მუშავდება...' : 'გადახდა'}
         </button>
       </section>
 
