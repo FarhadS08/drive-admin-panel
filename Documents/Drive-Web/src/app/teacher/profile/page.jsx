@@ -68,6 +68,7 @@ export default function TeacherProfilePage() {
   const [teacherData, setTeacherData] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [isWorking, setIsWorking] = useState(true);
+  const [statusSaving, setStatusSaving] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -115,6 +116,30 @@ export default function TeacherProfilePage() {
       fetchData();
     }
   }, [user, authLoading]);
+
+  const handleStatusToggle = async (newStatus) => {
+    if (statusSaving || isWorking === newStatus) return;
+
+    setStatusSaving(true);
+    setIsWorking(newStatus);
+
+    try {
+      await fetch('/api/user/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.uid,
+          isAvailable: newStatus,
+          isWorking: newStatus,
+        }),
+      });
+    } catch (err) {
+      console.error('Error updating status:', err);
+      setIsWorking(!newStatus); // Revert on error
+    } finally {
+      setStatusSaving(false);
+    }
+  };
 
   if (authLoading || loading) {
     return (
@@ -194,10 +219,20 @@ export default function TeacherProfilePage() {
           <article className="teacher-profile-page-card">
             <h2>სტატუსი</h2>
             <div className="teacher-profile-page-status">
-              <button className={isWorking ? "is-on" : ""} type="button">
+              <button
+                className={isWorking ? 'is-on' : ''}
+                type="button"
+                onClick={() => handleStatusToggle(true)}
+                disabled={statusSaving}
+              >
                 ვმუშაობ
               </button>
-              <button className={!isWorking ? "is-on" : ""} type="button">
+              <button
+                className={!isWorking ? 'is-on' : ''}
+                type="button"
+                onClick={() => handleStatusToggle(false)}
+                disabled={statusSaving}
+              >
                 ვისვენებ
               </button>
             </div>

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { sendPasswordResetEmail } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 
 const ASSETS = {
   key: "/key.png",
@@ -11,10 +13,12 @@ const ASSETS = {
   orb: "/orb.png"
 };
 
-const SOFT_BYPASS_ENABLED = process.env.NEXT_PUBLIC_SOFT_BYPASS === "true";
-
 export default function PasswordRecovery() {
   const [selected, setSelected] = useState("email");
+  const [identifier, setIdentifier] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [emailSent, setEmailSent] = useState(false);
   const router = useRouter();
 
   const getRoleFromQuery = () => {
@@ -22,6 +26,88 @@ export default function PasswordRecovery() {
     const role = new URLSearchParams(window.location.search).get("role");
     return role || "teacher";
   };
+
+  const role = getRoleFromQuery();
+
+  const handleSubmit = async () => {
+    if (!identifier.trim()) {
+      setError(selected === "email" ? "შეიყვანეთ ელფოსტა" : "შეიყვანეთ ტელეფონის ნომერი");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+
+    try {
+      if (selected === "email") {
+        // Students use real email — use Firebase's built-in password reset
+        await sendPasswordResetEmail(auth, identifier.trim());
+        setEmailSent(true);
+      } else {
+        // Teachers use phone — send custom verification code
+        const phone = identifier.replace(/\D/g, "");
+        const response = await fetch("/api/send-verification", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone, type: "phone" }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          setError(data.error || "კოდის გაგზავნა ვერ მოხერხდა");
+          return;
+        }
+
+        router.push(
+          `/verification?role=${encodeURIComponent(role)}&method=phone&phone=${encodeURIComponent(phone)}&purpose=reset`
+        );
+      }
+    } catch (err) {
+      console.error("Recovery error:", err);
+      if (err.code === "auth/user-not-found") {
+        setError("ამ ელფოსტაზე ანგარიში არ მოიძებნა");
+      } else if (err.code === "auth/invalid-email") {
+        setError("არასწორი ელფოსტის ფორმატი");
+      } else {
+        setError("აღდგენა ვერ მოხერხდა. სცადეთ თავიდან.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (emailSent) {
+    return (
+      <main className="recovery-page">
+        <img className="orb" src={ASSETS.orb} alt="" aria-hidden="true" />
+        <section className="recovery-panel">
+          <h1 className="title">
+            <span>ელფოსტა </span>
+            <span className="title-accent">გაგზავნილია!</span>
+          </h1>
+          <div className="recovery-subtitle">
+            <div className="subtitle-text">
+              <span>პაროლის აღდგენის ბმული გაგზავნილია</span>
+              <span>{identifier}-ზე</span>
+            </div>
+            <img className="subtitle-icon" src={ASSETS.key} alt="" aria-hidden="true" />
+          </div>
+          <p style={{ textAlign: "center", color: "#666", marginTop: "1rem" }}>
+            შეამოწმეთ ელფოსტა და მიჰყევით ბმულს პაროლის შესაცვლელად
+          </p>
+          <button
+            className="primary-button"
+            type="button"
+            onClick={() => router.push(`/login?role=${role}`)}
+            style={{ marginTop: "2rem" }}
+          >
+            <span className="button-text">შესვლაზე დაბრუნება</span>
+          </button>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="recovery-page">
@@ -45,7 +131,7 @@ export default function PasswordRecovery() {
           <button
             className={`option-card ${selected === "email" ? "is-selected" : ""}`}
             type="button"
-            onClick={() => setSelected("email")}
+            onClick={() => { setSelected("email"); setIdentifier(""); setError(""); }}
           >
             <span className="option-icon" aria-hidden="true">
               <img src={ASSETS.email} alt="" />
@@ -60,7 +146,7 @@ export default function PasswordRecovery() {
           <button
             className={`option-card ${selected === "phone" ? "is-selected" : ""}`}
             type="button"
-            onClick={() => setSelected("phone")}
+            onClick={() => { setSelected("phone"); setIdentifier(""); setError(""); }}
           >
             <span className="option-icon" aria-hidden="true">
               <img src={ASSETS.phone} alt="" />
@@ -73,27 +159,46 @@ export default function PasswordRecovery() {
           </button>
         </div>
 
+        <div style={{ margin: "1rem 0" }}>
+          <input
+            type={selected === "email" ? "email" : "tel"}
+            placeholder={selected === "email" ? "შეიყვანეთ ელფოსტა" : "შეიყვანეთ ტელეფონის ნომერი (მაგ: 598932627)"}
+            value={identifier}
+            onChange={(e) => { setIdentifier(e.target.value); setError(""); }}
+            className="otp-input"
+            style={{
+              width: "100%",
+              padding: "14px 16px",
+              fontSize: "16px",
+              borderRadius: "12px",
+              border: "1.5px solid #ddd",
+              outline: "none",
+              boxSizing: "border-box",
+            }}
+          />
+        </div>
+
+        {error && (
+          <p style={{ color: "red", textAlign: "center", marginBottom: "0.5rem", fontSize: "14px" }}>{error}</p>
+        )}
+
         <button
-          className="primary-button"
+          className={`primary-button ${loading ? "is-loading" : ""}`}
           type="button"
-          onClick={() => {
-            const role = getRoleFromQuery();
-            router.push(`/verification?role=${encodeURIComponent(role)}&method=${selected}`);
-          }}
+          disabled={loading}
+          onClick={handleSubmit}
         >
-          <span className="button-text">არჩევა</span>
-          <img className="button-icon" src={ASSETS.arrow} alt="" aria-hidden="true" />
+          <span className="button-text">{loading ? "იტვირთება..." : "გაგზავნა"}</span>
+          {!loading && <img className="button-icon" src={ASSETS.arrow} alt="" aria-hidden="true" />}
         </button>
 
-        {SOFT_BYPASS_ENABLED ? (
-          <button
-            className="flow-bypass"
-            type="button"
-            onClick={() => router.push("/teacher/home")}
-          >
-            გამოტოვება (დევ რეჟიმი)
-          </button>
-        ) : null}
+        <button
+          className="flow-bypass"
+          type="button"
+          onClick={() => router.push(`/login?role=${role}`)}
+        >
+          შესვლაზე დაბრუნება
+        </button>
       </section>
     </main>
   );

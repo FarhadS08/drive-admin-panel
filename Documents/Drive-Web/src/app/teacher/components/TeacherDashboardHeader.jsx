@@ -1,3 +1,5 @@
+import NotificationBell from '@/components/NotificationBell';
+
 const ASSETS = {
   logo: "/logo.png"
 };
@@ -60,13 +62,14 @@ export default function TeacherDashboardHeader({ navItems, searchId = "teacher-d
         </label>
 
         <nav className="teacher-dashboard-actions" aria-label="User actions">
+          <NotificationBell notificationsHref="/teacher/notifications" />
           <a href="#" className="teacher-dashboard-action-link">
             <CartIcon />
             <span>გადახდები</span>
           </a>
-          <a href="/login?role=teacher" className="teacher-dashboard-action-link">
+          <a href="/teacher/profile" className="teacher-dashboard-action-link">
             <UserIcon />
-            <span>შესვლა</span>
+            <span>პროფილი</span>
           </a>
         </nav>
       </header>

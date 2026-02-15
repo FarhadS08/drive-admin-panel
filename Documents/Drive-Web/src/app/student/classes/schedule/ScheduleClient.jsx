@@ -72,6 +72,7 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
   const [selectedTimes, setSelectedTimes] = useState([]);
   const [availableTimes, setAvailableTimes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [slotError, setSlotError] = useState('');
 
   // Fetch teacher from API
   useEffect(() => {
@@ -93,6 +94,7 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
   useEffect(() => {
     async function fetchSlots() {
       setLoading(true);
+      setSlotError('');
       try {
         const response = await fetch(
           `/api/slots?teacherId=${encodeURIComponent(teacherId)}&date=${encodeURIComponent(selectedDay.date)}`
@@ -101,12 +103,16 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
 
         if (result.success && result.availableTimes) {
           setAvailableTimes(result.availableTimes);
+        } else if (!result.success) {
+          setAvailableTimes([]);
+          setSlotError('დროის ჩატვირთვა ვერ მოხერხდა. სცადეთ თავიდან.');
         } else {
-          setAvailableTimes(DEFAULT_TIMES);
+          setAvailableTimes([]);
         }
       } catch (error) {
         console.error('Error fetching slots:', error);
-        setAvailableTimes(DEFAULT_TIMES);
+        setAvailableTimes([]);
+        setSlotError('დროის ჩატვირთვა ვერ მოხერხდა. სცადეთ თავიდან.');
       } finally {
         setLoading(false);
       }
@@ -175,6 +181,8 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: '2rem' }}>იტვირთება...</div>
+        ) : slotError ? (
+          <div style={{ textAlign: 'center', padding: '2rem', color: '#e53e3e' }}>{slotError}</div>
         ) : (
           <div className="student-booking-schedule-grid">
             <TimeColumn

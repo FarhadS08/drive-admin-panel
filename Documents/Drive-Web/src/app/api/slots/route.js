@@ -76,11 +76,9 @@ export async function GET(request) {
   } catch (error) {
     console.error('Error fetching slots:', error);
     return NextResponse.json({
-      success: true,
-      source: 'error-fallback',
-      availableTimes: DEFAULT_TIMES,
+      success: false,
       error: error.message,
-    });
+    }, { status: 500 });
   }
 }
 
