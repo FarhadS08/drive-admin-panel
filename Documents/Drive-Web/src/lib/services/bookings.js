@@ -11,9 +11,10 @@ import {
   serverTimestamp,
   orderBy,
   addDoc,
+  runTransaction,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import { bookSlots, releaseSlots } from './slots';
+import { releaseSlots } from './slots';
 
 const COLLECTION = 'bookings';
 
@@ -117,7 +118,7 @@ export async function getPastBookings(userId, role = 'student') {
   }));
 }
 
-// Create a new booking
+// Create a new booking (with transaction to prevent double-booking)
 export async function createBooking({
   studentId,
   studentName,
@@ -148,12 +149,42 @@ export async function createBooking({
     updatedAt: serverTimestamp(),
   };
 
-  const docRef = await addDoc(collection(db, COLLECTION), bookingData);
+  const bookingRef = doc(collection(db, COLLECTION));
 
-  // Book the slots
-  await bookSlots(teacherId, date, times, docRef.id);
+  await runTransaction(db, async (transaction) => {
+    // Check all slots are available before booking
+    const slotRefs = [];
+    for (const time of times) {
+      const slotId = `${teacherId}_${date}_${time}`;
+      const slotRef = doc(db, 'slots', slotId);
+      const slotSnap = await transaction.get(slotRef);
 
-  return { id: docRef.id, ...bookingData };
+      if (slotSnap.exists() && slotSnap.data().status === 'booked') {
+        const err = new Error(`Slot ${time} is already booked`);
+        err.code = 'SLOT_TAKEN';
+        throw err;
+      }
+      slotRefs.push({ ref: slotRef, time });
+    }
+
+    // Create the booking
+    transaction.set(bookingRef, bookingData);
+
+    // Mark slots as booked
+    for (const { ref, time } of slotRefs) {
+      transaction.set(ref, {
+        teacherId,
+        date,
+        time,
+        status: 'booked',
+        bookingId: bookingRef.id,
+        studentId,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  });
+
+  return { id: bookingRef.id, ...bookingData };
 }
 
 // Confirm a booking (after payment)

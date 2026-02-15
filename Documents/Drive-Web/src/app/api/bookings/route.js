@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { collection, query, where, getDocs, doc, getDoc, updateDoc, addDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, getDoc, updateDoc, addDoc, serverTimestamp, writeBatch, runTransaction } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 export const dynamic = 'force-dynamic';
@@ -111,7 +111,7 @@ function formatTimestamp(timestamp) {
   }
 }
 
-// POST - Create a new booking
+// POST - Create a new booking (with double-booking prevention)
 export async function POST(request) {
   try {
     const body = await request.json();
@@ -138,6 +138,15 @@ export async function POST(request) {
       );
     }
 
+    // Validate date is not in the past
+    const today = new Date().toISOString().split('T')[0];
+    if (date < today) {
+      return NextResponse.json(
+        { success: false, error: 'Cannot book slots in the past' },
+        { status: 400 }
+      );
+    }
+
     // Fetch teacher info if name not provided
     let resolvedTeacherName = teacherName;
     let resolvedPrice = price;
@@ -153,61 +162,88 @@ export async function POST(request) {
     const count = times.length;
     const resolvedTotalPrice = totalPrice || (resolvedPrice || 40) * count;
 
-    const batch = writeBatch(db);
-
-    // Create booking document
+    // Use a Firestore transaction to prevent double-booking
     const bookingRef = doc(collection(db, 'bookings'));
-    const bookingData = {
-      studentId,
-      studentName: studentName || 'Student',
-      teacherId,
-      teacherName: resolvedTeacherName || 'Teacher',
-      date,
-      times,
-      classType: classType || 'city',
-      gear: gear || 'manual',
-      city: city || '',
-      price: resolvedPrice || 40,
-      totalPrice: resolvedTotalPrice,
-      status: 'confirmed',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    };
 
-    batch.set(bookingRef, bookingData);
+    try {
+      await runTransaction(db, async (transaction) => {
+        // Step 1: Check all slots are available
+        const slotRefs = [];
+        for (const time of times) {
+          const slotId = `${teacherId}_${date}_${time}`;
+          const slotRef = doc(db, 'slots', slotId);
+          const slotSnap = await transaction.get(slotRef);
 
-    // Create/update slot documents
-    for (const time of times) {
-      const slotId = `${teacherId}_${date}_${time}`;
-      const slotRef = doc(db, 'slots', slotId);
-      batch.set(slotRef, {
-        teacherId,
-        date,
-        time,
-        status: 'booked',
-        bookingId: bookingRef.id,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      }, { merge: true });
+          if (slotSnap.exists() && slotSnap.data().status === 'booked') {
+            const err = new Error(`Slot ${time} is already booked`);
+            err.code = 'SLOT_TAKEN';
+            throw err;
+          }
+          slotRefs.push({ ref: slotRef, time });
+        }
+
+        // Step 2: Create booking
+        const bookingData = {
+          studentId,
+          studentName: studentName || 'Student',
+          teacherId,
+          teacherName: resolvedTeacherName || 'Teacher',
+          date,
+          times,
+          classType: classType || 'city',
+          gear: gear || 'manual',
+          city: city || '',
+          price: resolvedPrice || 40,
+          totalPrice: resolvedTotalPrice,
+          status: 'confirmed',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
+        transaction.set(bookingRef, bookingData);
+
+        // Step 3: Mark slots as booked
+        for (const { ref, time } of slotRefs) {
+          transaction.set(ref, {
+            teacherId,
+            date,
+            time,
+            status: 'booked',
+            bookingId: bookingRef.id,
+            studentId,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      });
+    } catch (txError) {
+      if (txError.code === 'SLOT_TAKEN') {
+        return NextResponse.json(
+          { success: false, error: txError.message, slotTaken: true },
+          { status: 409 }
+        );
+      }
+      throw txError; // Re-throw for the outer catch
     }
 
-    await batch.commit();
-
-    // Create payment record
-    const commission = 5 * count; // 5 GEL commission per slot
-    await addDoc(collection(db, 'payments'), {
-      studentId,
-      teacherId,
-      bookingId: bookingRef.id,
-      amount: resolvedTotalPrice,
-      commission,
-      teacherAmount: resolvedTotalPrice - commission,
-      method: paymentMethod || 'card',
-      cardLastFour: cardLastFour || '****',
-      status: 'completed',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    // Transaction succeeded — create payment and notification
+    const commission = 5 * count;
+    try {
+      await addDoc(collection(db, 'payments'), {
+        studentId,
+        teacherId,
+        bookingId: bookingRef.id,
+        amount: commission,
+        commission,
+        teacherAmount: resolvedTotalPrice - commission,
+        method: paymentMethod || 'card',
+        cardLastFour: cardLastFour || '****',
+        status: 'completed',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (payErr) {
+      console.error('Payment record error (booking still valid):', payErr);
+    }
 
     // Create notification for teacher
     await addDoc(collection(db, 'notifications'), {
@@ -223,7 +259,6 @@ export async function POST(request) {
     return NextResponse.json({
       success: true,
       bookingId: bookingRef.id,
-      booking: bookingData,
     });
   } catch (error) {
     console.error('Error creating booking:', error);
@@ -366,6 +401,19 @@ export async function PUT(request) {
           );
         }
 
+        // Check new slots are available before rescheduling
+        for (const time of newTimes) {
+          const newSlotId = `${booking.teacherId}_${newDate}_${time}`;
+          const newSlotRef = doc(db, 'slots', newSlotId);
+          const newSlotSnap = await getDoc(newSlotRef);
+          if (newSlotSnap.exists() && newSlotSnap.data().status === 'booked') {
+            return NextResponse.json(
+              { success: false, error: `Slot ${time} on ${newDate} is already booked`, slotTaken: true },
+              { status: 409 }
+            );
+          }
+        }
+
         // Release old slots
         for (const time of booking.times || []) {
           const oldSlotId = `${booking.teacherId}_${booking.date}_${time}`;
@@ -390,6 +438,7 @@ export async function PUT(request) {
             time,
             status: 'booked',
             bookingId: bookingId,
+            studentId: booking.studentId,
             updatedAt: serverTimestamp(),
           }, { merge: true });
         }
