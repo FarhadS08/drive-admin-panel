@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getTeacherById } from "../data";
+import { useAuth } from "@/contexts/AuthContext";
+import { createBooking } from "@/services/bookingService";
 
 const INITIAL_CARDS = [
   { id: "tbc-7064", label: "TBC **** 7064", brand: "mc" },
@@ -135,8 +137,9 @@ function DuePaymentModal({ amount, onClose, onConfirm }) {
   );
 }
 
-export default function PaymentClient({ teacherId, slots }) {
+export default function PaymentClient({ teacherId, slots, day, classType, gear, city }) {
   const router = useRouter();
+  const { user, userData } = useAuth();
   const teacher = getTeacherById(teacherId);
   const normalizedSlots = (slots || "").split(",").filter(Boolean);
   const count = normalizedSlots.length || 1;
@@ -146,19 +149,51 @@ export default function PaymentClient({ teacherId, slots }) {
   const [selectedCard, setSelectedCard] = useState(INITIAL_CARDS[0].id);
   const [addCardOpen, setAddCardOpen] = useState(false);
   const [dueModalOpen, setDueModalOpen] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const [error, setError] = useState(null);
 
   const selected = useMemo(() => cards.find((card) => card.id === selectedCard), [cards, selectedCard]);
 
-  const finalizePayment = () => {
-    if (!selected) return;
+  const finalizePayment = async () => {
+    if (!selected || processing) return;
     setDueModalOpen(false);
+    setError(null);
+
     if (selected.id === "bog-1245") {
       router.push(`/student/classes/payment/fail?amount=${amount}`);
       return;
     }
-    router.push(
-      `/student/classes/payment/success?amount=${amount}&teacherId=${encodeURIComponent(teacher.id)}`
-    );
+
+    setProcessing(true);
+    try {
+      // Build the date string from the selected day
+      const now = new Date();
+      const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
+      const studentName = userData
+        ? `${userData.firstname || ""} ${userData.lastname || ""}`.trim()
+        : "";
+
+      await createBooking({
+        teacherId: teacher.id,
+        studentId: user?.uid || "",
+        studentName,
+        date,
+        slots: normalizedSlots,
+        classType,
+        gear,
+        city: city || teacher.city,
+        price: amount,
+      });
+
+      router.push(
+        `/student/classes/payment/success?amount=${amount}&teacherId=${encodeURIComponent(teacher.id)}`
+      );
+    } catch (err) {
+      console.error("Booking creation failed:", err);
+      setError("დაჯავშნა ვერ მოხერხდა. სცადეთ თავიდან.");
+      setProcessing(false);
+    }
   };
 
   return (
@@ -187,8 +222,19 @@ export default function PaymentClient({ teacherId, slots }) {
           </button>
         </div>
 
-        <button type="button" className="student-payment-submit" onClick={() => setDueModalOpen(true)}>
-          გადახდა
+        {error && (
+          <div style={{ color: "#ff4444", textAlign: "center", marginBottom: "10px" }}>
+            {error}
+          </div>
+        )}
+
+        <button
+          type="button"
+          className="student-payment-submit"
+          disabled={processing}
+          onClick={() => setDueModalOpen(true)}
+        >
+          {processing ? "მუშავდება..." : "გადახდა"}
         </button>
       </section>
 
