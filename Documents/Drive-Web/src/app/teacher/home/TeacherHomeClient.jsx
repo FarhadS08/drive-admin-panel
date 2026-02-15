@@ -55,7 +55,7 @@ function StarRow({ rating = 5.0, count = 0 }) {
     <div className="teacher-dashboard-stars" aria-label={`Rating ${rating}`}>
       <span>★ ★ ★ ★ ★</span>
       <strong>
-        {rating.toFixed(1)}({count})
+        {Number(rating).toFixed(1)}({count})
       </strong>
     </div>
   );
