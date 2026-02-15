@@ -10,7 +10,7 @@ function readParam(value, fallback = "") {
 export default function StudentPaymentPage({ searchParams }) {
   const teacherId = readParam(searchParams?.teacherId);
   const slots = readParam(searchParams?.slots);
-  const day = readParam(searchParams?.day);
+  const date = readParam(searchParams?.date) || readParam(searchParams?.day);
   const classType = readParam(searchParams?.classType, "city");
   const gear = readParam(searchParams?.gear, "manual");
   const city = readParam(searchParams?.city);
@@ -19,7 +19,7 @@ export default function StudentPaymentPage({ searchParams }) {
     <PaymentClient
       teacherId={teacherId}
       slots={slots}
-      day={day}
+      date={date}
       classType={classType}
       gear={gear}
       city={city}

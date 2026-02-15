@@ -1,38 +1,62 @@
-"use client";
+'use client';
 
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { getTeacherById } from "../data";
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
-const DAYS = [14, 15, 16, 17, 18, 19, 20];
-const LEFT_TIMES = ["09:00", "10:00", "11:00", "12:00"];
-const RIGHT_TIMES = ["13:00", "14:00", "15:00", "16:00"];
-const AVAILABLE_TIMES = new Set(["09:00", "10:00"]);
+const DEFAULT_TIMES = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
+const LEFT_TIMES = ['09:00', '10:00', '11:00', '12:00'];
+const RIGHT_TIMES = ['13:00', '14:00', '15:00', '16:00'];
 
-function Slot({ time, selected, onToggle }) {
-  const isAvailable = AVAILABLE_TIMES.has(time);
+// Generate next 7 days
+function getNextDays(count = 7) {
+  const days = [];
+  const today = new Date();
 
+  for (let i = 0; i < count; i++) {
+    const date = new Date(today);
+    date.setDate(date.getDate() + i);
+    days.push({
+      date: date.toISOString().split('T')[0],
+      day: date.getDate(),
+      label: i === 0 ? 'დღეს' : i === 1 ? 'ხვალ' : getDayName(date.getDay()),
+    });
+  }
+
+  return days;
+}
+
+function getDayName(dayIndex) {
+  const days = ['კვი', 'ორშ', 'სამ', 'ოთხ', 'ხუთ', 'პარ', 'შაბ'];
+  return days[dayIndex];
+}
+
+function Slot({ time, available, selected, onToggle }) {
   return (
     <button
       type="button"
-      disabled={!isAvailable}
-      className={`student-booking-schedule-slot ${isAvailable ? "is-available" : "is-busy"} ${selected ? "is-selected" : ""}`}
-      onClick={() => isAvailable && onToggle(time)}
+      disabled={!available}
+      className={`student-booking-schedule-slot ${available ? 'is-available' : 'is-busy'} ${selected ? 'is-selected' : ''}`}
+      onClick={() => available && onToggle(time)}
     >
       <span className="student-booking-schedule-slot-mark" />
-      <span>{isAvailable ? "თავისუფალია" : "დაკავებულია"}</span>
+      <span>{available ? 'თავისუფალია' : 'დაკავებულია'}</span>
     </button>
   );
 }
 
-function TimeColumn({ times, selectedTimes, onToggle }) {
+function TimeColumn({ times, availableTimes, selectedTimes, onToggle }) {
   return (
     <div className="student-booking-schedule-column">
       {times.map((time) => (
         <div key={time} className="student-booking-schedule-row">
           <p>{time}</p>
           <div className="student-booking-schedule-dash" />
-          <Slot time={time} selected={selectedTimes.includes(time)} onToggle={onToggle} />
+          <Slot
+            time={time}
+            available={availableTimes.includes(time)}
+            selected={selectedTimes.includes(time)}
+            onToggle={onToggle}
+          />
         </div>
       ))}
     </div>
@@ -41,27 +65,75 @@ function TimeColumn({ times, selectedTimes, onToggle }) {
 
 export default function ScheduleClient({ teacherId, classType, gear, city }) {
   const router = useRouter();
-  const teacher = getTeacherById(teacherId);
 
-  const [selectedDay, setSelectedDay] = useState(DAYS[0]);
+  const [teacher, setTeacher] = useState(null);
+  const [days] = useState(getNextDays(7));
+  const [selectedDay, setSelectedDay] = useState(days[0]);
   const [selectedTimes, setSelectedTimes] = useState([]);
+  const [availableTimes, setAvailableTimes] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch teacher from API
+  useEffect(() => {
+    async function fetchTeacher() {
+      try {
+        const response = await fetch(`/api/teachers/${encodeURIComponent(teacherId)}`);
+        const result = await response.json();
+        if (result.success && result.teacher) {
+          setTeacher(result.teacher);
+        }
+      } catch (error) {
+        console.error('Error fetching teacher:', error);
+      }
+    }
+    fetchTeacher();
+  }, [teacherId]);
+
+  // Fetch slots for selected day from API
+  useEffect(() => {
+    async function fetchSlots() {
+      setLoading(true);
+      try {
+        const response = await fetch(
+          `/api/slots?teacherId=${encodeURIComponent(teacherId)}&date=${encodeURIComponent(selectedDay.date)}`
+        );
+        const result = await response.json();
+
+        if (result.success && result.availableTimes) {
+          setAvailableTimes(result.availableTimes);
+        } else {
+          setAvailableTimes(DEFAULT_TIMES);
+        }
+      } catch (error) {
+        console.error('Error fetching slots:', error);
+        setAvailableTimes(DEFAULT_TIMES);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchSlots();
+  }, [teacherId, selectedDay.date]);
 
   const quantity = selectedTimes.length;
 
   const slotRanges = useMemo(() => {
     return [...selectedTimes]
       .sort()
-      .map((time) => `${time}-${String(Number(time.slice(0, 2)) + 1).padStart(2, "0")}:00`);
+      .map((time) => `${time}-${String(Number(time.slice(0, 2)) + 1).padStart(2, '0')}:00`);
   }, [selectedTimes]);
 
   const handleToggle = (time) => {
-    setSelectedTimes((prev) => (prev.includes(time) ? prev.filter((item) => item !== time) : [...prev, time]));
+    setSelectedTimes((prev) =>
+      prev.includes(time) ? prev.filter((item) => item !== time) : [...prev, time]
+    );
   };
 
   const goToPayment = () => {
     if (!quantity) return;
+    const resolvedTeacherId = teacher?.id || teacherId;
+    const resolvedCity = city || teacher?.city || '';
     router.push(
-      `/student/classes/payment?teacherId=${encodeURIComponent(teacher.id)}&classType=${encodeURIComponent(classType)}&gear=${encodeURIComponent(gear)}&city=${encodeURIComponent(city || teacher.city)}&day=${selectedDay}&slots=${encodeURIComponent(slotRanges.join(","))}`
+      `/student/classes/payment?teacherId=${encodeURIComponent(resolvedTeacherId)}&classType=${encodeURIComponent(classType)}&gear=${encodeURIComponent(gear)}&city=${encodeURIComponent(resolvedCity)}&date=${selectedDay.date}&slots=${encodeURIComponent(slotRanges.join(','))}`
     );
   };
 
@@ -73,18 +145,18 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
         </h1>
 
         <div className="student-booking-schedule-days">
-          {DAYS.map((day) => (
+          {days.map((day) => (
             <button
-              key={day}
+              key={day.date}
               type="button"
-              className={`student-booking-schedule-day ${selectedDay === day ? "is-active" : ""}`}
+              className={`student-booking-schedule-day ${selectedDay.date === day.date ? 'is-active' : ''}`}
               onClick={() => {
                 setSelectedDay(day);
                 setSelectedTimes([]);
               }}
             >
-              <span>დღეს</span>
-              <strong>{day}</strong>
+              <span>{day.label}</span>
+              <strong>{day.day}</strong>
             </button>
           ))}
         </div>
@@ -93,7 +165,7 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
           <p>რაოდენობა: {quantity}x</p>
           <button
             type="button"
-            className={`student-booking-schedule-confirm ${quantity ? "" : "is-disabled"}`}
+            className={`student-booking-schedule-confirm ${quantity ? '' : 'is-disabled'}`}
             disabled={!quantity}
             onClick={goToPayment}
           >
@@ -101,10 +173,24 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
           </button>
         </div>
 
-        <div className="student-booking-schedule-grid">
-          <TimeColumn times={LEFT_TIMES} selectedTimes={selectedTimes} onToggle={handleToggle} />
-          <TimeColumn times={RIGHT_TIMES} selectedTimes={selectedTimes} onToggle={handleToggle} />
-        </div>
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '2rem' }}>იტვირთება...</div>
+        ) : (
+          <div className="student-booking-schedule-grid">
+            <TimeColumn
+              times={LEFT_TIMES}
+              availableTimes={availableTimes}
+              selectedTimes={selectedTimes}
+              onToggle={handleToggle}
+            />
+            <TimeColumn
+              times={RIGHT_TIMES}
+              availableTimes={availableTimes}
+              selectedTimes={selectedTimes}
+              onToggle={handleToggle}
+            />
+          </div>
+        )}
       </section>
     </main>
   );

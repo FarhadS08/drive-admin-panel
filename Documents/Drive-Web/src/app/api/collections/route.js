@@ -2,11 +2,16 @@ import { NextResponse } from 'next/server';
 import { collection, getDocs, limit, query } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * GET /api/collections
  * Lists all available collections and their document counts
  */
 export async function GET() {
+  if (!db) {
+    return NextResponse.json({ success: false, error: 'Firebase is not initialized' }, { status: 503 });
+  }
   try {
     // List of collections to check
     const collectionNames = [
