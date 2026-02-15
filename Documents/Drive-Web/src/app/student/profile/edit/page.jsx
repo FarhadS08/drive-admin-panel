@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { storage } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
 import CarAvatar from '@/components/CarAvatar';
 
@@ -16,10 +18,14 @@ export default function StudentProfileEditPage() {
   const router = useRouter();
   const { user, userProfile, loading: authLoading } = useAuth();
 
+  const fileInputRef = useRef(null);
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const [photoFile, setPhotoFile] = useState(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -52,6 +58,24 @@ export default function StudentProfileEditPage() {
     setSuccess('');
   };
 
+  const handlePhotoSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setError('გთხოვთ აირჩიოთ სურათი');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('სურათის ზომა არ უნდა აღემატებოდეს 5MB-ს');
+      return;
+    }
+
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+    setError('');
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -65,11 +89,34 @@ export default function StudentProfileEditPage() {
     setSuccess('');
 
     try {
+      let photoURL = null;
+
+      // Upload photo if a new one was selected
+      if (photoFile) {
+        setUploadingPhoto(true);
+        try {
+          const photoRef = ref(storage, `students/${user.uid}/profile.jpg`);
+          await uploadBytes(photoRef, photoFile);
+          photoURL = await getDownloadURL(photoRef);
+        } catch (uploadErr) {
+          console.error('Photo upload error:', uploadErr);
+          setError('ფოტოს ატვირთვა ვერ მოხერხდა');
+          setSaving(false);
+          setUploadingPhoto(false);
+          return;
+        }
+        setUploadingPhoto(false);
+      }
+
       const updateData = {
         userId: user.uid,
         name: formData.name,
         phone: formData.phone,
       };
+
+      if (photoURL) {
+        updateData.photoURL = photoURL;
+      }
 
       const response = await fetch('/api/user/profile', {
         method: 'PUT',
@@ -118,7 +165,7 @@ export default function StudentProfileEditPage() {
     );
   }
 
-  const photoURL = userProfile?.photoURL || user?.photoURL;
+  const currentPhotoURL = photoPreview || userProfile?.photoURL || user?.photoURL;
 
   return (
     <main className="student-profile-edit-page">
@@ -127,15 +174,27 @@ export default function StudentProfileEditPage() {
 
         <div className="student-profile-edit-avatar-wrap">
           <div className="student-profile-edit-avatar-ring">
-            {photoURL ? (
-              <img src={photoURL} alt={formData.name} className="student-profile-edit-avatar" />
+            {currentPhotoURL ? (
+              <img src={currentPhotoURL} alt={formData.name} className="student-profile-edit-avatar" />
             ) : (
               <div className="student-profile-edit-avatar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#e0e7ff' }}>
                 <CarAvatar id={user.uid} name={formData.name} size={100} />
               </div>
             )}
           </div>
-          <button type="button" className="student-profile-edit-camera" aria-label="პროფილის ფოტოს შეცვლა">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handlePhotoSelect}
+            style={{ display: 'none' }}
+          />
+          <button
+            type="button"
+            className="student-profile-edit-camera"
+            aria-label="პროფილის ფოტოს შეცვლა"
+            onClick={() => fileInputRef.current?.click()}
+          >
             <img src={ASSETS.camera} alt="" aria-hidden="true" />
           </button>
         </div>
@@ -198,7 +257,7 @@ export default function StudentProfileEditPage() {
           </label>
 
           <button type="submit" className="student-profile-edit-submit" disabled={saving}>
-            {saving ? 'ინახება...' : 'დადასტურება'}
+            {uploadingPhoto ? 'ფოტო იტვირთება...' : saving ? 'ინახება...' : 'დადასტურება'}
           </button>
         </form>
 
