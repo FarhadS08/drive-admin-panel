@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { collection, getDocs, limit, query } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * Get the type of a value
  */
@@ -151,6 +153,9 @@ function mergeSchemas(schemas) {
  * Fetches schemas of all Firestore collections
  */
 export async function GET(request) {
+  if (!db) {
+    return NextResponse.json({ success: false, error: 'Firebase is not initialized' }, { status: 503 });
+  }
   try {
     // List of known collections (you can expand this list)
     const collectionNames = [
@@ -229,6 +234,9 @@ export async function GET(request) {
  * Fetches schema for a specific collection
  */
 export async function POST(request) {
+  if (!db) {
+    return NextResponse.json({ success: false, error: 'Firebase is not initialized' }, { status: 503 });
+  }
   try {
     const { collectionName, sampleSize = 10 } = await request.json();
 
