@@ -50,7 +50,7 @@ export function AuthProvider({ children }) {
       name,
       email,
       phone,
-      role: 'student',
+      type: 'student',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -92,7 +92,7 @@ export function AuthProvider({ children }) {
       lastName,
       email,
       phone,
-      role: 'teacher',
+      type: 'teacher',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -144,12 +144,17 @@ export function AuthProvider({ children }) {
     return userCredential.user;
   };
 
-  // Sign in with phone (lookup email by phone, then sign in)
+  // Sign in with phone (converts phone to synthetic email, then signs in)
   const signInWithPhone = async (phone, password) => {
-    // First, we need to find the user by phone number
-    // This requires a server-side function or a query
-    // For now, we'll assume phone is used as email format
-    const emailFromPhone = `${phone.replace(/\+/g, '')}@drivenet.ge`;
+    // Normalize phone: strip non-digits and remove +995 prefix
+    let digits = phone.replace(/\D/g, '');
+    if (digits.length === 12 && digits.startsWith('995')) {
+      digits = digits.slice(3);
+    }
+    if (digits.length !== 9) {
+      throw new Error('ტელეფონის ნომერი უნდა შეიცავდეს 9 ციფრს');
+    }
+    const emailFromPhone = `${digits}@drivenet.ge`;
     return signIn(emailFromPhone, password);
   };
 
@@ -178,10 +183,16 @@ export function AuthProvider({ children }) {
     setUserProfile((prev) => ({ ...prev, ...data }));
   };
 
+  const isTeacher = userProfile?.type === 'teacher';
+  const isStudent = userProfile?.type === 'student';
+
   const value = {
     user,
     userProfile,
+    userData: userProfile, // Alias for components that use userData
     loading,
+    isTeacher,
+    isStudent,
     registerStudent,
     registerTeacher,
     signIn,

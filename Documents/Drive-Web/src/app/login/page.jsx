@@ -43,9 +43,10 @@ const ROLE_REDIRECTS = {
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { signIn } = useAuth();
+  const { signIn, signInWithPhone } = useAuth();
 
   const role = searchParams.get('role')?.toLowerCase() || null;
+  const isTeacherLogin = role === 'teacher';
   const roleLabel = ROLE_LABELS[role] ?? null;
   const registerHref = ROLE_REGISTER_LINKS[role] ?? "/register/student";
   const registerText = ROLE_REGISTER_TEXT[role] ?? "რეგისტრაცია";
@@ -76,28 +77,35 @@ function LoginContent() {
     setError('');
 
     if (!formData.email || !formData.password) {
-      setError('შეავსეთ ყველა ველი');
+      setError(isTeacherLogin ? 'შეავსეთ ტელეფონის ნომერი და პაროლი' : 'შეავსეთ ყველა ველი');
       return;
     }
 
     setLoading(true);
 
     try {
-      const user = await signIn(formData.email, formData.password);
+      let user;
+      if (isTeacherLogin) {
+        // Teachers use phone-based auth ({phone}@drivenet.ge)
+        user = await signInWithPhone(formData.email, formData.password);
+      } else {
+        // Students use real email auth
+        user = await signIn(formData.email, formData.password);
+      }
 
       if (user) {
         router.push(redirectTo);
       }
     } catch (error) {
       console.error('Login error:', error);
-      if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-        setError('არასწორი ელფოსტა ან პაროლი');
+      if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+        setError(isTeacherLogin ? 'არასწორი ტელეფონის ნომერი ან პაროლი' : 'არასწორი ელფოსტა ან პაროლი');
       } else if (error.code === 'auth/invalid-email') {
-        setError('არასწორი ელფოსტის ფორმატი');
+        setError(isTeacherLogin ? 'არასწორი ტელეფონის ნომრის ფორმატი' : 'არასწორი ელფოსტის ფორმატი');
       } else if (error.code === 'auth/too-many-requests') {
         setError('ძალიან ბევრი მცდელობა. სცადეთ მოგვიანებით.');
       } else {
-        setError('შესვლა ვერ მოხერხდა. სცადეთ თავიდან.');
+        setError(error.message || 'შესვლა ვერ მოხერხდა. სცადეთ თავიდან.');
       }
     } finally {
       setLoading(false);
@@ -126,16 +134,16 @@ function LoginContent() {
         <form className="login-form" onSubmit={handleSubmit}>
           <div className="field">
             <label className="label" htmlFor="email">
-              ელფოსტა
+              {isTeacherLogin ? 'ტელეფონის ნომერი' : 'ელფოსტა'}
             </label>
             <div className={`input-wrapper ${formData.email ? 'is-active' : ''}`}>
               <img className="icon" src={ASSETS.call} alt="" aria-hidden="true" />
               <input
                 id="email"
                 name="email"
-                type="email"
-                placeholder="ელფოსტა"
-                autoComplete="email"
+                type={isTeacherLogin ? 'tel' : 'email'}
+                placeholder={isTeacherLogin ? 'მაგ: 598932627' : 'ელფოსტა'}
+                autoComplete={isTeacherLogin ? 'tel' : 'email'}
                 value={formData.email}
                 onChange={handleChange}
               />

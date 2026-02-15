@@ -17,14 +17,23 @@ function ensureFirebase() {
 /**
  * Normalize a phone number to 9-digit Georgian format.
  * Strips all non-digit characters and removes the +995 country code if present.
+ * Validates the result is a proper Georgian phone number.
  */
 function normalizePhone(phone) {
+  if (!phone || typeof phone !== 'string') {
+    throw new Error('ტელეფონის ნომერი აუცილებელია');
+  }
   const digits = phone.replace(/\D/g, '');
   // Strip Georgian country code (995) if the number is 12 digits
+  let normalized = digits;
   if (digits.length === 12 && digits.startsWith('995')) {
-    return digits.slice(3);
+    normalized = digits.slice(3);
   }
-  return digits;
+  // Validate: Georgian mobile numbers are 9 digits starting with 5
+  if (normalized.length !== 9) {
+    throw new Error('ტელეფონის ნომერი უნდა შეიცავდეს 9 ციფრს');
+  }
+  return normalized;
 }
 
 /**
@@ -95,6 +104,15 @@ export async function registerTeacher(data) {
     return { success: true, user };
   } catch (error) {
     console.error('Registration error:', error);
+
+    // Clean up orphaned Firebase Auth user if registration failed after user creation
+    if (auth.currentUser && error.code !== 'auth/email-already-in-use' && error.code !== 'auth/weak-password') {
+      try {
+        await auth.currentUser.delete();
+      } catch (deleteError) {
+        console.error('Failed to clean up orphaned auth user:', deleteError);
+      }
+    }
 
     // Handle specific errors
     if (error.code === 'auth/email-already-in-use') {

@@ -53,7 +53,7 @@ const REQUIRED_DOCS = {
   both: ["idCard", "manualPassport", "manualPhotos", "automaticPassport", "automaticPhotos"]
 };
 
-const SOFT_BYPASS_ENABLED = process.env.NEXT_PUBLIC_SOFT_BYPASS !== "false";
+const SOFT_BYPASS_ENABLED = process.env.NEXT_PUBLIC_SOFT_BYPASS === "true";
 
 function CheckIcon() {
   return (
