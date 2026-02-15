@@ -2,7 +2,6 @@ import {
   collection,
   query,
   where,
-  orderBy,
   onSnapshot,
   doc,
   limit,
@@ -20,7 +19,6 @@ export function subscribeToBookings(teacherId, callbacks = {}) {
     const q = query(
       bookingsRef,
       where('teacherId', '==', teacherId),
-      orderBy('createdAt', 'desc'),
       limit(50)
     );
 
@@ -109,7 +107,6 @@ export function subscribeToUpcomingBookings(teacherId, callbacks = {}) {
       where('teacherId', '==', teacherId),
       where('date', '>=', today),
       where('status', '==', 'confirmed'),
-      orderBy('date', 'asc'),
       limit(20)
     );
 
@@ -138,9 +135,18 @@ export function subscribeToTeacherProfile(teacherId, callback) {
 
     return onSnapshot(teacherDocRef, (docSnapshot) => {
       if (docSnapshot.exists()) {
+        const raw = docSnapshot.data();
+        // Normalize field names (Firestore may have capitalized field names)
         const teacherData = {
           id: docSnapshot.id,
-          ...docSnapshot.data(),
+          ...raw,
+          name: raw.name || raw.Name || raw.displayName || `${raw.firstName || raw.firstname || ''} ${raw.lastName || raw.lastname || ''}`.trim() || null,
+          city: raw.city || raw.City || null,
+          photoURL: raw.photoURL || raw.PhotoURL || null,
+          phone: raw.phone || raw.Phone || raw.phoneNumber || null,
+          carType: raw.carType || raw.CarType || raw.car || null,
+          rating: raw.rating || '5.0(0)',
+          isWorking: raw.isWorking || false,
         };
         callback(teacherData);
       }
@@ -162,10 +168,9 @@ export function subscribeToEarnings(teacherId, dateRange, callback) {
     const q = query(
       bookingsRef,
       where('teacherId', '==', teacherId),
-      where('status', '==', 'confirmed'),
+      where('status', 'in', ['confirmed', 'completed']),
       where('date', '>=', startDate),
-      where('date', '<=', endDate),
-      orderBy('date', 'asc')
+      where('date', '<=', endDate)
     );
 
     return onSnapshot(q, (snapshot) => {

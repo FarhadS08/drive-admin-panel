@@ -150,31 +150,9 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
   const [teacher, setTeacher] = useState(null);
   const [teacherLoading, setTeacherLoading] = useState(true);
 
-  // Fetch teacher from API (same pattern as schedule and detail pages)
-  useEffect(() => {
-    async function fetchTeacher() {
-      if (!teacherId) {
-        setTeacherLoading(false);
-        return;
-      }
-      try {
-        const response = await fetch(`/api/teachers/${encodeURIComponent(teacherId)}`);
-        const result = await response.json();
-        if (result.success && result.teacher) {
-          setTeacher(result.teacher);
-        }
-      } catch (error) {
-        console.error('Error fetching teacher:', error);
-      } finally {
-        setTeacherLoading(false);
-      }
-    }
-    fetchTeacher();
-  }, [teacherId]);
-
   const normalizedSlots = (slots || '').split(',').filter(Boolean);
   const count = normalizedSlots.length || 1;
-  const amount = 5 * count; // Commission per slot
+  const commission = 5 * count; // Commission per slot
 
   const bookingDate = date || searchParams.get('date') || new Date().toISOString().split('T')[0];
 
@@ -186,11 +164,34 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
 
   const selected = useMemo(() => cards.find((card) => card.id === selectedCard), [cards, selectedCard]);
 
+  // Fetch teacher data from API
+  useEffect(() => {
+    async function fetchTeacher() {
+      try {
+        const res = await fetch(`/api/teachers/${encodeURIComponent(teacherId)}`);
+        const data = await res.json();
+        if (data.success && data.teacher) {
+          setTeacher(data.teacher);
+        }
+      } catch (error) {
+        console.error('Error fetching teacher:', error);
+      } finally {
+        setTeacherLoading(false);
+      }
+    }
+    if (teacherId) {
+      fetchTeacher();
+    } else {
+      setTeacherLoading(false);
+    }
+  }, [teacherId]);
+
   // Extract time from slot ranges (e.g., "09:00-10:00" -> "09:00")
   const extractTimes = (slotRanges) => {
     return slotRanges.map((range) => range.split('-')[0]);
   };
 
+  // Create booking directly from client (authenticated user context)
   const createBookingAndPayment = async () => {
     if (!user) {
       router.push('/login?role=student');
@@ -202,8 +203,10 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
     }
 
     const times = extractTimes(normalizedSlots);
+    const teacherName = teacher?.name || '';
+    const teacherPrice = teacher?.price || teacher?.cityPrice || 40;
+    const teacherCity = city || teacher?.city || '';
     const batch = writeBatch(db);
-    const teacherPrice = teacher.price || teacher.cityPrice || 40;
 
     try {
       // Create booking
@@ -212,12 +215,12 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
         studentId: user.uid,
         studentName: userProfile?.name || user.displayName || 'Student',
         teacherId: teacherId,
-        teacherName: teacher.name || 'ინსტრუქტორი',
+        teacherName: teacherName,
         date: bookingDate,
         times: times,
         classType: classType || 'city',
         gear: gear || 'manual',
-        city: city || teacher.city || '',
+        city: teacherCity,
         price: teacherPrice,
         totalPrice: teacherPrice * count,
         status: 'confirmed',
@@ -227,10 +230,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
 
       batch.set(bookingRef, bookingData);
 
-      // Create slot documents for each booked time.
-      // Uses batch.set() because slot documents don't exist yet — we are
-      // creating them, not updating existing ones. batch.update() would
-      // throw a "not-found" error here.
+      // Create slot documents for each booked time
       for (const time of times) {
         const slotId = `${teacherId}_${bookingDate}_${time}`;
         const slotRef = doc(db, 'slots', slotId);
@@ -242,28 +242,28 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
           bookingId: bookingRef.id,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
-        });
+        }, { merge: true });
       }
 
       await batch.commit();
 
-      // Create payment record
-      await addDoc(collection(db, 'payments'), {
+      // Create payment record (non-blocking)
+      addDoc(collection(db, 'payments'), {
         studentId: user.uid,
         teacherId: teacherId,
         bookingId: bookingRef.id,
-        amount: amount,
-        commission: amount * 0.1, // 10% commission
-        teacherAmount: amount * 0.9,
+        amount: commission,
+        commission: commission,
+        teacherAmount: teacherPrice * count - commission,
         method: selected?.brand || 'card',
         cardLastFour: selected?.label?.slice(-4) || '****',
         status: 'completed',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      });
+      }).catch((err) => console.error('Payment record error:', err));
 
-      // Create notification for teacher
-      await addDoc(collection(db, 'notifications'), {
+      // Create notification for teacher (non-blocking)
+      addDoc(collection(db, 'notifications'), {
         userId: teacherId,
         type: 'booking_new',
         title: 'ახალი დაჯავშნა',
@@ -271,32 +271,27 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
         data: { bookingId: bookingRef.id },
         read: false,
         createdAt: serverTimestamp(),
-      });
+      }).catch((err) => console.error('Notification error:', err));
 
-      // Send confirmation email to student
+      // Send confirmation email (non-blocking)
       if (user.email || userProfile?.email) {
-        try {
-          await fetch('/api/notifications/email', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              type: 'booking_confirmation',
-              to: user.email || userProfile?.email,
-              data: {
-                studentName: userProfile?.name || user.displayName || 'მოსწავლე',
-                teacherName: teacher.name || 'ინსტრუქტორი',
-                date: bookingDate,
-                times: times,
-                city: city || teacher.city || '',
-                classType: classType || 'city',
-                totalPrice: teacherPrice * count,
-              },
-            }),
-          });
-        } catch (emailError) {
-          console.error('Failed to send confirmation email:', emailError);
-          // Don't fail the booking if email fails
-        }
+        fetch('/api/notifications/email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'booking_confirmation',
+            to: user.email || userProfile?.email,
+            data: {
+              studentName: userProfile?.name || user.displayName || 'მოსწავლე',
+              teacherName: teacherName,
+              date: bookingDate,
+              times: times,
+              city: teacherCity,
+              classType: classType || 'city',
+              totalPrice: teacherPrice * count,
+            },
+          }),
+        }).catch((err) => console.error('Email error:', err));
       }
 
       return { success: true, bookingId: bookingRef.id };
@@ -314,7 +309,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
     try {
       // Simulate payment failure for BOG card
       if (selected.id === 'bog-1245') {
-        router.push(`/student/classes/payment/fail?amount=${amount}`);
+        router.push(`/student/classes/payment/fail?amount=${commission}`);
         return;
       }
 
@@ -322,14 +317,14 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
 
       if (result.success) {
         router.push(
-          `/student/classes/payment/success?amount=${amount}&teacherId=${encodeURIComponent(teacherId)}&bookingId=${result.bookingId}`
+          `/student/classes/payment/success?amount=${commission}&teacherId=${encodeURIComponent(teacherId)}&bookingId=${result.bookingId}`
         );
       } else {
-        router.push(`/student/classes/payment/fail?amount=${amount}`);
+        router.push(`/student/classes/payment/fail?amount=${commission}`);
       }
     } catch (error) {
       console.error('Payment error:', error);
-      router.push(`/student/classes/payment/fail?amount=${amount}`);
+      router.push(`/student/classes/payment/fail?amount=${commission}`);
     } finally {
       setLoading(false);
       setDueModalOpen(false);
@@ -410,7 +405,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
 
       {dueModalOpen ? (
         <DuePaymentModal
-          amount={amount}
+          amount={commission}
           onClose={() => setDueModalOpen(false)}
           onConfirm={finalizePayment}
           loading={loading}

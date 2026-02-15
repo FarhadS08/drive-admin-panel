@@ -35,10 +35,10 @@ export async function getSlotById(slotId) {
 }
 
 // Get slots for an instructor on a specific date
-export async function getInstructorSlots(instructorId, date) {
+export async function getTeacherSlots(teacherId, date) {
   const q = query(
     collection(db, COLLECTION),
-    where('instructorId', '==', instructorId),
+    where('teacherId', '==', teacherId),
     where('date', '==', date),
     orderBy('time')
   );
@@ -51,10 +51,10 @@ export async function getInstructorSlots(instructorId, date) {
 }
 
 // Get available slots for an instructor on a date
-export async function getAvailableSlots(instructorId, date) {
+export async function getAvailableSlots(teacherId, date) {
   const q = query(
     collection(db, COLLECTION),
-    where('instructorId', '==', instructorId),
+    where('teacherId', '==', teacherId),
     where('date', '==', date),
     where('status', '==', SlotStatus.AVAILABLE)
   );
@@ -68,7 +68,7 @@ export async function getAvailableSlots(instructorId, date) {
 
 // Create a slot
 export async function createSlot(data) {
-  const slotId = `${data.instructorId}_${data.date}_${data.time}`;
+  const slotId = `${data.teacherId}_${data.date}_${data.time}`;
   const docRef = doc(db, COLLECTION, slotId);
 
   await setDoc(docRef, {
@@ -82,15 +82,15 @@ export async function createSlot(data) {
 }
 
 // Create multiple slots (batch)
-export async function createSlotsBatch(instructorId, date, times) {
+export async function createSlotsBatch(teacherId, date, times) {
   const batch = writeBatch(db);
   const slots = [];
 
   for (const time of times) {
-    const slotId = `${instructorId}_${date}_${time}`;
+    const slotId = `${teacherId}_${date}_${time}`;
     const docRef = doc(db, COLLECTION, slotId);
     const slotData = {
-      instructorId,
+      teacherId,
       date,
       time,
       status: SlotStatus.AVAILABLE,
@@ -121,36 +121,42 @@ export async function updateSlotStatus(slotId, status, bookingId = null) {
 }
 
 // Book multiple slots (used during booking creation)
-export async function bookSlots(instructorId, date, times, bookingId) {
+export async function bookSlots(teacherId, date, times, bookingId) {
   const batch = writeBatch(db);
 
   for (const time of times) {
-    const slotId = `${instructorId}_${date}_${time}`;
+    const slotId = `${teacherId}_${date}_${time}`;
     const docRef = doc(db, COLLECTION, slotId);
 
-    batch.update(docRef, {
+    batch.set(docRef, {
+      teacherId,
+      date,
+      time,
       status: SlotStatus.BOOKED,
       bookingId,
       updatedAt: serverTimestamp(),
-    });
+    }, { merge: true });
   }
 
   await batch.commit();
 }
 
 // Release slots (used when cancelling a booking)
-export async function releaseSlots(instructorId, date, times) {
+export async function releaseSlots(teacherId, date, times) {
   const batch = writeBatch(db);
 
   for (const time of times) {
-    const slotId = `${instructorId}_${date}_${time}`;
+    const slotId = `${teacherId}_${date}_${time}`;
     const docRef = doc(db, COLLECTION, slotId);
 
-    batch.update(docRef, {
+    batch.set(docRef, {
+      teacherId,
+      date,
+      time,
       status: SlotStatus.AVAILABLE,
       bookingId: null,
       updatedAt: serverTimestamp(),
-    });
+    }, { merge: true });
   }
 
   await batch.commit();
@@ -168,7 +174,7 @@ export function generateDefaultTimeSlots() {
 }
 
 // Initialize slots for an instructor for the next N days
-export async function initializeInstructorSlots(instructorId, daysAhead = 7) {
+export async function initializeTeacherSlots(teacherId, daysAhead = 7) {
   const times = generateDefaultTimeSlots();
   const today = new Date();
 
@@ -177,6 +183,6 @@ export async function initializeInstructorSlots(instructorId, daysAhead = 7) {
     date.setDate(date.getDate() + i);
     const dateStr = date.toISOString().split('T')[0]; // YYYY-MM-DD
 
-    await createSlotsBatch(instructorId, dateStr, times);
+    await createSlotsBatch(teacherId, dateStr, times);
   }
 }

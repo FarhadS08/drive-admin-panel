@@ -26,7 +26,17 @@ export function AuthProvider({ children }) {
         // Fetch user profile from Firestore
         const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
         if (userDoc.exists()) {
-          setUserProfile(userDoc.data());
+          const raw = userDoc.data();
+          // Normalize field names (some teachers have capitalized fields)
+          const normalized = {
+            ...raw,
+            name: raw.name || raw.Name || raw.displayName || `${raw.firstName || raw.firstname || ''} ${raw.lastName || raw.lastname || ''}`.trim() || firebaseUser.displayName || null,
+            email: raw.email || raw.Email || firebaseUser.email || null,
+            phone: raw.phone || raw.Phone || raw.phoneNumber || null,
+            city: raw.city || raw.City || null,
+            type: raw.type || raw.role || null,
+          };
+          setUserProfile(normalized);
         }
       } else {
         setUser(null);
@@ -139,7 +149,16 @@ export function AuthProvider({ children }) {
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
     const userDoc = await getDoc(doc(db, 'users', userCredential.user.uid));
     if (userDoc.exists()) {
-      setUserProfile(userDoc.data());
+      const raw = userDoc.data();
+      const normalized = {
+        ...raw,
+        name: raw.name || raw.Name || raw.displayName || `${raw.firstName || raw.firstname || ''} ${raw.lastName || raw.lastname || ''}`.trim() || userCredential.user.displayName || null,
+        email: raw.email || raw.Email || userCredential.user.email || null,
+        phone: raw.phone || raw.Phone || raw.phoneNumber || null,
+        city: raw.city || raw.City || null,
+        type: raw.type || raw.role || null,
+      };
+      setUserProfile(normalized);
     }
     return userCredential.user;
   };
