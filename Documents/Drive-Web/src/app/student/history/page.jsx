@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import CarAvatar from '@/components/CarAvatar';
+import NotificationBell from '@/components/NotificationBell';
 
 const ASSETS = {
   logo: '/logo.png',
@@ -162,6 +163,7 @@ export default function StudentHistoryPage() {
         </label>
 
         <nav className="student-home-actions" aria-label="User actions">
+          <NotificationBell notificationsHref="/student/notifications" />
           <a href="/student/plans" className="student-home-action-link">
             <CartIcon />
             <span>გადახდები</span>

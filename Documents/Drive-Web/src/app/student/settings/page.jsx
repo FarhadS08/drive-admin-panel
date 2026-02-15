@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
+import NotificationBell from '@/components/NotificationBell';
 
 const ASSETS = {
   logo: '/logo.png',
@@ -155,6 +156,7 @@ export default function StudentSettingsPage() {
         </label>
 
         <nav className="student-home-actions" aria-label="User actions">
+          <NotificationBell notificationsHref="/student/notifications" />
           <a href="/student/plans" className="student-home-action-link">
             <CartIcon />
             <span>გადახდები</span>

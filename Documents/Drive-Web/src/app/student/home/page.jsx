@@ -1,6 +1,14 @@
 'use client';
 
+import { useEffect } from 'react';
+import { useAuth } from '@/lib/AuthContext';
 import SearchBar from '@/components/SearchBar';
+import NotificationBell from '@/components/NotificationBell';
+import {
+  requestNotificationPermission,
+  onForegroundMessage,
+  isNotificationSupported,
+} from '@/services/notificationService';
 
 const ASSETS = {
   logo: '/logo.png',
@@ -101,6 +109,27 @@ const MENU_ITEMS = [
 ];
 
 export default function StudentHomePage() {
+  const { user } = useAuth();
+
+  // Request push notification permission and listen for foreground messages
+  useEffect(() => {
+    if (!user?.uid) return;
+
+    if (typeof window !== 'undefined' && isNotificationSupported()) {
+      requestNotificationPermission(user.uid).catch((err) =>
+        console.error('Notification permission error:', err)
+      );
+
+      const unsubscribe = onForegroundMessage((payload) => {
+        console.log('Student foreground notification:', payload);
+      });
+
+      return () => {
+        if (unsubscribe) unsubscribe();
+      };
+    }
+  }, [user]);
+
   return (
     <main className="student-home-page">
       <header className="student-home-topbar">
@@ -111,6 +140,7 @@ export default function StudentHomePage() {
         <SearchBar id="student-home-search" placeholder="ძიება ინსტრუქტორი, ქალაქი..." />
 
         <nav className="student-home-actions" aria-label="User actions">
+          <NotificationBell notificationsHref="/student/notifications" />
           <a href="/student/plans" className="student-home-action-link">
             <CartIcon />
             <span>გადახდები</span>

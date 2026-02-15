@@ -256,6 +256,17 @@ export async function POST(request) {
       createdAt: serverTimestamp(),
     });
 
+    // Create notification for student
+    await addDoc(collection(db, 'notifications'), {
+      userId: studentId,
+      type: 'booking_confirmed',
+      title: 'დაჯავშნა დადასტურებულია',
+      message: `${resolvedTeacherName || 'Teacher'} - ${date}, ${times.join(', ')}`,
+      data: { bookingId: bookingRef.id },
+      read: false,
+      createdAt: serverTimestamp(),
+    });
+
     return NextResponse.json({
       success: true,
       bookingId: bookingRef.id,

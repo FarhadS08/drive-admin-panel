@@ -1,3 +1,5 @@
+import NotificationBell from '@/components/NotificationBell';
+
 const ASSETS = {
   logo: "/logo.png"
 };
@@ -220,6 +222,7 @@ export default function StudentTermsPage() {
         </label>
 
         <nav className="student-home-actions" aria-label="User actions">
+          <NotificationBell notificationsHref="/student/notifications" />
           <a href="#" className="student-home-action-link">
             <CartIcon />
             <span>გადახდები</span>

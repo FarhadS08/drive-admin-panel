@@ -312,7 +312,18 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
         data: { bookingId: bookingRef.id },
         read: false,
         createdAt: serverTimestamp(),
-      }).catch((err) => console.error('Notification error:', err));
+      }).catch((err) => console.error('Teacher notification error:', err));
+
+      // Create notification for student (non-blocking)
+      addDoc(collection(db, 'notifications'), {
+        userId: user.uid,
+        type: 'booking_confirmed',
+        title: 'დაჯავშნა დადასტურებულია',
+        message: `${teacherName} - ${bookingDate}, ${times.join(', ')}`,
+        data: { bookingId: bookingRef.id },
+        read: false,
+        createdAt: serverTimestamp(),
+      }).catch((err) => console.error('Student notification error:', err));
 
       // Send confirmation email (non-blocking)
       if (user.email || userProfile?.email) {

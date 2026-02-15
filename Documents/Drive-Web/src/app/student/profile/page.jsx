@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
+import NotificationBell from '@/components/NotificationBell';
 
 const ASSETS = {
   logo: "/logo.png",
@@ -172,6 +173,7 @@ export default function StudentProfilePage() {
         </label>
 
         <nav className="student-home-actions" aria-label="User actions">
+          <NotificationBell notificationsHref="/student/notifications" />
           <a href="#" className="student-home-action-link">
             <CartIcon />
             <span>გადახდები</span>

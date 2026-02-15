@@ -15,8 +15,12 @@ function VerificationContent() {
   const role = searchParams.get('role')?.toLowerCase() || 'teacher';
   const email = searchParams.get('email') || '';
   const phone = searchParams.get('phone') || '';
+  const purpose = searchParams.get('purpose') || 'registration';
 
-  const nextHref = role === 'student' ? '/student/home' : '/teacher/home';
+  // After password-reset verification, redirect to set-new-password page
+  const nextHref = purpose === 'reset'
+    ? `/reset-password?role=${encodeURIComponent(role)}&phone=${encodeURIComponent(phone)}&email=${encodeURIComponent(email)}`
+    : role === 'student' ? '/student/home' : '/teacher/home';
 
   const [code, setCode] = useState(['', '', '', '']);
   const [loading, setLoading] = useState(false);
