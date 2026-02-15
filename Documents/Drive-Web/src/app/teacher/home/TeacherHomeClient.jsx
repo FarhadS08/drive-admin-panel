@@ -51,11 +51,12 @@ const RANGE_OPTIONS = [
 ];
 
 function StarRow({ rating = 5.0, count = 0 }) {
+  const numRating = Number(rating) || 0;
   return (
-    <div className="teacher-dashboard-stars" aria-label={`Rating ${rating}`}>
+    <div className="teacher-dashboard-stars" aria-label={`Rating ${numRating}`}>
       <span>★ ★ ★ ★ ★</span>
       <strong>
-        {Number(rating).toFixed(1)}({count})
+        {numRating.toFixed(1)}({count})
       </strong>
     </div>
   );
