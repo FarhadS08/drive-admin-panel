@@ -9,7 +9,7 @@ const ASSETS = {
   arrow: "https://www.figma.com/api/mcp/asset/7848efef-f15e-4c36-acc0-2c1e71af5e13"
 };
 
-const SOFT_BYPASS_ENABLED = process.env.NEXT_PUBLIC_SOFT_BYPASS !== "false";
+const SOFT_BYPASS_ENABLED = process.env.NEXT_PUBLIC_SOFT_BYPASS === "true";
 
 const INTRO = [
   "ხელშეკრულება მომსახურების გაწევის შესახებ",

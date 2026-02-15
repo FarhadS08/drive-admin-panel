@@ -17,7 +17,7 @@ const CITIES = [
   "ბათუმი"
 ];
 
-const SOFT_BYPASS_ENABLED = process.env.NEXT_PUBLIC_SOFT_BYPASS !== "false";
+const SOFT_BYPASS_ENABLED = process.env.NEXT_PUBLIC_SOFT_BYPASS === "true";
 
 function CloseIcon() {
   return (
@@ -221,11 +221,19 @@ export default function TeacherCityStep() {
           className={`city-step-submit ${canProceed ? "" : "is-disabled"}`}
           type="button"
           disabled={!canProceed}
-          onClick={() =>
+          onClick={() => {
+            // Persist city to sessionStorage so contract page can read it
+            const storedData = sessionStorage.getItem('teacherRegistrationData');
+            if (storedData) {
+              const data = JSON.parse(storedData);
+              data.city = city;
+              data.cityCode = cityCode;
+              sessionStorage.setItem('teacherRegistrationData', JSON.stringify(data));
+            }
             router.push(
               `/register/teacher/documents?city=${encodeURIComponent(city)}&cityNumber=${encodeURIComponent(cityCode)}`
-            )
-          }
+            );
+          }}
         >
           <span>არჩევა</span>
           <span className="city-step-submit-arrow" aria-hidden="true">→</span>

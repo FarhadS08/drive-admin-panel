@@ -11,7 +11,7 @@ const ASSETS = {
   orb: "/orb.png"
 };
 
-const SOFT_BYPASS_ENABLED = process.env.NEXT_PUBLIC_SOFT_BYPASS !== "false";
+const SOFT_BYPASS_ENABLED = process.env.NEXT_PUBLIC_SOFT_BYPASS === "true";
 
 export default function PasswordRecovery() {
   const [selected, setSelected] = useState("email");
