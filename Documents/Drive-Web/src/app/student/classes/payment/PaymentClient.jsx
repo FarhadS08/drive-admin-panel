@@ -200,9 +200,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       batch.set(bookingRef, bookingData);
 
       // Create slot documents for each booked time.
-      // Uses batch.set() because slot documents don't exist yet — we are
-      // creating them, not updating existing ones. batch.update() would
-      // throw a "not-found" error here.
+      // Uses batch.set() with merge because slot documents may or may not exist yet.
       for (const time of times) {
         const slotId = `${teacherId}_${bookingDate}_${time}`;
         const slotRef = doc(db, 'slots', slotId);
@@ -214,7 +212,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
           bookingId: bookingRef.id,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
-        });
+        }, { merge: true });
       }
 
       await batch.commit();
