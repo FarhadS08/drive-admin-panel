@@ -76,7 +76,7 @@ export default function TeacherDashboardHeader({ navItems, searchId = "teacher-d
           const Icon = item.icon;
           return (
             <a key={item.label} className={`teacher-dashboard-nav-item ${item.active ? "is-active" : ""}`} href={item.href}>
-              <Icon />
+              {Icon ? <Icon /> : null}
               <span>{item.label}</span>
             </a>
           );

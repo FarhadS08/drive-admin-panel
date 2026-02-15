@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { collection, query, where, getDocs, orderBy, doc, getDoc, updateDoc, addDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, getDoc, updateDoc, addDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 export const dynamic = 'force-dynamic';
@@ -22,19 +22,18 @@ export async function GET(request) {
     // Build query based on role
     const fieldName = role === 'teacher' ? 'teacherId' : 'studentId';
 
+    // Query without orderBy to avoid requiring composite indexes
     let bookingsQuery;
     if (status) {
       bookingsQuery = query(
         collection(db, 'bookings'),
         where(fieldName, '==', userId),
-        where('status', '==', status),
-        orderBy('createdAt', 'desc')
+        where('status', '==', status)
       );
     } else {
       bookingsQuery = query(
         collection(db, 'bookings'),
-        where(fieldName, '==', userId),
-        orderBy('createdAt', 'desc')
+        where(fieldName, '==', userId)
       );
     }
 
@@ -80,6 +79,12 @@ export async function GET(request) {
         times: data.times || [],
       });
     }
+
+    // Sort by date descending (newest first), then by createdAt
+    bookings.sort((a, b) => {
+      if (a.date && b.date && a.date !== b.date) return b.date.localeCompare(a.date);
+      return 0; // preserve order if dates are equal
+    });
 
     return NextResponse.json({
       success: true,

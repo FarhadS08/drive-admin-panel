@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { collection, addDoc, serverTimestamp, doc, writeBatch } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
 
 const INITIAL_CARDS = [
@@ -162,7 +164,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
 
   const selected = useMemo(() => cards.find((card) => card.id === selectedCard), [cards, selectedCard]);
 
-  // Fetch teacher data from API instead of hardcoded local data
+  // Fetch teacher data from API
   useEffect(() => {
     async function fetchTeacher() {
       try {
@@ -189,63 +191,106 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
     return slotRanges.map((range) => range.split('-')[0]);
   };
 
-  const createBookingViaAPI = async () => {
+  // Create booking directly from client (authenticated user context)
+  const createBookingAndPayment = async () => {
     if (!user) {
       router.push('/login?role=student');
       return { success: false };
     }
 
     const times = extractTimes(normalizedSlots);
+    const teacherName = teacher?.name || '';
+    const teacherPrice = teacher?.price || teacher?.cityPrice || 40;
+    const teacherCity = city || teacher?.city || '';
+    const batch = writeBatch(db);
 
     try {
-      const res = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          studentId: user.uid,
-          studentName: userProfile?.name || user.displayName || 'Student',
-          teacherId,
-          teacherName: teacher?.name || '',
+      // Create booking
+      const bookingRef = doc(collection(db, 'bookings'));
+      const bookingData = {
+        studentId: user.uid,
+        studentName: userProfile?.name || user.displayName || 'Student',
+        teacherId: teacherId,
+        teacherName: teacherName,
+        date: bookingDate,
+        times: times,
+        classType: classType || 'city',
+        gear: gear || 'manual',
+        city: teacherCity,
+        price: teacherPrice,
+        totalPrice: teacherPrice * count,
+        status: 'confirmed',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+
+      batch.set(bookingRef, bookingData);
+
+      // Create slot documents for each booked time
+      for (const time of times) {
+        const slotId = `${teacherId}_${bookingDate}_${time}`;
+        const slotRef = doc(db, 'slots', slotId);
+        batch.set(slotRef, {
+          teacherId: teacherId,
           date: bookingDate,
-          times,
-          classType: classType || 'city',
-          gear: gear || 'manual',
-          city: city || teacher?.city || '',
-          price: teacher?.price || teacher?.cityPrice || 40,
-          totalPrice: (teacher?.price || teacher?.cityPrice || 40) * count,
-          paymentMethod: selected?.brand || 'card',
-          cardLastFour: selected?.label?.slice(-4) || '****',
-        }),
-      });
-
-      const data = await res.json();
-
-      if (data.success) {
-        // Send confirmation email (non-blocking)
-        if (user.email || userProfile?.email) {
-          fetch('/api/notifications/email', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              type: 'booking_confirmation',
-              to: user.email || userProfile?.email,
-              data: {
-                studentName: userProfile?.name || user.displayName || 'მოსწავლე',
-                teacherName: teacher?.name || 'ინსტრუქტორი',
-                date: bookingDate,
-                times,
-                city: city || teacher?.city || '',
-                classType: classType || 'city',
-                totalPrice: (teacher?.price || teacher?.cityPrice || 40) * count,
-              },
-            }),
-          }).catch((err) => console.error('Email send failed:', err));
-        }
-
-        return { success: true, bookingId: data.bookingId };
+          time: time,
+          status: 'booked',
+          bookingId: bookingRef.id,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        }, { merge: true });
       }
 
-      return { success: false, error: data.error };
+      await batch.commit();
+
+      // Create payment record (non-blocking)
+      addDoc(collection(db, 'payments'), {
+        studentId: user.uid,
+        teacherId: teacherId,
+        bookingId: bookingRef.id,
+        amount: commission,
+        commission: commission,
+        teacherAmount: teacherPrice * count - commission,
+        method: selected?.brand || 'card',
+        cardLastFour: selected?.label?.slice(-4) || '****',
+        status: 'completed',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }).catch((err) => console.error('Payment record error:', err));
+
+      // Create notification for teacher (non-blocking)
+      addDoc(collection(db, 'notifications'), {
+        userId: teacherId,
+        type: 'booking_new',
+        title: 'ახალი დაჯავშნა',
+        message: `${userProfile?.name || 'Student'} - ${bookingDate}, ${times.join(', ')}`,
+        data: { bookingId: bookingRef.id },
+        read: false,
+        createdAt: serverTimestamp(),
+      }).catch((err) => console.error('Notification error:', err));
+
+      // Send confirmation email (non-blocking)
+      if (user.email || userProfile?.email) {
+        fetch('/api/notifications/email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'booking_confirmation',
+            to: user.email || userProfile?.email,
+            data: {
+              studentName: userProfile?.name || user.displayName || 'მოსწავლე',
+              teacherName: teacherName,
+              date: bookingDate,
+              times: times,
+              city: teacherCity,
+              classType: classType || 'city',
+              totalPrice: teacherPrice * count,
+            },
+          }),
+        }).catch((err) => console.error('Email error:', err));
+      }
+
+      return { success: true, bookingId: bookingRef.id };
     } catch (error) {
       console.error('Error creating booking:', error);
       return { success: false, error };
@@ -264,7 +309,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
         return;
       }
 
-      const result = await createBookingViaAPI();
+      const result = await createBookingAndPayment();
 
       if (result.success) {
         router.push(
