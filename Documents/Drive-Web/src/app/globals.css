@@ -7824,3 +7824,439 @@ img {
 .search-dropdown-meta svg {
   flex-shrink: 0;
 }
+
+/* ========================================
+   BOOKING MANAGEMENT MODAL
+   ======================================== */
+
+.student-booking-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.student-booking-modal {
+  background: white;
+  border-radius: 20px;
+  padding: 28px;
+  max-width: 420px;
+  width: 100%;
+  position: relative;
+  animation: modalSlide 0.25s ease-out;
+}
+
+@keyframes modalSlide {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.student-booking-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: #f0f0f0;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+  color: #666;
+  transition: background 0.15s, color 0.15s;
+}
+
+.student-booking-modal-close:hover {
+  background: #e0e0e0;
+  color: #111;
+}
+
+.student-booking-modal-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.student-booking-modal h2 {
+  font-size: 22px;
+  font-weight: 600;
+  color: #111;
+  margin: 0 0 20px 0;
+}
+
+.student-booking-modal-details {
+  background: #f8f9fa;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.student-booking-modal-details p {
+  margin: 6px 0;
+  font-size: 14px;
+  color: #333;
+}
+
+.student-booking-modal-details p strong {
+  color: #111;
+}
+
+.student-booking-modal-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.student-booking-modal-btn {
+  flex: 1;
+  padding: 14px 20px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.student-booking-modal-btn:hover {
+  transform: translateY(-1px);
+}
+
+.student-booking-modal-btn:active {
+  transform: translateY(0);
+}
+
+.student-booking-modal-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.student-booking-modal-btn-reschedule {
+  background: #e0e7ff;
+  color: var(--brand);
+}
+
+.student-booking-modal-btn-reschedule:hover {
+  background: #c7d2fe;
+}
+
+.student-booking-modal-btn-cancel {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.student-booking-modal-btn-cancel:hover {
+  background: #fecaca;
+}
+
+.student-booking-modal-btn-confirm {
+  background: var(--brand);
+  color: white;
+}
+
+.student-booking-modal-btn-confirm:hover {
+  background: #1a1a8f;
+}
+
+.student-booking-modal-warning {
+  margin-top: 16px;
+  padding: 12px;
+  background: #fef3c7;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #92400e;
+  line-height: 1.4;
+}
+
+.student-booking-modal-reschedule h3 {
+  font-size: 16px;
+  font-weight: 500;
+  color: #111;
+  margin: 0 0 16px 0;
+}
+
+.student-booking-modal-reschedule input[type="date"] {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 15px;
+  margin-bottom: 16px;
+  transition: border-color 0.15s;
+}
+
+.student-booking-modal-reschedule input[type="date"]:focus {
+  outline: none;
+  border-color: var(--brand);
+}
+
+.student-booking-modal-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.student-booking-modal-time {
+  padding: 10px 16px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  background: white;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.student-booking-modal-time:hover {
+  border-color: var(--brand);
+}
+
+.student-booking-modal-time.is-selected {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: white;
+}
+
+.student-plans-hint {
+  text-align: center;
+  font-size: 13px;
+  color: #666;
+  margin-top: 16px;
+}
+
+.student-plans-slot-teacher {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.8);
+  margin-top: 2px;
+}
+
+/* ========================================
+   TEACHER AVAILABILITY MANAGEMENT
+   ======================================== */
+
+.teacher-availability-page {
+  padding: 24px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.teacher-availability-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.teacher-availability-header h1 {
+  font-size: 24px;
+  font-weight: 600;
+  color: #111;
+  margin: 0;
+}
+
+.teacher-availability-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  margin-bottom: 32px;
+}
+
+.teacher-availability-day {
+  background: white;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 12px 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.teacher-availability-day:hover {
+  border-color: var(--brand);
+}
+
+.teacher-availability-day.is-selected {
+  border-color: var(--brand);
+  background: #e0e7ff;
+}
+
+.teacher-availability-day.is-unavailable {
+  background: #fee2e2;
+  border-color: #fecaca;
+}
+
+.teacher-availability-day-label {
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 4px;
+}
+
+.teacher-availability-day-number {
+  font-size: 18px;
+  font-weight: 600;
+  color: #111;
+}
+
+.teacher-availability-times {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.teacher-availability-times h2 {
+  font-size: 18px;
+  font-weight: 500;
+  color: #111;
+  margin: 0 0 16px 0;
+}
+
+.teacher-availability-time-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.teacher-availability-time-slot {
+  padding: 12px;
+  border: 2px solid #e5e7eb;
+  border-radius: 10px;
+  background: white;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+
+.teacher-availability-time-slot:hover {
+  border-color: var(--brand);
+}
+
+.teacher-availability-time-slot.is-available {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.teacher-availability-time-slot.is-booked {
+  background: #fee2e2;
+  border-color: #fecaca;
+  color: #991b1b;
+  cursor: not-allowed;
+}
+
+.teacher-availability-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.teacher-availability-btn {
+  flex: 1;
+  padding: 14px 20px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.teacher-availability-btn-unavailable {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.teacher-availability-btn-unavailable:hover {
+  background: #fecaca;
+}
+
+.teacher-availability-btn-save {
+  background: var(--brand);
+  color: white;
+}
+
+.teacher-availability-btn-save:hover {
+  background: #1a1a8f;
+}
+
+/* ========================================
+   TEACHER BOOKING STATUS CONTROLS
+   ======================================== */
+
+.teacher-booking-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.teacher-booking-btn {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.teacher-booking-btn-complete {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.teacher-booking-btn-complete:hover {
+  background: #bbf7d0;
+}
+
+.teacher-booking-btn-noshow {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.teacher-booking-btn-noshow:hover {
+  background: #fecaca;
+}
+
+.teacher-booking-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .student-booking-modal {
+    padding: 20px;
+  }
+
+  .student-booking-modal h2 {
+    font-size: 18px;
+  }
+
+  .student-booking-modal-actions {
+    flex-direction: column;
+  }
+
+  .teacher-availability-calendar {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .teacher-availability-time-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

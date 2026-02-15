@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-import { getUpcomingBookings } from "@/services/teacherService";
-import TeacherDashboardHeader from "../components/TeacherDashboardHeader";
-import ProtectedRoute from "@/components/ProtectedRoute";
+import { useAuth } from "@/lib/AuthContext";
+import Link from "next/link";
 
 function HomeIcon() {
   return (
@@ -87,6 +85,15 @@ function ShieldIcon() {
   );
 }
 
+function CalendarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function ConeSmallIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -120,19 +127,44 @@ const NAV_ITEMS = [
 const LEFT_COLUMN = ["09:00", "10:00", "11:00", "12:00"];
 const RIGHT_COLUMN = ["13:00", "14:00", "15:00", "16:00"];
 
-function ScheduleSlot({ time, booking }) {
-  const stateClass = booking ? `is-booked is-${booking.classType}` : "is-empty";
+function ScheduleSlot({ time, booking, onMarkComplete, onMarkNoShow, actionLoading }) {
+  const stateClass = booking ? `is-booked is-${booking.classType === 'training' ? 'field' : 'city'}` : "is-empty";
+  const isPast = booking && isBookingPast(booking.date, time);
 
   return (
     <div className={`student-plans-slot ${stateClass}`}>
       {booking ? (
         <>
           <div className="student-plans-slot-copy">
-            <p className="student-plans-slot-title">{booking.studentName}</p>
+            <p className="student-plans-slot-title">{booking.studentName || booking.relatedUserName}</p>
             <p className="student-plans-slot-range">{time}</p>
+            {isPast && booking.status === 'confirmed' && (
+              <div className="teacher-booking-actions">
+                <button
+                  className="teacher-booking-btn teacher-booking-btn-complete"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onMarkComplete(booking.id);
+                  }}
+                  disabled={actionLoading}
+                >
+                  ✓ დასრულდა
+                </button>
+                <button
+                  className="teacher-booking-btn teacher-booking-btn-noshow"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onMarkNoShow(booking.id);
+                  }}
+                  disabled={actionLoading}
+                >
+                  ✗ არ გამოცხადდა
+                </button>
+              </div>
+            )}
           </div>
           <span className="student-plans-slot-icon" aria-hidden="true">
-            {booking.classType === "field" ? <ConeSmallIcon /> : <TrafficSmallIcon />}
+            {booking.classType === "training" ? <ConeSmallIcon /> : <TrafficSmallIcon />}
           </span>
         </>
       ) : (
@@ -142,64 +174,139 @@ function ScheduleSlot({ time, booking }) {
   );
 }
 
-function Column({ times, bookingsByTime }) {
+function isBookingPast(dateStr, timeStr) {
+  const bookingDate = new Date(`${dateStr}T${timeStr}`);
+  const now = new Date();
+  return bookingDate < now;
+}
+
+function Column({ times, bookingsByTime, onMarkComplete, onMarkNoShow, actionLoading }) {
   return (
     <div className="student-plans-column">
       {times.map((time) => (
         <div key={time} className="student-plans-row">
           <p className="student-plans-time">{time}</p>
           <div className="student-plans-dash" />
-          <ScheduleSlot time={time} booking={bookingsByTime[time]} />
+          <ScheduleSlot
+            time={time}
+            booking={bookingsByTime[time]}
+            onMarkComplete={onMarkComplete}
+            onMarkNoShow={onMarkNoShow}
+            actionLoading={actionLoading}
+          />
         </div>
       ))}
     </div>
   );
 }
 
-function TeacherPlansPageContent() {
-  const { user } = useAuth();
-  const [upcomingBookings, setUpcomingBookings] = useState([]);
+export default function TeacherPlansPage() {
+  const { user, loading: authLoading } = useAuth();
+  const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(null);
   const [availableDates, setAvailableDates] = useState([]);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  const fetchBookings = async () => {
+    if (!user) return;
+
+    try {
+      const res = await fetch(`/api/bookings?userId=${user.uid}&role=teacher`);
+      const data = await res.json();
+      if (data.success) {
+        // Filter for upcoming bookings only (pending/confirmed)
+        const upcomingBookings = data.bookings.filter(
+          (b) => b.status === 'pending' || b.status === 'confirmed'
+        );
+        setBookings(upcomingBookings);
+      }
+    } catch (error) {
+      console.error('Error fetching bookings:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchBookings = async () => {
-      if (!user) return;
+    // Generate next 7 days
+    const dates = [];
+    const today = new Date();
+    for (let i = 0; i < 7; i++) {
+      const date = new Date(today);
+      date.setDate(today.getDate() + i);
+      dates.push(date.toISOString().split('T')[0]);
+    }
+    setAvailableDates(dates);
+    setSelectedDate(dates[0]);
 
-      try {
-        const { bookings } = await getUpcomingBookings(user.uid);
-        setUpcomingBookings(bookings);
+    if (!authLoading && user) {
+      fetchBookings();
+    } else if (!authLoading && !user) {
+      setLoading(false);
+    }
+  }, [user, authLoading]);
 
-        // Generate next 7 days
-        const dates = [];
-        const today = new Date();
-        for (let i = 0; i < 7; i++) {
-          const date = new Date(today);
-          date.setDate(today.getDate() + i);
-          dates.push(date.toISOString().split('T')[0]);
-        }
-        setAvailableDates(dates);
-
-        // Set today as default
-        setSelectedDate(dates[0]);
-      } catch (error) {
-        console.error('Error fetching bookings:', error);
-      } finally {
-        setLoading(false);
+  const handleMarkComplete = async (bookingId) => {
+    setActionLoading(true);
+    try {
+      const res = await fetch('/api/bookings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingId,
+          action: 'complete',
+          userId: user.uid,
+          userRole: 'teacher',
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchBookings();
+        alert('გაკვეთილი მონიშნულია როგორც დასრულებული');
+      } else {
+        alert('შეცდომა: ' + data.error);
       }
-    };
+    } catch (error) {
+      console.error('Error marking complete:', error);
+      alert('შეცდომა');
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
-    fetchBookings();
-
-    // Set up real-time listener (optional - for live updates when students book)
-    // This would require Firestore onSnapshot listener
-  }, [user]);
+  const handleMarkNoShow = async (bookingId) => {
+    setActionLoading(true);
+    try {
+      const res = await fetch('/api/bookings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingId,
+          action: 'no-show',
+          userId: user.uid,
+          userRole: 'teacher',
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchBookings();
+        alert('გაკვეთილი მონიშნულია როგორც "გამოუცხადებელი"');
+      } else {
+        alert('შეცდომა: ' + data.error);
+      }
+    } catch (error) {
+      console.error('Error marking no-show:', error);
+      alert('შეცდომა');
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   // Group bookings by time for the selected date
   const bookingsByTime = {};
   if (selectedDate) {
-    upcomingBookings
+    bookings
       .filter(booking => booking.date === selectedDate)
       .forEach(booking => {
         booking.times?.forEach(time => {
@@ -215,16 +322,66 @@ function TeacherPlansPageContent() {
 
   const getDayLabel = (dateStr) => {
     const today = new Date().toISOString().split('T')[0];
-    return dateStr === today ? 'დღეს' : 'დღე';
+    if (dateStr === today) return 'დღეს';
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    if (dateStr === tomorrow.toISOString().split('T')[0]) return 'ხვალ';
+    return getDayName(new Date(dateStr).getDay());
   };
 
-  if (loading) {
-    return <div>იტვირთება...</div>;
+  const getDayName = (dayIndex) => {
+    const days = ['კვი', 'ორშ', 'სამ', 'ოთხ', 'ხუთ', 'პარ', 'შაბ'];
+    return days[dayIndex];
+  };
+
+  if (authLoading || loading) {
+    return (
+      <main className="teacher-dashboard-page teacher-plans-page">
+        <div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="teacher-dashboard-page teacher-plans-page">
+        <div style={{ textAlign: 'center', padding: '3rem' }}>
+          <p>გთხოვთ შეხვიდეთ სისტემაში</p>
+          <a href="/login?role=teacher">შესვლა</a>
+        </div>
+      </main>
+    );
   }
 
   return (
     <main className="teacher-dashboard-page teacher-plans-page">
-      <TeacherDashboardHeader navItems={NAV_ITEMS} searchId="teacher-plans-search" />
+      <header className="student-home-topbar">
+        <a className="student-home-logo" href="/teacher/home">
+          <img src="/logo.png" alt="Drive" />
+        </a>
+        <nav className="student-home-actions" aria-label="Teacher actions">
+          <Link href="/teacher/availability" className="student-home-action-link">
+            <CalendarIcon />
+            <span>განრიგი</span>
+          </Link>
+        </nav>
+      </header>
+
+      <nav className="student-home-menu" aria-label="Main navigation">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <a
+              key={item.label}
+              href={item.href}
+              className={`student-home-menu-item ${item.active ? 'is-active' : ''}`}
+            >
+              <Icon />
+              <span>{item.label}</span>
+            </a>
+          );
+        })}
+      </nav>
 
       <section className="student-plans-content teacher-plans-content" aria-label="Teacher lesson plans">
         <div className="student-plans-days" role="tablist" aria-label="Select date">
@@ -243,18 +400,26 @@ function TeacherPlansPageContent() {
         </div>
 
         <div className="student-plans-timeline">
-          <Column times={LEFT_COLUMN} bookingsByTime={bookingsByTime} />
-          <Column times={RIGHT_COLUMN} bookingsByTime={bookingsByTime} />
+          <Column
+            times={LEFT_COLUMN}
+            bookingsByTime={bookingsByTime}
+            onMarkComplete={handleMarkComplete}
+            onMarkNoShow={handleMarkNoShow}
+            actionLoading={actionLoading}
+          />
+          <Column
+            times={RIGHT_COLUMN}
+            bookingsByTime={bookingsByTime}
+            onMarkComplete={handleMarkComplete}
+            onMarkNoShow={handleMarkNoShow}
+            actionLoading={actionLoading}
+          />
         </div>
+
+        <p className="student-plans-hint">
+          გასული გაკვეთილებისთვის: მონიშნეთ როგორც დასრულებული ან გამოუცხადებელი
+        </p>
       </section>
     </main>
-  );
-}
-
-export default function TeacherPlansPage() {
-  return (
-    <ProtectedRoute requiredRole="teacher">
-      <TeacherPlansPageContent />
-    </ProtectedRoute>
   );
 }
