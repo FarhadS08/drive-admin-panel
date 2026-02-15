@@ -95,9 +95,40 @@ export async function registerTeacher(data) {
 
     await setDoc(doc(db, 'users', user.uid), userDoc);
 
+    // Create teacher profile in teachers and instructors collections
+    // so the teacher appears in listings and the dashboard works
+    const displayName = `${data.firstname} ${data.lastname}`;
+    const teacherProfile = {
+      uid: user.uid,
+      name: displayName,
+      firstName: data.firstname,
+      lastName: data.lastname,
+      email: email,
+      phone: normalizePhone(data.phone),
+      personalId: data.personalId,
+      birthDate: data.dateOfBirth,
+      carType: data.carType,
+      city: data.city,
+      photoURL: photoURL,
+      rating: '5.0(0)',
+      about: '',
+      gears: data.gears || ['manual', 'automatic'],
+      classTypes: ['city', 'training'],
+      lessonDuration: 45,
+      cityPrice: parseFloat(data.cityPrice) || 0,
+      morningPrice: parseFloat(data.fieldPrice) || 0,
+      isApproved: false,
+      isAvailable: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    await setDoc(doc(db, 'teachers', user.uid), teacherProfile);
+    await setDoc(doc(db, 'instructors', user.uid), teacherProfile);
+
     // Update display name
     await updateProfile(user, {
-      displayName: `${data.firstname} ${data.lastname}`,
+      displayName: displayName,
       photoURL: photoURL,
     });
 

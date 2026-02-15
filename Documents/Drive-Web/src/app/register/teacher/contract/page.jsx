@@ -59,7 +59,17 @@ export default function TeacherContractPage() {
     // Load registration data from sessionStorage
     const storedData = sessionStorage.getItem('teacherRegistrationData');
     if (storedData) {
-      setRegistrationData(JSON.parse(storedData));
+      const data = JSON.parse(storedData);
+
+      // Read carMode from URL params (passed by documents step)
+      // and merge into registration data so it isn't lost
+      const query = new URLSearchParams(window.location.search);
+      const carMode = query.get('carMode');
+      if (carMode) {
+        data.carMode = carMode;
+      }
+
+      setRegistrationData(data);
     } else {
       // If no data, redirect back to first step
       router.push('/register/teacher');
@@ -81,6 +91,17 @@ export default function TeacherContractPage() {
         photoFile = new File([blob], 'profile.jpg', { type: 'image/jpeg' });
       }
 
+      // Convert carMode selection to gears array for the teacher profile
+      const carMode = registrationData.carMode || 'manual';
+      let gears;
+      if (carMode === 'both') {
+        gears = ['manual', 'automatic'];
+      } else if (carMode === 'automatic') {
+        gears = ['automatic'];
+      } else {
+        gears = ['manual'];
+      }
+
       // Prepare data for Firebase
       const teacherData = {
         firstname: registrationData.firstName,
@@ -97,7 +118,8 @@ export default function TeacherContractPage() {
         educationLevel: registrationData.educationLevel || '',
         password: registrationData.password,
         photo: photoFile,
-        docs: {}, // Can add documents from previous steps if needed
+        gears: gears,
+        docs: {},
       };
 
       // Register teacher in Firebase

@@ -198,10 +198,16 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       return { success: false };
     }
 
+    if (!teacher) {
+      return { success: false, error: 'Teacher data not loaded' };
+    }
+
     const times = extractTimes(normalizedSlots);
     const teacherName = teacher?.name || '';
     const teacherPrice = teacher?.price || teacher?.cityPrice || 40;
     const teacherCity = city || teacher?.city || '';
+    // Use the teacher's Auth UID to ensure bookings match the teacher's login
+    const resolvedTeacherId = teacher?.uid || teacherId;
     const batch = writeBatch(db);
 
     try {
@@ -210,7 +216,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       const bookingData = {
         studentId: user.uid,
         studentName: userProfile?.name || user.displayName || 'Student',
-        teacherId: teacherId,
+        teacherId: resolvedTeacherId,
         teacherName: teacherName,
         date: bookingDate,
         times: times,
@@ -228,10 +234,10 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
 
       // Create slot documents for each booked time
       for (const time of times) {
-        const slotId = `${teacherId}_${bookingDate}_${time}`;
+        const slotId = `${resolvedTeacherId}_${bookingDate}_${time}`;
         const slotRef = doc(db, 'slots', slotId);
         batch.set(slotRef, {
-          teacherId: teacherId,
+          teacherId: resolvedTeacherId,
           date: bookingDate,
           time: time,
           status: 'booked',
@@ -246,7 +252,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       // Create payment record (non-blocking)
       addDoc(collection(db, 'payments'), {
         studentId: user.uid,
-        teacherId: teacherId,
+        teacherId: resolvedTeacherId,
         bookingId: bookingRef.id,
         amount: commission,
         commission: commission,
@@ -260,7 +266,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
 
       // Create notification for teacher (non-blocking)
       addDoc(collection(db, 'notifications'), {
-        userId: teacherId,
+        userId: resolvedTeacherId,
         type: 'booking_new',
         title: 'ახალი დაჯავშნა',
         message: `${userProfile?.name || 'Student'} - ${bookingDate}, ${times.join(', ')}`,
@@ -330,7 +336,22 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
   if (teacherLoading) {
     return (
       <main className="student-payment-page">
-        <div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>
+        <section className="student-payment-panel">
+          <div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>
+        </section>
+      </main>
+    );
+  }
+
+  if (!teacher) {
+    return (
+      <main className="student-payment-page">
+        <section className="student-payment-panel">
+          <div style={{ textAlign: 'center', padding: '3rem' }}>
+            <p>ინსტრუქტორის მონაცემები ვერ ჩაიტვირთა</p>
+            <a href="/student/classes/city">უკან დაბრუნება</a>
+          </div>
+        </section>
       </main>
     );
   }

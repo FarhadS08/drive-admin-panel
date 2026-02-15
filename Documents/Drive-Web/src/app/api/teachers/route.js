@@ -15,7 +15,6 @@ export async function GET() {
         // Only include approved teachers
         if (data.isApproved !== false && data.approvalStatus !== 'rejected') {
           allTeachers.push({
-            id: doc.id,
             source: 'users',
             // Map user fields to teacher fields with proper fallbacks
             name: data.name || data.displayName || data.Name || `${data.firstName || data.firstname || ''} ${data.lastName || data.lastname || ''}`.trim(),
@@ -36,9 +35,11 @@ export async function GET() {
             about: data.about || data.bio || '',
             isApproved: data.isApproved !== false,
             isAvailable: data.isAvailable !== false,
-            uid: data.uid || doc.id,
             // Keep original data for any other fields
             ...data,
+            // Use Auth UID as the primary id so bookings match the teacher's login uid
+            id: data.uid || doc.id,
+            uid: data.uid || doc.id,
           });
         }
       }
