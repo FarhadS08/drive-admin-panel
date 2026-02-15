@@ -2,7 +2,6 @@ import {
   collection,
   query,
   where,
-  orderBy,
   onSnapshot,
   doc,
   limit,
@@ -20,7 +19,6 @@ export function subscribeToBookings(teacherId, callbacks = {}) {
     const q = query(
       bookingsRef,
       where('teacherId', '==', teacherId),
-      orderBy('createdAt', 'desc'),
       limit(50)
     );
 
@@ -109,7 +107,6 @@ export function subscribeToUpcomingBookings(teacherId, callbacks = {}) {
       where('teacherId', '==', teacherId),
       where('date', '>=', today),
       where('status', '==', 'confirmed'),
-      orderBy('date', 'asc'),
       limit(20)
     );
 
@@ -164,8 +161,7 @@ export function subscribeToEarnings(teacherId, dateRange, callback) {
       where('teacherId', '==', teacherId),
       where('status', 'in', ['confirmed', 'completed']),
       where('date', '>=', startDate),
-      where('date', '<=', endDate),
-      orderBy('date', 'asc')
+      where('date', '<=', endDate)
     );
 
     return onSnapshot(q, (snapshot) => {
