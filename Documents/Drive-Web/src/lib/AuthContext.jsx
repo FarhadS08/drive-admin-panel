@@ -28,6 +28,21 @@ export function AuthProvider({ children }) {
         if (userDoc.exists()) {
           const raw = userDoc.data();
           // Normalize field names (some teachers have capitalized fields)
+          // Normalize approvalStatus: resolve from all legacy fields.
+          // If admin set isApproved=true in Firebase (even without updating
+          // approvalStatus), the teacher should be considered approved.
+          let approvalStatus = raw.approvalStatus || null;
+          if (raw.isApproved === true) {
+            approvalStatus = 'approved';
+          } else if (approvalStatus === 'approved') {
+            // explicit approvalStatus takes precedence
+          } else if (approvalStatus === 'rejected' || raw.status === 'rejected') {
+            approvalStatus = 'rejected';
+          } else {
+            // Default to pending for teachers, null for others
+            approvalStatus = (raw.type === 'teacher' || raw.role === 'teacher') ? 'pending' : null;
+          }
+
           const normalized = {
             ...raw,
             name: raw.name || raw.Name || raw.displayName || `${raw.firstName || raw.firstname || ''} ${raw.lastName || raw.lastname || ''}`.trim() || firebaseUser.displayName || null,
@@ -35,6 +50,7 @@ export function AuthProvider({ children }) {
             phone: raw.phone || raw.Phone || raw.phoneNumber || null,
             city: raw.city || raw.City || null,
             type: raw.type || raw.role || null,
+            approvalStatus,
           };
           setUserProfile(normalized);
         }
@@ -103,6 +119,7 @@ export function AuthProvider({ children }) {
       email,
       phone,
       type: 'teacher',
+      approvalStatus: 'pending',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -130,7 +147,8 @@ export function AuthProvider({ children }) {
       about: '',
       gears: ['manual', 'automatic'],
       classTypes: ['city', 'training'],
-      isApproved: false, // Teachers need admin approval
+      approvalStatus: 'pending',
+      isApproved: false, // Legacy field for backward compatibility
       isAvailable: true,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -150,6 +168,18 @@ export function AuthProvider({ children }) {
     const userDoc = await getDoc(doc(db, 'users', userCredential.user.uid));
     if (userDoc.exists()) {
       const raw = userDoc.data();
+
+      let approvalStatus = raw.approvalStatus || null;
+      if (raw.isApproved === true) {
+        approvalStatus = 'approved';
+      } else if (approvalStatus === 'approved') {
+        // explicit approvalStatus takes precedence
+      } else if (approvalStatus === 'rejected' || raw.status === 'rejected') {
+        approvalStatus = 'rejected';
+      } else {
+        approvalStatus = (raw.type === 'teacher' || raw.role === 'teacher') ? 'pending' : null;
+      }
+
       const normalized = {
         ...raw,
         name: raw.name || raw.Name || raw.displayName || `${raw.firstName || raw.firstname || ''} ${raw.lastName || raw.lastname || ''}`.trim() || userCredential.user.displayName || null,
@@ -157,6 +187,7 @@ export function AuthProvider({ children }) {
         phone: raw.phone || raw.Phone || raw.phoneNumber || null,
         city: raw.city || raw.City || null,
         type: raw.type || raw.role || null,
+        approvalStatus,
       };
       setUserProfile(normalized);
     }

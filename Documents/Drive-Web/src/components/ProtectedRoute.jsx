@@ -23,6 +23,9 @@ export default function ProtectedRoute({ children, requiredRole = null }) {
         } else {
           router.push('/');
         }
+      } else if (userData?.type === 'teacher' && userData?.approvalStatus !== 'approved') {
+        // Teacher not yet approved - redirect to pending page
+        router.push('/teacher/pending');
       }
     }
   }, [user, userData, loading, router, requiredRole]);
@@ -44,6 +47,11 @@ export default function ProtectedRoute({ children, requiredRole = null }) {
 
   // Don't render children if not authenticated or wrong role
   if (!user || (requiredRole && userData?.type !== requiredRole)) {
+    return null;
+  }
+
+  // Don't render children if teacher is not approved
+  if (userData?.type === 'teacher' && userData?.approvalStatus !== 'approved') {
     return null;
   }
 

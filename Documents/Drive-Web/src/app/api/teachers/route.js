@@ -12,8 +12,10 @@ export async function GET() {
       const data = doc.data();
       // Check if user is a teacher (by type or role field)
       if (data.type === 'teacher' || data.role === 'teacher') {
+        // Determine approval status from available fields
+        const status = data.approvalStatus || (data.isApproved === true ? 'approved' : (data.status === 'pending' || data.isApproved === false ? 'pending' : 'approved'));
         // Only include approved teachers
-        if (data.isApproved !== false && data.approvalStatus !== 'rejected') {
+        if (status === 'approved') {
           allTeachers.push({
             source: 'users',
             // Map user fields to teacher fields with proper fallbacks

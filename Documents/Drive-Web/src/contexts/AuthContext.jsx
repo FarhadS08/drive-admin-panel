@@ -39,7 +39,19 @@ export function AuthProvider({ children }) {
           const userDoc = await getDoc(userDocRef);
 
           if (userDoc.exists()) {
-            setUserData(userDoc.data());
+            const raw = userDoc.data();
+            // Normalize approvalStatus: isApproved=true always means approved
+            let approvalStatus = raw.approvalStatus || null;
+            if (raw.isApproved === true) {
+              approvalStatus = 'approved';
+            } else if (approvalStatus === 'approved') {
+              // explicit approvalStatus takes precedence
+            } else if (approvalStatus === 'rejected' || raw.status === 'rejected') {
+              approvalStatus = 'rejected';
+            } else {
+              approvalStatus = (raw.type === 'teacher' || raw.role === 'teacher') ? 'pending' : null;
+            }
+            setUserData({ ...raw, approvalStatus });
           }
         } catch (error) {
           console.error('Error fetching user data:', error);

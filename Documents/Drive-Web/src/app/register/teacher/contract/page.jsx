@@ -128,8 +128,8 @@ export default function TeacherContractPage() {
       // Clear registration data
       sessionStorage.removeItem('teacherRegistrationData');
 
-      // Redirect to teacher home page
-      router.push('/teacher/home');
+      // Redirect to pending approval page
+      router.push('/teacher/pending');
     } catch (err) {
       console.error('Registration error:', err);
       setError(err.message || 'რეგისტრაცია ვერ მოხერხდა. სცადეთ თავიდან.');

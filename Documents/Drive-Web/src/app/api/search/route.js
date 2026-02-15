@@ -34,8 +34,9 @@ export async function GET(request) {
         // Only include teachers
         if (data.type !== 'teacher' && data.role !== 'teacher') return;
 
-        // Skip rejected teachers
-        if (data.approvalStatus === 'rejected') return;
+        // Only include approved teachers
+        const approvalStatus = data.approvalStatus || (data.isApproved === true ? 'approved' : 'pending');
+        if (approvalStatus !== 'approved') return;
 
         const name = (data.name || `${data.firstName || ''} ${data.lastName || ''}`.trim()).toLowerCase();
         const city = (data.city || data.City || '').toLowerCase();

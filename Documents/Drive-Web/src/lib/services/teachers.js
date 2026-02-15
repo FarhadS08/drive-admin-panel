@@ -27,61 +27,47 @@ export async function getTeacherById(teacherId) {
 
 // Get all approved teachers
 export async function getAllTeachers() {
-  const q = query(
+  // Query by approvalStatus (new field) with fallback for legacy data
+  const q1 = query(
+    collection(db, COLLECTION),
+    where('approvalStatus', '==', 'approved')
+  );
+  const q2 = query(
     collection(db, COLLECTION),
     where('isApproved', '==', true)
   );
-  const snapshot = await getDocs(q);
 
-  return snapshot.docs.map((doc) => ({
-    id: doc.id,
-    ...doc.data(),
-  }));
+  const [snap1, snap2] = await Promise.all([getDocs(q1), getDocs(q2)]);
+
+  // Merge results, deduplicating by ID
+  const seen = new Set();
+  const results = [];
+  for (const docSnap of [...snap1.docs, ...snap2.docs]) {
+    if (!seen.has(docSnap.id)) {
+      seen.add(docSnap.id);
+      results.push({ id: docSnap.id, ...docSnap.data() });
+    }
+  }
+  return results;
 }
 
 // Get teachers by city
 export async function getTeachersByCity(city) {
-  const q = query(
-    collection(db, COLLECTION),
-    where('isApproved', '==', true),
-    where('city', '==', city)
-  );
-  const snapshot = await getDocs(q);
-
-  return snapshot.docs.map((doc) => ({
-    id: doc.id,
-    ...doc.data(),
-  }));
+  // Use getAllTeachers and filter by city to support both approval fields
+  const teachers = await getAllTeachers();
+  return teachers.filter((t) => t.city === city);
 }
 
 // Get teachers by class type
 export async function getTeachersByClassType(classType) {
-  const q = query(
-    collection(db, COLLECTION),
-    where('isApproved', '==', true),
-    where('classTypes', 'array-contains', classType)
-  );
-  const snapshot = await getDocs(q);
-
-  return snapshot.docs.map((doc) => ({
-    id: doc.id,
-    ...doc.data(),
-  }));
+  const teachers = await getAllTeachers();
+  return teachers.filter((t) => t.classTypes?.includes(classType));
 }
 
 // Get teachers by gear type
 export async function getTeachersByGear(gear) {
-  const q = query(
-    collection(db, COLLECTION),
-    where('isApproved', '==', true),
-    where('gears', 'array-contains', gear)
-  );
-  const snapshot = await getDocs(q);
-
-  return snapshot.docs.map((doc) => ({
-    id: doc.id,
-    ...doc.data(),
-  }));
+  const teachers = await getAllTeachers();
+  return teachers.filter((t) => t.gears?.includes(gear));
 }
 
 // Filter teachers by multiple criteria
