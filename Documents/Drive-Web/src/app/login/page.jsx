@@ -43,7 +43,7 @@ const ROLE_REDIRECTS = {
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { signIn, signInWithPhone } = useAuth();
+  const { signIn, signInWithPhone, userProfile } = useAuth();
 
   const role = searchParams.get('role')?.toLowerCase() || null;
   const isTeacherLogin = role === 'teacher';
@@ -94,6 +94,8 @@ function LoginContent() {
       }
 
       if (user) {
+        // For teachers, the teacher layout will handle the redirect
+        // to /teacher/pending if not approved
         router.push(redirectTo);
       }
     } catch (error) {

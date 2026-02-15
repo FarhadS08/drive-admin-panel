@@ -39,7 +39,19 @@ export function AuthProvider({ children }) {
           const userDoc = await getDoc(userDocRef);
 
           if (userDoc.exists()) {
-            setUserData(userDoc.data());
+            const raw = userDoc.data();
+            // Normalize approvalStatus from legacy fields
+            let approvalStatus = raw.approvalStatus || null;
+            if (!approvalStatus) {
+              if (raw.status === 'pending' || raw.isApproved === false) {
+                approvalStatus = 'pending';
+              } else if (raw.isApproved === true || raw.status === 'approved') {
+                approvalStatus = 'approved';
+              } else if (raw.status === 'rejected') {
+                approvalStatus = 'rejected';
+              }
+            }
+            setUserData({ ...raw, approvalStatus });
           }
         } catch (error) {
           console.error('Error fetching user data:', error);

@@ -28,6 +28,20 @@ export function AuthProvider({ children }) {
         if (userDoc.exists()) {
           const raw = userDoc.data();
           // Normalize field names (some teachers have capitalized fields)
+          // Normalize approvalStatus: support legacy 'status' and 'isApproved' fields
+          let approvalStatus = raw.approvalStatus || null;
+          if (!approvalStatus) {
+            if (raw.status === 'pending') {
+              approvalStatus = 'pending';
+            } else if (raw.isApproved === false) {
+              approvalStatus = 'pending';
+            } else if (raw.isApproved === true || raw.status === 'approved') {
+              approvalStatus = 'approved';
+            } else if (raw.status === 'rejected') {
+              approvalStatus = 'rejected';
+            }
+          }
+
           const normalized = {
             ...raw,
             name: raw.name || raw.Name || raw.displayName || `${raw.firstName || raw.firstname || ''} ${raw.lastName || raw.lastname || ''}`.trim() || firebaseUser.displayName || null,
@@ -35,6 +49,7 @@ export function AuthProvider({ children }) {
             phone: raw.phone || raw.Phone || raw.phoneNumber || null,
             city: raw.city || raw.City || null,
             type: raw.type || raw.role || null,
+            approvalStatus,
           };
           setUserProfile(normalized);
         }
@@ -103,6 +118,7 @@ export function AuthProvider({ children }) {
       email,
       phone,
       type: 'teacher',
+      approvalStatus: 'pending',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -130,7 +146,8 @@ export function AuthProvider({ children }) {
       about: '',
       gears: ['manual', 'automatic'],
       classTypes: ['city', 'training'],
-      isApproved: false, // Teachers need admin approval
+      approvalStatus: 'pending',
+      isApproved: false, // Legacy field for backward compatibility
       isAvailable: true,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -150,6 +167,20 @@ export function AuthProvider({ children }) {
     const userDoc = await getDoc(doc(db, 'users', userCredential.user.uid));
     if (userDoc.exists()) {
       const raw = userDoc.data();
+
+      let approvalStatus = raw.approvalStatus || null;
+      if (!approvalStatus) {
+        if (raw.status === 'pending') {
+          approvalStatus = 'pending';
+        } else if (raw.isApproved === false) {
+          approvalStatus = 'pending';
+        } else if (raw.isApproved === true || raw.status === 'approved') {
+          approvalStatus = 'approved';
+        } else if (raw.status === 'rejected') {
+          approvalStatus = 'rejected';
+        }
+      }
+
       const normalized = {
         ...raw,
         name: raw.name || raw.Name || raw.displayName || `${raw.firstName || raw.firstname || ''} ${raw.lastName || raw.lastname || ''}`.trim() || userCredential.user.displayName || null,
@@ -157,6 +188,7 @@ export function AuthProvider({ children }) {
         phone: raw.phone || raw.Phone || raw.phoneNumber || null,
         city: raw.city || raw.City || null,
         type: raw.type || raw.role || null,
+        approvalStatus,
       };
       setUserProfile(normalized);
     }
