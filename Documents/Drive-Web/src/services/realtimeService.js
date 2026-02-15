@@ -162,7 +162,7 @@ export function subscribeToEarnings(teacherId, dateRange, callback) {
     const q = query(
       bookingsRef,
       where('teacherId', '==', teacherId),
-      where('status', '==', 'confirmed'),
+      where('status', 'in', ['confirmed', 'completed']),
       where('date', '>=', startDate),
       where('date', '<=', endDate),
       orderBy('date', 'asc')

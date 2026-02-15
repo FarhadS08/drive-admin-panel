@@ -50,7 +50,7 @@ export async function GET(request) {
     // Now check which slots are already booked
     const slotsQuery = query(
       collection(db, 'slots'),
-      where('instructorId', '==', teacherId),
+      where('teacherId', '==', teacherId),
       where('date', '==', date)
     );
     const slotsSnap = await getDocs(slotsQuery);
@@ -148,7 +148,7 @@ export async function PUT(request) {
     const slotRef = doc(db, 'slots', slotId);
 
     await setDoc(slotRef, {
-      instructorId: teacherId,
+      teacherId: teacherId,
       date,
       time,
       status: status || 'available',

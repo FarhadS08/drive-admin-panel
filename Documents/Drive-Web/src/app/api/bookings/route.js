@@ -106,6 +106,126 @@ function formatTimestamp(timestamp) {
   }
 }
 
+// POST - Create a new booking
+export async function POST(request) {
+  try {
+    const body = await request.json();
+    const {
+      studentId,
+      studentName,
+      teacherId,
+      teacherName,
+      date,
+      times,
+      classType,
+      gear,
+      city,
+      price,
+      totalPrice,
+      paymentMethod,
+      cardLastFour,
+    } = body;
+
+    if (!studentId || !teacherId || !date || !times || times.length === 0) {
+      return NextResponse.json(
+        { success: false, error: 'studentId, teacherId, date, and times are required' },
+        { status: 400 }
+      );
+    }
+
+    // Fetch teacher info if name not provided
+    let resolvedTeacherName = teacherName;
+    let resolvedPrice = price;
+    if (!resolvedTeacherName || !resolvedPrice) {
+      const teacherDoc = await getDoc(doc(db, 'users', teacherId));
+      if (teacherDoc.exists()) {
+        const teacherData = teacherDoc.data();
+        resolvedTeacherName = resolvedTeacherName || teacherData.name || teacherData.Name || `${teacherData.firstName || ''} ${teacherData.lastName || ''}`.trim();
+        resolvedPrice = resolvedPrice || teacherData.cityPrice || teacherData.CityPrice || teacherData.price || 40;
+      }
+    }
+
+    const count = times.length;
+    const resolvedTotalPrice = totalPrice || (resolvedPrice || 40) * count;
+
+    const batch = writeBatch(db);
+
+    // Create booking document
+    const bookingRef = doc(collection(db, 'bookings'));
+    const bookingData = {
+      studentId,
+      studentName: studentName || 'Student',
+      teacherId,
+      teacherName: resolvedTeacherName || 'Teacher',
+      date,
+      times,
+      classType: classType || 'city',
+      gear: gear || 'manual',
+      city: city || '',
+      price: resolvedPrice || 40,
+      totalPrice: resolvedTotalPrice,
+      status: 'confirmed',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    batch.set(bookingRef, bookingData);
+
+    // Create/update slot documents
+    for (const time of times) {
+      const slotId = `${teacherId}_${date}_${time}`;
+      const slotRef = doc(db, 'slots', slotId);
+      batch.set(slotRef, {
+        teacherId,
+        date,
+        time,
+        status: 'booked',
+        bookingId: bookingRef.id,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+    }
+
+    await batch.commit();
+
+    // Create payment record
+    const commission = 5 * count; // 5 GEL commission per slot
+    await addDoc(collection(db, 'payments'), {
+      studentId,
+      teacherId,
+      bookingId: bookingRef.id,
+      amount: resolvedTotalPrice,
+      commission,
+      teacherAmount: resolvedTotalPrice - commission,
+      method: paymentMethod || 'card',
+      cardLastFour: cardLastFour || '****',
+      status: 'completed',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    // Create notification for teacher
+    await addDoc(collection(db, 'notifications'), {
+      userId: teacherId,
+      type: 'booking_new',
+      title: 'ახალი დაჯავშნა',
+      message: `${studentName || 'Student'} - ${date}, ${times.join(', ')}`,
+      data: { bookingId: bookingRef.id },
+      read: false,
+      createdAt: serverTimestamp(),
+    });
+
+    return NextResponse.json({
+      success: true,
+      bookingId: bookingRef.id,
+      booking: bookingData,
+    });
+  } catch (error) {
+    console.error('Error creating booking:', error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
 // PUT - Update booking status (cancel, complete, no-show, reschedule)
 export async function PUT(request) {
   try {
@@ -152,11 +272,14 @@ export async function PUT(request) {
         for (const time of booking.times || []) {
           const slotId = `${booking.teacherId}_${booking.date}_${time}`;
           const slotRef = doc(db, 'slots', slotId);
-          batch.update(slotRef, {
+          batch.set(slotRef, {
+            teacherId: booking.teacherId,
+            date: booking.date,
+            time,
             status: 'available',
             bookingId: null,
             updatedAt: serverTimestamp(),
-          });
+          }, { merge: true });
         }
 
         await batch.commit();
@@ -242,11 +365,14 @@ export async function PUT(request) {
         for (const time of booking.times || []) {
           const oldSlotId = `${booking.teacherId}_${booking.date}_${time}`;
           const oldSlotRef = doc(db, 'slots', oldSlotId);
-          batch.update(oldSlotRef, {
+          batch.set(oldSlotRef, {
+            teacherId: booking.teacherId,
+            date: booking.date,
+            time,
             status: 'available',
             bookingId: null,
             updatedAt: serverTimestamp(),
-          });
+          }, { merge: true });
         }
 
         // Book new slots
@@ -254,7 +380,7 @@ export async function PUT(request) {
           const newSlotId = `${booking.teacherId}_${newDate}_${time}`;
           const newSlotRef = doc(db, 'slots', newSlotId);
           batch.set(newSlotRef, {
-            instructorId: booking.teacherId,
+            teacherId: booking.teacherId,
             date: newDate,
             time,
             status: 'booked',
