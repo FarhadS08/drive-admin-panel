@@ -105,7 +105,7 @@ export default function SearchBar({ id, placeholder = 'ძიება...', clas
 
   return (
     <div ref={wrapperRef} className={`search-bar-wrapper ${className}`} style={{ position: 'relative' }}>
-      <label className="student-home-search" htmlFor={id}>
+      <label className="search-bar-input" htmlFor={id}>
         <input
           id={id}
           type="text"
