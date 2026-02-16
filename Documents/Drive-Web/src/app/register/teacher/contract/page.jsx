@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { registerTeacher } from "@/services/authService";
+import { useAuth } from "@/lib/AuthContext";
 
 const ASSETS = {
   arrow: "https://www.figma.com/api/mcp/asset/7848efef-f15e-4c36-acc0-2c1e71af5e13"
@@ -54,6 +55,7 @@ export default function TeacherContractPage() {
   const [error, setError] = useState(null);
   const [registrationData, setRegistrationData] = useState(null);
   const router = useRouter();
+  const { refreshProfile } = useAuth();
 
   useEffect(() => {
     // Load registration data from sessionStorage
@@ -124,6 +126,11 @@ export default function TeacherContractPage() {
 
       // Register teacher in Firebase
       await registerTeacher(teacherData);
+
+      // Sync the AuthContext with the newly written Firestore data.
+      // Without this, onAuthStateChanged may have fired before the
+      // Firestore docs were written, leaving userProfile as null.
+      await refreshProfile();
 
       // Clear registration data
       sessionStorage.removeItem('teacherRegistrationData');

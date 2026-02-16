@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import {
   onAuthStateChanged,
   signOut as firebaseSignOut
@@ -17,6 +17,20 @@ export const useAuth = () => {
   }
   return context;
 };
+
+function normalizeUserDoc(raw) {
+  let approvalStatus = raw.approvalStatus || null;
+  if (raw.isApproved === true) {
+    approvalStatus = 'approved';
+  } else if (approvalStatus === 'approved') {
+    // explicit approvalStatus takes precedence
+  } else if (approvalStatus === 'rejected' || raw.status === 'rejected') {
+    approvalStatus = 'rejected';
+  } else {
+    approvalStatus = (raw.type === 'teacher' || raw.role === 'teacher') ? 'pending' : null;
+  }
+  return { ...raw, approvalStatus };
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -39,19 +53,7 @@ export function AuthProvider({ children }) {
           const userDoc = await getDoc(userDocRef);
 
           if (userDoc.exists()) {
-            const raw = userDoc.data();
-            // Normalize approvalStatus: isApproved=true always means approved
-            let approvalStatus = raw.approvalStatus || null;
-            if (raw.isApproved === true) {
-              approvalStatus = 'approved';
-            } else if (approvalStatus === 'approved') {
-              // explicit approvalStatus takes precedence
-            } else if (approvalStatus === 'rejected' || raw.status === 'rejected') {
-              approvalStatus = 'rejected';
-            } else {
-              approvalStatus = (raw.type === 'teacher' || raw.role === 'teacher') ? 'pending' : null;
-            }
-            setUserData({ ...raw, approvalStatus });
+            setUserData(normalizeUserDoc(userDoc.data()));
           }
         } catch (error) {
           console.error('Error fetching user data:', error);
@@ -64,6 +66,17 @@ export function AuthProvider({ children }) {
     });
 
     return unsubscribe;
+  }, []);
+
+  const refreshProfile = useCallback(async () => {
+    const currentUser = auth?.currentUser;
+    if (!currentUser) return;
+
+    const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+    if (userDoc.exists()) {
+      setUser(currentUser);
+      setUserData(normalizeUserDoc(userDoc.data()));
+    }
   }, []);
 
   const signOut = async () => {
@@ -87,6 +100,7 @@ export function AuthProvider({ children }) {
     userData,
     loading,
     signOut,
+    refreshProfile,
     isTeacher,
     isStudent,
   };
