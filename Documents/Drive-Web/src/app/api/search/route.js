@@ -38,6 +38,9 @@ export async function GET(request) {
         const approvalStatus = data.approvalStatus || (data.isApproved === true ? 'approved' : 'pending');
         if (approvalStatus !== 'approved') return;
 
+        // Exclude resting teachers (isAvailable or isWorking explicitly false)
+        if (data.isAvailable === false || data.isWorking === false) return;
+
         const name = (data.name || `${data.firstName || ''} ${data.lastName || ''}`.trim()).toLowerCase();
         const city = (data.city || data.City || '').toLowerCase();
         const car = (data.car || data.carType || data.carModel || '').toLowerCase();
@@ -66,6 +69,11 @@ export async function GET(request) {
       usersSnapshot.docs.forEach((doc) => {
         const data = doc.data();
         if (data.type === 'teacher' || data.role === 'teacher') {
+          // Only count active, approved teachers for city suggestions
+          const approvalStatus = data.approvalStatus || (data.isApproved === true ? 'approved' : 'pending');
+          if (approvalStatus !== 'approved') return;
+          if (data.isAvailable === false || data.isWorking === false) return;
+
           const city = data.city || data.City;
           if (city && city.toLowerCase().includes(q)) {
             citiesSet.add(city);

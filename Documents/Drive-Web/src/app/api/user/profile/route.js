@@ -58,7 +58,8 @@ export async function PUT(request) {
     // Fields allowed on the users collection (shared for students & teachers)
     const userAllowedFields = [
       'name', 'firstName', 'lastName', 'phone', 'phoneNumber',
-      'city', 'photoURL', 'notificationsEnabled', 'language'
+      'city', 'photoURL', 'notificationsEnabled', 'language',
+      'isAvailable', 'isWorking'
     ];
 
     // Additional fields allowed on teachers/instructors collections
