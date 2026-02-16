@@ -9,6 +9,79 @@ const ASSETS = {
   logo: "/logo.png"
 };
 
+function HomeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M4 10.7 12 4l8 6.7v8a1 1 0 0 1-1 1h-5v-5.2h-4V20H5a1 1 0 0 1-1-1z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function GearIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path
+        d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.7 5.7l1.6 1.6M16.7 16.7l1.6 1.6M18.3 5.7l-1.6 1.6M7.3 16.7l-1.6 1.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function BookmarkIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M7 3h10a1 1 0 0 1 1 1v16l-6-3.5L6 20V4a1 1 0 0 1 1-1z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function HistoryIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M4.8 10H2l2.8-2.8V10Zm0 0a8 8 0 1 1-1 4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M12 7v5l3 3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ShieldIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M12 3 4.8 6v5.3c0 4.2 2.9 8 7.2 9.6 4.3-1.6 7.2-5.4 7.2-9.6V6z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function CartIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -29,8 +102,21 @@ function UserIcon() {
   );
 }
 
-export default function TeacherDashboardHeader({ navItems, searchId = "teacher-dashboard-search" }) {
+const MENU_ITEMS = [
+  { label: 'მთავარი', icon: HomeIcon, href: '/teacher/home', key: 'home' },
+  { label: 'პარამეტრები', icon: GearIcon, href: '/teacher/settings', key: 'settings' },
+  { label: 'გეგმები', icon: BookmarkIcon, href: '/teacher/plans', key: 'plans' },
+  { label: 'ისტორიები', icon: HistoryIcon, href: '/teacher/history', key: 'history' },
+  { label: 'პოლიტიკა', icon: ShieldIcon, href: '/teacher/terms', key: 'terms' },
+];
+
+export default function TeacherDashboardHeader({ activePage, searchId = "teacher-dashboard-search" }) {
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const menuItems = MENU_ITEMS.map((item) => ({
+    ...item,
+    active: item.key === activePage,
+  }));
 
   const actionItems = [
     { label: 'შეტყობინებები', href: '/teacher/notifications', icon: null },
@@ -60,10 +146,7 @@ export default function TeacherDashboardHeader({ navItems, searchId = "teacher-d
         </nav>
 
         <BurgerMenu
-          menuItems={navItems.map((item) => ({
-            ...item,
-            active: item.active || false,
-          }))}
+          menuItems={menuItems}
           actionItems={actionItems}
           isOpen={menuOpen}
           onToggle={setMenuOpen}
@@ -71,7 +154,7 @@ export default function TeacherDashboardHeader({ navItems, searchId = "teacher-d
       </header>
 
       <nav className="teacher-dashboard-nav desktop-only" aria-label="Teacher menu">
-        {navItems.map((item) => {
+        {menuItems.map((item) => {
           const Icon = item.icon;
           return (
             <a key={item.label} className={`teacher-dashboard-nav-item ${item.active ? "is-active" : ""}`} href={item.href}>
