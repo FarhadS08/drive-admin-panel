@@ -71,10 +71,16 @@ export async function registerTeacher(data) {
     }
 
     // Create user document in Firestore
+    const displayName = `${data.firstname} ${data.lastname}`;
     const userDoc = {
+      uid: user.uid,
       type: 'teacher',
+      name: displayName,
+      email: email,
       firstname: data.firstname,
       lastname: data.lastname,
+      firstName: data.firstname,
+      lastName: data.lastname,
       phone: normalizePhone(data.phone),
       personalId: data.personalId,
       dateOfBirth: data.dateOfBirth,
@@ -97,7 +103,6 @@ export async function registerTeacher(data) {
 
     // Create teacher profile in teachers and instructors collections
     // so the teacher appears in listings and the dashboard works
-    const displayName = `${data.firstname} ${data.lastname}`;
     const teacherProfile = {
       uid: user.uid,
       name: displayName,

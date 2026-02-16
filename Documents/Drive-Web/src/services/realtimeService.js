@@ -127,30 +127,51 @@ export function subscribeToUpcomingBookings(teacherId, callbacks = {}) {
 }
 
 /**
- * Listen to teacher profile updates
+ * Listen to teacher profile updates.
+ * Subscribes to both the `teachers` collection (detailed profile) and the
+ * `users` collection (auth-level fields like isWorking) and merges them
+ * so the dashboard has a complete picture.
  */
 export function subscribeToTeacherProfile(teacherId, callback) {
   try {
-    const teacherDocRef = doc(db, 'users', teacherId);
+    let teacherDoc = null;
+    let userDoc = null;
 
-    return onSnapshot(teacherDocRef, (docSnapshot) => {
-      if (docSnapshot.exists()) {
-        const raw = docSnapshot.data();
-        // Normalize field names (Firestore may have capitalized field names)
-        const teacherData = {
-          id: docSnapshot.id,
-          ...raw,
-          name: raw.name || raw.Name || raw.displayName || `${raw.firstName || raw.firstname || ''} ${raw.lastName || raw.lastname || ''}`.trim() || null,
-          city: raw.city || raw.City || null,
-          photoURL: raw.photoURL || raw.PhotoURL || null,
-          phone: raw.phone || raw.Phone || raw.phoneNumber || null,
-          carType: raw.carType || raw.CarType || raw.car || null,
-          rating: raw.rating || '5.0(0)',
-          isWorking: raw.isWorking || false,
-        };
-        callback(teacherData);
+    function emitMerged() {
+      // Merge: teacher-specific data takes priority, user doc fills gaps
+      const merged = { ...(userDoc || {}), ...(teacherDoc || {}) };
+      const teacherData = {
+        id: teacherId,
+        ...merged,
+        name: merged.name || merged.Name || merged.displayName || `${merged.firstName || merged.firstname || ''} ${merged.lastName || merged.lastname || ''}`.trim() || null,
+        city: merged.city || merged.City || null,
+        photoURL: merged.photoURL || merged.PhotoURL || null,
+        phone: merged.phone || merged.Phone || merged.phoneNumber || null,
+        carType: merged.carType || merged.CarType || merged.car || null,
+        rating: merged.rating || '5.0(0)',
+        isWorking: merged.isWorking || false,
+      };
+      callback(teacherData);
+    }
+
+    const unsubTeacher = onSnapshot(doc(db, 'teachers', teacherId), (snap) => {
+      if (snap.exists()) {
+        teacherDoc = snap.data();
+        emitMerged();
       }
     });
+
+    const unsubUser = onSnapshot(doc(db, 'users', teacherId), (snap) => {
+      if (snap.exists()) {
+        userDoc = snap.data();
+        emitMerged();
+      }
+    });
+
+    return () => {
+      unsubTeacher();
+      unsubUser();
+    };
   } catch (error) {
     console.error('Error setting up teacher profile subscription:', error);
     throw error;
