@@ -13,6 +13,16 @@ const CITIES = [
   "ბათუმი"
 ];
 
+const CITY_CODES = {
+  "თბილისი": "482916",
+  "რუსთავი": "731054",
+  "თელავი": "269483",
+  "გორი": "905237",
+  "ახალციხე": "614728",
+  "ფოთი": "358194",
+  "ბათუმი": "847362",
+};
+
 const SOFT_BYPASS_ENABLED = process.env.NEXT_PUBLIC_SOFT_BYPASS === "true";
 
 function CloseIcon() {
@@ -45,7 +55,7 @@ function WarningIcon() {
   );
 }
 
-function CityCodeModal({ city, digits, setDigits, onClose, onConfirm }) {
+function CityCodeModal({ city, digits, setDigits, onClose, onConfirm, error }) {
   const inputsRef = useRef([]);
   const cityLabel = city ? `${city}ის` : "ქალაქის";
 
@@ -147,6 +157,10 @@ function CityCodeModal({ city, digits, setDigits, onClose, onConfirm }) {
           })}
         </div>
 
+        {error ? (
+          <p className="city-code-error">{error}</p>
+        ) : null}
+
         <button
           className={`primary-button city-code-confirm ${isComplete ? "" : "is-disabled"}`}
           type="button"
@@ -185,6 +199,7 @@ export default function TeacherCityStep() {
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
   const [cityModalOpen, setCityModalOpen] = useState(false);
   const [codeModalOpen, setCodeModalOpen] = useState(false);
+  const [codeError, setCodeError] = useState("");
   const router = useRouter();
 
   const cityCode = useMemo(() => {
@@ -263,8 +278,18 @@ export default function TeacherCityStep() {
           city={city}
           digits={digits}
           setDigits={setDigits}
-          onClose={() => setCodeModalOpen(false)}
-          onConfirm={() => setCodeModalOpen(false)}
+          error={codeError}
+          onClose={() => { setCodeModalOpen(false); setCodeError(""); }}
+          onConfirm={() => {
+            const entered = digits.join("");
+            const expected = CITY_CODES[city];
+            if (entered === expected) {
+              setCodeError("");
+              setCodeModalOpen(false);
+            } else {
+              setCodeError("კოდი არასწორია, სცადეთ თავიდან");
+            }
+          }}
         />
       ) : null}
     </main>

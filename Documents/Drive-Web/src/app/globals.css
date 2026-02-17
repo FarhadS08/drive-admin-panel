@@ -864,6 +864,13 @@ img {
   margin: 0 5px;
 }
 
+.city-code-error {
+  color: #e53e3e;
+  font-size: 15px;
+  text-align: center;
+  margin: 0 0 8px;
+}
+
 .city-code-confirm {
   width: 100%;
   height: 78px;
