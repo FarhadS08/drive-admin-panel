@@ -37,13 +37,13 @@ function getNextDays(count = 7) {
   const days = [];
   const today = new Date();
 
-  for (let i = 0; i < count; i++) {
+  for (let i = 1; i <= count; i++) {
     const date = new Date(today);
     date.setDate(date.getDate() + i);
     days.push({
       date: date.toISOString().split('T')[0],
       day: date.getDate(),
-      label: i === 0 ? 'დღეს' : i === 1 ? 'ხვალ' : getDayName(date.getDay()),
+      label: i === 1 ? 'ხვალ' : getDayName(date.getDay()),
     });
   }
 
@@ -138,7 +138,9 @@ function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
     }
   };
 
-  const minDate = new Date().toISOString().split('T')[0];
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const minDate = tomorrow.toISOString().split('T')[0];
   const maxDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
   return (

@@ -138,11 +138,13 @@ export async function POST(request) {
       );
     }
 
-    // Validate date is not in the past
-    const today = new Date().toISOString().split('T')[0];
-    if (date < today) {
+    // Validate date is at least tomorrow
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const minDate = tomorrow.toISOString().split('T')[0];
+    if (date < minDate) {
       return NextResponse.json(
-        { success: false, error: 'Cannot book slots in the past' },
+        { success: false, error: 'Booking is only allowed from tomorrow onwards' },
         { status: 400 }
       );
     }
