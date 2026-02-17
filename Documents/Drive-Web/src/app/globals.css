@@ -649,6 +649,35 @@ img {
   color: var(--brand);
 }
 
+.teacher-pill-group {
+  display: flex;
+  gap: 10px;
+}
+
+.teacher-pill {
+  flex: 1;
+  height: 42px;
+  border-radius: 22px;
+  border: 2px solid #e3e5e8;
+  background: #e3e5e8;
+  color: #505050;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: "Poppins", "Noto Sans Georgian", sans-serif;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.teacher-pill:hover {
+  border-color: rgba(35, 35, 182, 0.3);
+}
+
+.teacher-pill--active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
 .city-step-page {
   min-height: 100vh;
   background: #efeff0;
