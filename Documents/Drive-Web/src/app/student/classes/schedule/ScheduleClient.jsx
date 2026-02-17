@@ -7,18 +7,18 @@ const DEFAULT_TIMES = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15
 const LEFT_TIMES = ['09:00', '10:00', '11:00', '12:00'];
 const RIGHT_TIMES = ['13:00', '14:00', '15:00', '16:00'];
 
-// Generate next 7 days
+// Generate next 7 days starting from tomorrow
 function getNextDays(count = 7) {
   const days = [];
   const today = new Date();
 
-  for (let i = 0; i < count; i++) {
+  for (let i = 1; i <= count; i++) {
     const date = new Date(today);
     date.setDate(date.getDate() + i);
     days.push({
       date: date.toISOString().split('T')[0],
       day: date.getDate(),
-      label: i === 0 ? 'დღეს' : i === 1 ? 'ხვალ' : getDayName(date.getDay()),
+      label: i === 1 ? 'ხვალ' : getDayName(date.getDay()),
     });
   }
 
