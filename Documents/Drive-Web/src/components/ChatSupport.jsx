@@ -2,16 +2,6 @@
 
 import { useState, useRef, useEffect } from 'react';
 
-// FAQ responses for automated support
-const FAQ_RESPONSES = {
-  'გაკვეთილი': 'გაკვეთილის დასაჯავშნად გადადით "განრიგი" განყოფილებაში და აირჩიეთ სასურველი ინსტრუქტორი.',
-  'გადახდა': 'გადახდა შესაძლებელია ბარათით ან BOG Pay-ით. გადახდის შემდეგ მიიღებთ დადასტურებას.',
-  'გაუქმება': 'გაკვეთილის გაუქმება შესაძლებელია 24 საათით ადრე. გადადით "განრიგი" განყოფილებაში.',
-  'ინსტრუქტორი': 'ინსტრუქტორის შესაცვლელად დაუკავშირდით მხარდაჭერას ან დაჯავშნეთ ახალი გაკვეთილი სხვა ინსტრუქტორთან.',
-  'ფასი': 'გაკვეთილის ფასი დამოკიდებულია ინსტრუქტორზე და გაკვეთილის ტიპზე. საშუალო ფასია 40-50 ლარი.',
-  'default': 'გმადლობთ შეკითხვისთვის! ჩვენი ოპერატორი მალე დაგიკავშირდებათ. სამუშაო საათები: 09:00 - 18:00'
-};
-
 function ChatIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -48,12 +38,11 @@ export default function ChatSupport() {
     {
       id: 1,
       type: 'bot',
-      text: 'გამარჯობა! 👋 მე ვარ Drive-ის ვირტუალური ასისტენტი. როგორ შემიძლია დაგეხმაროთ?',
+      text: 'გამარჯობა! 👋 მოგესალმებათ Drive-ის მხარდაჭერის გუნდი. როგორ შეგვიძლია დაგეხმაროთ?',
       time: new Date().toLocaleTimeString('ka-GE', { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
   const [inputValue, setInputValue] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef(null);
 
   const scrollToBottom = () => {
@@ -63,16 +52,6 @@ export default function ChatSupport() {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
-
-  const findResponse = (text) => {
-    const lowerText = text.toLowerCase();
-    for (const [keyword, response] of Object.entries(FAQ_RESPONSES)) {
-      if (keyword !== 'default' && lowerText.includes(keyword)) {
-        return response;
-      }
-    }
-    return FAQ_RESPONSES.default;
-  };
 
   const handleSend = () => {
     if (!inputValue.trim()) return;
@@ -86,19 +65,6 @@ export default function ChatSupport() {
 
     setMessages((prev) => [...prev, userMessage]);
     setInputValue('');
-    setIsTyping(true);
-
-    // Simulate bot response delay
-    setTimeout(() => {
-      const botResponse = {
-        id: Date.now() + 1,
-        type: 'bot',
-        text: findResponse(userMessage.text),
-        time: new Date().toLocaleTimeString('ka-GE', { hour: '2-digit', minute: '2-digit' }),
-      };
-      setMessages((prev) => [...prev, botResponse]);
-      setIsTyping(false);
-    }, 1000 + Math.random() * 1000);
   };
 
   const handleKeyPress = (e) => {
@@ -107,12 +73,6 @@ export default function ChatSupport() {
       handleSend();
     }
   };
-
-  const quickActions = [
-    { label: 'გაკვეთილის ჯავშანი', query: 'როგორ დავჯავშნო გაკვეთილი?' },
-    { label: 'გადახდის მეთოდები', query: 'რა გადახდის მეთოდები გაქვთ?' },
-    { label: 'გაუქმების პოლიტიკა', query: 'როგორ გავაუქმო გაკვეთილი?' },
-  ];
 
   return (
     <>
@@ -159,35 +119,8 @@ export default function ChatSupport() {
               </div>
             ))}
 
-            {isTyping && (
-              <div className="chat-support-message is-bot is-typing">
-                <div className="chat-support-typing">
-                  <span></span>
-                  <span></span>
-                  <span></span>
-                </div>
-              </div>
-            )}
-
             <div ref={messagesEndRef} />
           </div>
-
-          {/* Quick Actions */}
-          {messages.length <= 2 && (
-            <div className="chat-support-quick-actions">
-              {quickActions.map((action, index) => (
-                <button
-                  key={index}
-                  onClick={() => {
-                    setInputValue(action.query);
-                    setTimeout(() => handleSend(), 100);
-                  }}
-                >
-                  {action.label}
-                </button>
-              ))}
-            </div>
-          )}
 
           <div className="chat-support-input">
             <input
