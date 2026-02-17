@@ -6,9 +6,7 @@ import { useRouter } from "next/navigation";
 import { registerTeacher } from "@/services/authService";
 import { useAuth } from "@/lib/AuthContext";
 
-const ASSETS = {
-  arrow: "https://www.figma.com/api/mcp/asset/7848efef-f15e-4c36-acc0-2c1e71af5e13"
-};
+const ASSETS = {};
 
 const SOFT_BYPASS_ENABLED = process.env.NEXT_PUBLIC_SOFT_BYPASS === "true";
 
@@ -201,7 +199,7 @@ export default function TeacherContractPage() {
             onClick={handleConfirm}
           >
             <span>{loading ? 'იტვირთება...' : 'დადასტურება'}</span>
-            <img className="button-icon" src={ASSETS.arrow} alt="" aria-hidden="true" />
+            <svg className="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </button>
         </div>
 
