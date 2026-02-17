@@ -207,17 +207,18 @@ export default function NotificationBell({ notificationsHref }) {
         <div
           className="notification-dropdown"
           style={{
-            position: 'absolute',
-            top: '100%',
-            right: 0,
+            position: 'fixed',
+            top: '60px',
+            right: '16px',
+            left: 'auto',
             width: '320px',
+            maxWidth: 'calc(100vw - 32px)',
             maxHeight: '400px',
             overflowY: 'auto',
             background: '#fff',
             borderRadius: '12px',
             boxShadow: '0 4px 24px rgba(0,0,0,0.15)',
             zIndex: 1000,
-            marginTop: '8px',
           }}
         >
           <div
