@@ -211,10 +211,12 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       return { success: false, error: 'გთხოვთ აირჩიოთ მინიმუმ ერთი დრო' };
     }
 
-    // Validate booking date is not in the past
-    const today = new Date().toISOString().split('T')[0];
-    if (bookingDate < today) {
-      return { success: false, error: 'გასულ თარიღზე ვერ დაჯავშნით' };
+    // Validate booking date is at least tomorrow
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const minDate = tomorrow.toISOString().split('T')[0];
+    if (bookingDate < minDate) {
+      return { success: false, error: 'დაჯავშნა შესაძლებელია მხოლოდ ხვალიდან' };
     }
 
     // Use the teacher's Auth UID to ensure bookings match the teacher's login
