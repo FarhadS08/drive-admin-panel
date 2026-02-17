@@ -16,7 +16,7 @@ import {
 
 const MENU_ITEMS = [
   { label: 'მთავარი', icon: HomeIcon, href: '/student/home', key: 'home' },
-  { label: 'გეგმები', icon: BookmarkIcon, href: '/student/plans', key: 'plans' },
+  { label: 'განრიგი', icon: BookmarkIcon, href: '/student/plans', key: 'plans' },
   { label: 'პარამეტრები', icon: GearIcon, href: '/student/settings', key: 'settings' },
   { label: 'ისტორიები', icon: HistoryIcon, href: '/student/history', key: 'history' },
   { label: 'წესები და პირობები', icon: ShieldIcon, href: '/student/terms', key: 'terms' },
