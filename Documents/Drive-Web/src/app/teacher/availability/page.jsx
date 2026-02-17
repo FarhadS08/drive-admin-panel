@@ -2,21 +2,47 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import Link from 'next/link';
+import TeacherDashboardHeader from '../components/TeacherDashboardHeader';
 
 const DEFAULT_TIMES = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
 
-function BackIcon() {
+const MONTH_NAMES = [
+  'იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი',
+  'ივლისი', 'აგვისტო', 'სექტემბერი', 'ოქტომბერი', 'ნოემბერი', 'დეკემბერი'
+];
+
+const DAY_NAMES = ['ორშ', 'სამ', 'ოთხ', 'ხუთ', 'პარ', 'შაბ', 'კვი'];
+
+function CalendarIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-      <path
-        d="M19 12H5M12 19l-7-7 7-7"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M12 6v6l4 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ChevronLeft() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ChevronRight() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M9 18l6-6-6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -24,29 +50,45 @@ function BackIcon() {
 export default function TeacherAvailabilityPage() {
   const { user, loading: authLoading } = useAuth();
   const [selectedDate, setSelectedDate] = useState(null);
-  const [availableDates, setAvailableDates] = useState([]);
+  const [weekOffset, setWeekOffset] = useState(0);
   const [selectedTimes, setSelectedTimes] = useState(new Set(DEFAULT_TIMES));
   const [bookedTimes, setBookedTimes] = useState(new Set());
   const [isUnavailable, setIsUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  // Generate next 14 days
-  useEffect(() => {
+  // Generate week dates based on offset
+  const getWeekDates = () => {
     const dates = [];
     const today = new Date();
-    for (let i = 0; i < 14; i++) {
-      const date = new Date(today);
-      date.setDate(today.getDate() + i);
+    const startDay = new Date(today);
+    startDay.setDate(today.getDate() + weekOffset * 7);
+
+    for (let i = 0; i < 7; i++) {
+      const date = new Date(startDay);
+      date.setDate(startDay.getDate() + i);
+      const todayStr = today.toISOString().split('T')[0];
+      const dateStr = date.toISOString().split('T')[0];
       dates.push({
-        date: date.toISOString().split('T')[0],
+        date: dateStr,
         day: date.getDate(),
-        dayName: getDayName(date.getDay()),
-        isToday: i === 0,
+        dayOfWeek: date.getDay(),
+        month: date.getMonth(),
+        year: date.getFullYear(),
+        isToday: dateStr === todayStr,
+        isPast: dateStr < todayStr,
       });
     }
-    setAvailableDates(dates);
-    setSelectedDate(dates[0].date);
+    return dates;
+  };
+
+  const weekDates = getWeekDates();
+
+  // Set initial selected date
+  useEffect(() => {
+    if (!selectedDate && weekDates.length > 0) {
+      setSelectedDate(weekDates[0].date);
+    }
   }, []);
 
   // Fetch availability when date changes
@@ -79,13 +121,8 @@ export default function TeacherAvailabilityPage() {
     fetchAvailability();
   }, [user, selectedDate]);
 
-  const getDayName = (dayIndex) => {
-    const days = ['კვი', 'ორშ', 'სამ', 'ოთხ', 'ხუთ', 'პარ', 'შაბ'];
-    return days[dayIndex];
-  };
-
   const toggleTime = (time) => {
-    if (bookedTimes.has(time)) return; // Can't toggle booked times
+    if (bookedTimes.has(time)) return;
 
     const newTimes = new Set(selectedTimes);
     if (newTimes.has(time)) {
@@ -113,7 +150,6 @@ export default function TeacherAvailabilityPage() {
       if (data.success) {
         setIsUnavailable(true);
         setSelectedTimes(new Set());
-        alert('დღე მონიშნულია როგორც დაუკავებელი');
       } else {
         alert('შეცდომა: ' + data.error);
       }
@@ -163,7 +199,6 @@ export default function TeacherAvailabilityPage() {
       if (data.success) {
         setSelectedTimes(new Set(DEFAULT_TIMES));
         setIsUnavailable(false);
-        alert('განრიგი აღდგენილია ნაგულისხმევ მნიშვნელობებზე');
       } else {
         alert('შეცდომა: ' + data.error);
       }
@@ -175,9 +210,29 @@ export default function TeacherAvailabilityPage() {
     }
   };
 
+  // Format selected date for display
+  const formatSelectedDate = () => {
+    if (!selectedDate) return '';
+    const d = new Date(selectedDate);
+    const dayNames = ['კვირა', 'ორშაბათი', 'სამშაბათი', 'ოთხშაბათი', 'ხუთშაბათი', 'პარასკევი', 'შაბათი'];
+    return `${dayNames[d.getDay()]}, ${d.getDate()} ${MONTH_NAMES[d.getMonth()]}`;
+  };
+
+  // Get current week's month/year label
+  const getWeekLabel = () => {
+    if (weekDates.length === 0) return '';
+    const first = weekDates[0];
+    const last = weekDates[6];
+    if (first.month === last.month) {
+      return `${MONTH_NAMES[first.month]} ${first.year}`;
+    }
+    return `${MONTH_NAMES[first.month]} - ${MONTH_NAMES[last.month]} ${last.year}`;
+  };
+
   if (authLoading) {
     return (
-      <main className="teacher-availability-page">
+      <main className="teacher-dashboard-page teacher-availability-page">
+        <TeacherDashboardHeader activePage="availability" />
         <div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>
       </main>
     );
@@ -185,7 +240,8 @@ export default function TeacherAvailabilityPage() {
 
   if (!user) {
     return (
-      <main className="teacher-availability-page">
+      <main className="teacher-dashboard-page teacher-availability-page">
+        <TeacherDashboardHeader activePage="availability" />
         <div style={{ textAlign: 'center', padding: '3rem' }}>
           <p>გთხოვთ შეხვიდეთ სისტემაში</p>
           <a href="/login?role=teacher">შესვლა</a>
@@ -194,97 +250,159 @@ export default function TeacherAvailabilityPage() {
     );
   }
 
+  const availableCount = selectedTimes.size;
+  const bookedCount = bookedTimes.size;
+
   return (
-    <main className="teacher-availability-page">
-      <header className="teacher-availability-header">
-        <Link href="/teacher/plans" style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'inherit', textDecoration: 'none' }}>
-          <BackIcon />
-          <span>უკან</span>
-        </Link>
-        <h1>განრიგის მართვა</h1>
-        <div style={{ width: '60px' }} />
-      </header>
+    <main className="teacher-dashboard-page teacher-availability-page">
+      <TeacherDashboardHeader activePage="availability" />
 
-      <div className="teacher-availability-calendar">
-        {availableDates.map((d) => (
-          <button
-            key={d.date}
-            type="button"
-            className={`teacher-availability-day ${d.date === selectedDate ? 'is-selected' : ''} ${isUnavailable && d.date === selectedDate ? 'is-unavailable' : ''}`}
-            onClick={() => setSelectedDate(d.date)}
-          >
-            <span className="teacher-availability-day-label">{d.isToday ? 'დღეს' : d.dayName}</span>
-            <span className="teacher-availability-day-number">{d.day}</span>
-          </button>
-        ))}
-      </div>
+      <div className="ta-container">
+        {/* Date Picker Section */}
+        <section className="ta-date-section">
+          <div className="ta-section-header">
+            <CalendarIcon />
+            <div>
+              <h2 className="ta-section-title">აირჩიეთ თარიღი</h2>
+              <p className="ta-section-subtitle">შეარჩიეთ დღე განრიგის სამართავად</p>
+            </div>
+          </div>
 
-      <div className="teacher-availability-times">
-        <h2>
-          {selectedDate && new Date(selectedDate).toLocaleDateString('ka-GE', { weekday: 'long', day: 'numeric', month: 'long' })}
-        </h2>
-
-        {loading ? (
-          <p style={{ textAlign: 'center', color: '#666' }}>იტვირთება...</p>
-        ) : isUnavailable ? (
-          <div style={{ textAlign: 'center', padding: '20px' }}>
-            <p style={{ color: '#dc2626', marginBottom: '16px' }}>ეს დღე მონიშნულია როგორც დაუკავებელი</p>
+          <div className="ta-week-nav">
             <button
-              className="teacher-availability-btn teacher-availability-btn-save"
-              onClick={resetToDefaults}
-              disabled={saving}
-              style={{ maxWidth: '200px', margin: '0 auto' }}
+              type="button"
+              className="ta-week-nav-btn"
+              onClick={() => setWeekOffset(Math.max(0, weekOffset - 1))}
+              disabled={weekOffset === 0}
+              aria-label="წინა კვირა"
             >
-              {saving ? 'იტვირთება...' : 'აღდგენა'}
+              <ChevronLeft />
+            </button>
+            <span className="ta-week-label">{getWeekLabel()}</span>
+            <button
+              type="button"
+              className="ta-week-nav-btn"
+              onClick={() => setWeekOffset(Math.min(3, weekOffset + 1))}
+              disabled={weekOffset >= 3}
+              aria-label="შემდეგი კვირა"
+            >
+              <ChevronRight />
             </button>
           </div>
-        ) : (
-          <>
-            <p style={{ fontSize: '14px', color: '#666', marginBottom: '16px' }}>
-              აირჩიეთ დროები, რომლებშიც ხელმისაწვდომი ხართ:
-            </p>
 
-            <div className="teacher-availability-time-grid">
-              {DEFAULT_TIMES.map((time) => {
-                const isBooked = bookedTimes.has(time);
-                const isSelected = selectedTimes.has(time);
-                let className = 'teacher-availability-time-slot';
-                if (isBooked) className += ' is-booked';
-                else if (isSelected) className += ' is-available';
+          {/* Day name headers */}
+          <div className="ta-day-headers">
+            {DAY_NAMES.map((name) => (
+              <span key={name} className="ta-day-header">{name}</span>
+            ))}
+          </div>
 
-                return (
-                  <button
-                    key={time}
-                    type="button"
-                    className={className}
-                    onClick={() => toggleTime(time)}
-                    disabled={isBooked}
-                  >
-                    {time}
-                    {isBooked && <span style={{ fontSize: '10px', display: 'block' }}>დაკავებული</span>}
-                  </button>
-                );
-              })}
+          {/* Date grid */}
+          <div className="ta-date-grid">
+            {weekDates.map((d) => {
+              // Reorder: getDay() returns 0=Sun, we want Mon first
+              const isSelected = d.date === selectedDate;
+              return (
+                <button
+                  key={d.date}
+                  type="button"
+                  className={`ta-date-btn ${isSelected ? 'is-selected' : ''} ${d.isToday ? 'is-today' : ''} ${d.isPast ? 'is-past' : ''}`}
+                  onClick={() => !d.isPast && setSelectedDate(d.date)}
+                  disabled={d.isPast}
+                >
+                  <span className="ta-date-num">{d.day}</span>
+                  {d.isToday && <span className="ta-date-today-dot" />}
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedDate && (
+            <div className="ta-selected-date-display">
+              {formatSelectedDate()}
             </div>
+          )}
+        </section>
 
-            <div className="teacher-availability-actions">
+        {/* Time Selection Section */}
+        <section className="ta-time-section">
+          <div className="ta-section-header">
+            <ClockIcon />
+            <div>
+              <h2 className="ta-section-title">აირჩიეთ საათები</h2>
+              <p className="ta-section-subtitle">მონიშნეთ ხელმისაწვდომი დროები</p>
+            </div>
+          </div>
+
+          {/* Status legend */}
+          <div className="ta-legend">
+            <span className="ta-legend-item">
+              <span className="ta-legend-dot ta-legend-available" />
+              ხელმისაწვდომი ({availableCount})
+            </span>
+            <span className="ta-legend-item">
+              <span className="ta-legend-dot ta-legend-booked" />
+              დაკავებული ({bookedCount})
+            </span>
+          </div>
+
+          {loading ? (
+            <div className="ta-loading">იტვირთება...</div>
+          ) : isUnavailable ? (
+            <div className="ta-unavailable-notice">
+              <div className="ta-unavailable-icon">✕</div>
+              <p>ეს დღე მონიშნულია როგორც დაუკავებელი</p>
               <button
-                className="teacher-availability-btn teacher-availability-btn-unavailable"
-                onClick={markDayUnavailable}
-                disabled={saving || bookedTimes.size > 0}
-              >
-                {bookedTimes.size > 0 ? 'აქვს დაჯავშნები' : 'მთელი დღე დაუკავებელი'}
-              </button>
-              <button
-                className="teacher-availability-btn teacher-availability-btn-save"
-                onClick={saveAvailability}
+                className="ta-btn ta-btn-primary"
+                onClick={resetToDefaults}
                 disabled={saving}
               >
-                {saving ? 'იტვირთება...' : 'შენახვა'}
+                {saving ? 'იტვირთება...' : 'განრიგის აღდგენა'}
               </button>
             </div>
-          </>
-        )}
+          ) : (
+            <>
+              <div className="ta-time-grid">
+                {DEFAULT_TIMES.map((time) => {
+                  const isBooked = bookedTimes.has(time);
+                  const isSelected = selectedTimes.has(time);
+
+                  return (
+                    <button
+                      key={time}
+                      type="button"
+                      className={`ta-time-slot ${isBooked ? 'is-booked' : ''} ${isSelected ? 'is-available' : ''}`}
+                      onClick={() => toggleTime(time)}
+                      disabled={isBooked}
+                    >
+                      <span className="ta-time-label">{time}</span>
+                      {isBooked && <span className="ta-time-status">დაკავებული</span>}
+                      {!isBooked && isSelected && <span className="ta-time-status">ხელმისაწვდომი</span>}
+                      {!isBooked && !isSelected && <span className="ta-time-status">გამორთული</span>}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="ta-actions">
+                <button
+                  className="ta-btn ta-btn-danger"
+                  onClick={markDayUnavailable}
+                  disabled={saving || bookedTimes.size > 0}
+                >
+                  {bookedTimes.size > 0 ? 'აქვს დაჯავშნები' : 'მთელი დღე დაუკავებელი'}
+                </button>
+                <button
+                  className="ta-btn ta-btn-primary"
+                  onClick={saveAvailability}
+                  disabled={saving}
+                >
+                  {saving ? 'იტვირთება...' : 'შენახვა'}
+                </button>
+              </div>
+            </>
+          )}
+        </section>
       </div>
     </main>
   );

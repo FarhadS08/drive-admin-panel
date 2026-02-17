@@ -8199,150 +8199,348 @@ img {
    ======================================== */
 
 .teacher-availability-page {
-  padding: 24px;
-  max-width: 800px;
+  padding: 0 24px 24px;
+  max-width: 900px;
   margin: 0 auto;
 }
 
-.teacher-availability-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 24px;
+.ta-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 24px;
 }
 
-.teacher-availability-header h1 {
-  font-size: 24px;
+.ta-date-section,
+.ta-time-section {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e5e7eb;
+}
+
+.ta-section-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 20px;
+  color: var(--brand);
+}
+
+.ta-section-title {
+  font-size: 18px;
   font-weight: 600;
   color: #111;
   margin: 0;
 }
 
-.teacher-availability-calendar {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 8px;
-  margin-bottom: 32px;
+.ta-section-subtitle {
+  font-size: 13px;
+  color: #888;
+  margin: 2px 0 0;
 }
 
-.teacher-availability-day {
+/* Week navigation */
+.ta-week-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.ta-week-nav-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
   background: white;
-  border: 2px solid #e5e7eb;
-  border-radius: 12px;
-  padding: 12px 8px;
-  text-align: center;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  color: #333;
+  transition: all 0.15s;
 }
 
-.teacher-availability-day:hover {
+.ta-week-nav-btn:hover:not(:disabled) {
   border-color: var(--brand);
+  color: var(--brand);
 }
 
-.teacher-availability-day.is-selected {
-  border-color: var(--brand);
-  background: #e0e7ff;
+.ta-week-nav-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
 }
 
-.teacher-availability-day.is-unavailable {
-  background: #fee2e2;
-  border-color: #fecaca;
-}
-
-.teacher-availability-day-label {
-  font-size: 12px;
-  color: #666;
-  margin-bottom: 4px;
-}
-
-.teacher-availability-day-number {
-  font-size: 18px;
+.ta-week-label {
+  font-size: 15px;
   font-weight: 600;
   color: #111;
 }
 
-.teacher-availability-times {
-  background: white;
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-}
-
-.teacher-availability-times h2 {
-  font-size: 18px;
-  font-weight: 500;
-  color: #111;
-  margin: 0 0 16px 0;
-}
-
-.teacher-availability-time-grid {
+/* Day headers */
+.ta-day-headers {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ta-day-header {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #999;
+  text-transform: uppercase;
+}
+
+/* Date grid */
+.ta-date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.ta-date-btn {
+  position: relative;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #f8f9fa;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.ta-date-btn:hover:not(:disabled) {
+  border-color: var(--brand);
+  background: #f0f2ff;
+}
+
+.ta-date-btn.is-selected {
+  border-color: var(--brand);
+  background: var(--brand);
+}
+
+.ta-date-btn.is-selected .ta-date-num {
+  color: white;
+}
+
+.ta-date-btn.is-today {
+  background: #e0e7ff;
+}
+
+.ta-date-btn.is-today.is-selected {
+  background: var(--brand);
+}
+
+.ta-date-btn.is-past {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.ta-date-num {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+}
+
+.ta-date-today-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--brand);
+  position: absolute;
+  bottom: 6px;
+}
+
+.ta-date-btn.is-selected .ta-date-today-dot {
+  background: white;
+}
+
+/* Selected date display */
+.ta-selected-date-display {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--brand);
+  padding: 10px;
+  background: #f0f2ff;
+  border-radius: 10px;
+}
+
+/* Legend */
+.ta-legend {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  background: #f8f9fa;
+  border-radius: 10px;
+}
+
+.ta-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #666;
+}
+
+.ta-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.ta-legend-available {
+  background: #22c55e;
+}
+
+.ta-legend-booked {
+  background: #ef4444;
+}
+
+/* Time grid */
+.ta-time-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 10px;
   margin-bottom: 20px;
 }
 
-.teacher-availability-time-slot {
-  padding: 12px;
+.ta-time-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 12px;
   border: 2px solid #e5e7eb;
-  border-radius: 10px;
-  background: white;
-  font-size: 14px;
-  font-weight: 500;
+  border-radius: 12px;
+  background: #f8f9fa;
   cursor: pointer;
   transition: all 0.15s;
   text-align: center;
 }
 
-.teacher-availability-time-slot:hover {
+.ta-time-slot:hover:not(:disabled) {
   border-color: var(--brand);
 }
 
-.teacher-availability-time-slot.is-available {
+.ta-time-label {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+}
+
+.ta-time-status {
+  font-size: 11px;
+  color: #999;
+}
+
+.ta-time-slot.is-available {
   background: #dcfce7;
   border-color: #86efac;
+}
+
+.ta-time-slot.is-available .ta-time-label {
   color: #166534;
 }
 
-.teacher-availability-time-slot.is-booked {
+.ta-time-slot.is-available .ta-time-status {
+  color: #15803d;
+}
+
+.ta-time-slot.is-booked {
   background: #fee2e2;
   border-color: #fecaca;
-  color: #991b1b;
   cursor: not-allowed;
 }
 
-.teacher-availability-actions {
-  display: flex;
-  gap: 12px;
+.ta-time-slot.is-booked .ta-time-label {
+  color: #991b1b;
 }
 
-.teacher-availability-btn {
+.ta-time-slot.is-booked .ta-time-status {
+  color: #b91c1c;
+}
+
+/* Loading & unavailable states */
+.ta-loading {
+  text-align: center;
+  padding: 40px 20px;
+  color: #888;
+  font-size: 14px;
+}
+
+.ta-unavailable-notice {
+  text-align: center;
+  padding: 30px 20px;
+}
+
+.ta-unavailable-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 20px;
+  font-weight: 700;
+  border-radius: 50%;
+}
+
+.ta-unavailable-notice p {
+  color: #dc2626;
+  margin: 0 0 16px;
+  font-size: 14px;
+}
+
+/* Action buttons */
+.ta-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.ta-btn {
   flex: 1;
-  padding: 14px 20px;
+  padding: 14px 16px;
   border: none;
   border-radius: 12px;
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
   transition: background 0.15s;
 }
 
-.teacher-availability-btn-unavailable {
-  background: #fee2e2;
-  color: #dc2626;
+.ta-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-.teacher-availability-btn-unavailable:hover {
-  background: #fecaca;
-}
-
-.teacher-availability-btn-save {
+.ta-btn-primary {
   background: var(--brand);
   color: white;
 }
 
-.teacher-availability-btn-save:hover {
+.ta-btn-primary:hover:not(:disabled) {
   background: #1a1a8f;
+}
+
+.ta-btn-danger {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.ta-btn-danger:hover:not(:disabled) {
+  background: #fecaca;
 }
 
 /* ========================================
@@ -8401,11 +8599,11 @@ img {
     flex-direction: column;
   }
 
-  .teacher-availability-calendar {
-    grid-template-columns: repeat(4, 1fr);
+  .ta-container {
+    grid-template-columns: 1fr;
   }
 
-  .teacher-availability-time-grid {
+  .ta-time-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }

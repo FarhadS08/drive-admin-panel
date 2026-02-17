@@ -96,11 +96,22 @@ function UserIcon() {
   );
 }
 
+function CalendarCheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="m9 16 2 2 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const MENU_ITEMS = [
   { label: 'მთავარი', icon: HomeIcon, href: '/teacher/home', key: 'home' },
-  { label: 'პარამეტრები', icon: GearIcon, href: '/teacher/settings', key: 'settings' },
+  { label: 'განრიგი', icon: CalendarCheckIcon, href: '/teacher/availability', key: 'availability' },
   { label: 'გეგმები', icon: BookmarkIcon, href: '/teacher/plans', key: 'plans' },
   { label: 'ისტორიები', icon: HistoryIcon, href: '/teacher/history', key: 'history' },
+  { label: 'პარამეტრები', icon: GearIcon, href: '/teacher/settings', key: 'settings' },
   { label: 'პოლიტიკა', icon: ShieldIcon, href: '/teacher/terms', key: 'terms' },
 ];
 
