@@ -37,13 +37,13 @@ function getNextDays(count = 7) {
   const days = [];
   const today = new Date();
 
-  for (let i = 1; i <= count; i++) {
+  for (let i = 0; i < count; i++) {
     const date = new Date(today);
     date.setDate(date.getDate() + i);
     days.push({
       date: date.toISOString().split('T')[0],
       day: date.getDate(),
-      label: i === 1 ? 'ხვალ' : getDayName(date.getDay()),
+      label: i === 0 ? 'დღეს' : i === 1 ? 'ხვალ' : getDayName(date.getDay()),
     });
   }
 
