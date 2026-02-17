@@ -1326,16 +1326,16 @@ img {
 }
 
 .teacher-profile-block {
-  width: min(520px, 92vw);
-  margin: 58px auto 0;
+  width: min(480px, calc(100vw - 48px));
+  margin: 24px auto 0;
   text-align: center;
 }
 
 .teacher-profile-avatar {
-  width: 250px;
-  height: 250px;
+  width: 120px;
+  height: 120px;
   border-radius: 50%;
-  border: 6px solid var(--brand);
+  border: 3px solid var(--brand);
   background: #ffffff;
   margin: 0 auto 22px;
   display: flex;
@@ -1352,8 +1352,8 @@ img {
 
 .teacher-profile-block h1 {
   margin: 0;
-  font-size: 24px;
-  line-height: 1.2;
+  font-size: 18px;
+  line-height: 1.3;
 }
 
 .teacher-dashboard-stars {
@@ -1375,9 +1375,9 @@ img {
 }
 
 .teacher-profile-edit {
-  margin-top: 16px;
-  width: 240px;
-  height: 48px;
+  margin-top: 12px;
+  width: 180px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1610,35 +1610,36 @@ img {
 }
 
 .teacher-history-screen {
-  width: min(1120px, 92vw);
-  margin: 56px auto 96px;
+  width: min(780px, calc(100vw - 48px));
+  margin: 24px auto 40px;
 }
 
 .teacher-history-screen-head h1 {
   margin: 0;
-  font-size: 32px;
-  line-height: 1.1;
+  font-size: 20px;
+  line-height: 1.2;
 }
 
 .teacher-history-screen-head p {
-  margin: 10px 0 0;
+  margin: 4px 0 0;
   color: #6e6e6e;
-  font-size: 16px;
+  font-size: 13px;
 }
 
 .teacher-history-screen-filters {
-  margin-top: 30px;
+  margin-top: 16px;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 12px;
+  gap: 8px;
 }
 
 .teacher-history-screen-filter {
-  height: 44px;
+  height: 34px;
   border: 0;
   border-radius: 999px;
-  background: #c6c6c8;
-  color: #202020;
+  background: #e8e9eb;
+  color: #333;
+  font-size: 13px;
   font-size: 16px;
   font-family: "Poppins", "Noto Sans Georgian", sans-serif;
   cursor: pointer;
@@ -1650,30 +1651,31 @@ img {
 }
 
 .teacher-history-screen-list {
-  margin-top: 38px;
+  margin-top: 20px;
   display: flex;
   flex-direction: column;
-  gap: 34px;
+  gap: 20px;
 }
 
 .teacher-history-screen-group h2 {
-  margin: 0 0 16px;
-  font-size: 20px;
+  margin: 0 0 10px;
+  font-size: 15px;
   font-weight: 600;
 }
 
 .teacher-history-screen-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 14px;
+  gap: 8px;
 }
 
 .teacher-history-screen-card {
-  border-radius: 14px;
-  background: #e7e7e8;
-  min-height: 102px;
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  min-height: 64px;
   display: grid;
-  grid-template-columns: 112px 1fr auto;
+  grid-template-columns: 64px 1fr auto;
   align-items: center;
   overflow: hidden;
 }
@@ -1694,51 +1696,52 @@ img {
 }
 
 .teacher-history-screen-icon img {
-  width: 54px;
-  height: 54px;
+  width: 32px;
+  height: 32px;
   object-fit: contain;
 }
 
 .teacher-history-screen-copy {
-  padding: 0 16px;
+  padding: 0 12px;
 }
 
 .teacher-history-screen-copy h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: 14px;
 }
 
 .teacher-history-screen-copy p {
-  margin: 4px 0 0;
-  font-size: 15px;
+  margin: 2px 0 0;
+  font-size: 12px;
   color: #5f5f5f;
 }
 
 .teacher-history-screen-copy span {
-  margin-top: 6px;
+  margin-top: 2px;
   display: block;
-  font-size: 13px;
+  font-size: 11px;
   color: #868686;
 }
 
 .teacher-history-screen-meta {
-  margin-right: 18px;
+  margin-right: 12px;
   text-align: right;
 }
 
 .teacher-history-screen-meta strong {
   display: block;
   color: #121212;
-  font-size: 22px;
+  font-size: 15px;
   line-height: 1;
 }
 
 .teacher-history-screen-meta small {
-  margin-top: 6px;
+  margin-top: 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 30px;
+  height: 22px;
+  font-size: 11px;
   border-radius: 15px;
   background: #2a32bf;
   color: #ffffff;
@@ -1752,8 +1755,8 @@ img {
 }
 
 .teacher-settings-content {
-  width: min(1120px, 92vw);
-  margin: 60px auto 90px;
+  width: min(780px, calc(100vw - 48px));
+  margin: 24px auto 40px;
 }
 
 .teacher-settings-grid {
@@ -1763,9 +1766,9 @@ img {
 }
 
 .teacher-settings-title {
-  margin: 0 0 18px;
+  margin: 0 0 12px;
   color: #2a2a2a;
-  font-size: 22px;
+  font-size: 17px;
   font-weight: 600;
 }
 
@@ -2644,56 +2647,68 @@ img {
 }
 
 .student-plans-content {
-  width: min(1080px, calc(100vw - 80px));
-  margin: 102px auto 90px;
+  width: min(780px, calc(100vw - 48px));
+  margin: 24px auto 40px;
 }
 
 .student-plans-days {
   display: flex;
-  justify-content: space-between;
-  gap: 18px;
-  margin-bottom: 126px;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 28px;
 }
 
 .student-plans-day {
-  width: 112px;
-  height: 112px;
-  border: 0;
-  border-radius: 14px;
-  background: #8a8a8a;
-  color: #ffffff;
+  width: 64px;
+  height: 64px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #e8e9eb;
+  color: #333;
   cursor: pointer;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   font-family: "Poppins", "Noto Sans Georgian", sans-serif;
+  transition: all 0.15s;
+}
+
+.student-plans-day:hover {
+  border-color: var(--brand);
 }
 
 .student-plans-day span {
-  font-size: 20px;
-  line-height: 1.08;
+  font-size: 11px;
+  line-height: 1.2;
   font-weight: 500;
+  color: #888;
 }
 
 .student-plans-day strong {
-  font-size: 34px;
-  line-height: 1.05;
+  font-size: 18px;
+  line-height: 1.2;
   font-weight: 600;
 }
 
 .student-plans-day.is-active {
   background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+}
+
+.student-plans-day.is-active span {
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .student-plans-timeline {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 64px;
+  gap: 24px;
 }
 
 .student-plans-row {
-  margin-bottom: 24px;
+  margin-bottom: 12px;
 }
 
 .student-plans-row:last-child {
@@ -2701,44 +2716,44 @@ img {
 }
 
 .student-plans-time {
-  margin: 0 0 10px;
-  color: #5a5a5a;
-  font-size: 33px;
-  font-weight: 400;
+  margin: 0 0 4px;
+  color: #666;
+  font-size: 15px;
+  font-weight: 500;
 }
 
 .student-plans-dash {
-  border-top: 2px dashed #9a9a9a;
-  margin-bottom: 14px;
+  border-top: 1px dashed #ccc;
+  margin-bottom: 8px;
 }
 
 .student-plans-slot {
-  height: 98px;
-  border-radius: 18px;
-  background: #d1d2d4;
+  height: 60px;
+  border-radius: 10px;
+  background: #e8e9eb;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 18px 0 16px;
+  padding: 0 12px 0 10px;
   position: relative;
 }
 
 .student-plans-slot::before {
   content: "";
-  width: 6px;
-  height: 28px;
+  width: 4px;
+  height: 20px;
   border-radius: 999px;
-  background: #a2a5a7;
+  background: #bbb;
   flex: none;
 }
 
 .student-plans-slot.is-booked.is-field {
-  background: #b3e4bc;
+  background: #dcf5e2;
   color: #118b32;
 }
 
 .student-plans-slot.is-booked.is-city {
-  background: #a9d7eb;
+  background: #d4ecf5;
   color: #1d67de;
 }
 
@@ -2748,26 +2763,27 @@ img {
 
 .student-plans-slot-copy {
   flex: 1;
-  margin-left: 12px;
+  margin-left: 8px;
 }
 
 .student-plans-slot-title {
-  margin: 0 0 2px;
-  font-size: 17px;
-  line-height: 1.1;
+  margin: 0 0 1px;
+  font-size: 13px;
+  line-height: 1.2;
   font-weight: 600;
 }
 
 .student-plans-slot-range {
   margin: 0;
-  font-size: 15px;
-  line-height: 1.1;
+  font-size: 12px;
+  line-height: 1.2;
   font-weight: 400;
+  opacity: 0.7;
 }
 
 .student-plans-slot-icon {
-  width: 32px;
-  height: 32px;
+  width: 22px;
+  height: 22px;
   color: currentColor;
   flex: none;
 }
@@ -2787,13 +2803,13 @@ img {
 }
 
 .teacher-plans-content {
-  width: min(980px, calc(100vw - 80px));
-  margin: 138px auto 90px;
+  width: min(780px, calc(100vw - 48px));
+  margin: 24px auto 40px;
 }
 
 .teacher-plans-content .student-plans-days {
-  gap: 28px;
-  margin-bottom: 118px;
+  gap: 8px;
+  margin-bottom: 28px;
 }
 
 .student-settings-page {
@@ -2801,8 +2817,8 @@ img {
 }
 
 .student-settings-content {
-  width: min(1140px, calc(100vw - 120px));
-  margin: 76px auto 84px;
+  width: min(780px, calc(100vw - 48px));
+  margin: 24px auto 40px;
 }
 
 .student-settings-grid {
@@ -4072,28 +4088,32 @@ img {
 }
 
 .student-history-content {
-  width: min(1140px, calc(100vw - 120px));
-  margin: 60px auto 88px;
+  width: min(780px, calc(100vw - 48px));
+  margin: 24px auto 40px;
 }
 
 .student-history-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  column-gap: 34px;
-  row-gap: 42px;
+  column-gap: 16px;
+  row-gap: 16px;
 }
 
 .student-history-item {
   display: grid;
-  grid-template-columns: 136px 1fr 34px;
+  grid-template-columns: 56px 1fr 24px;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
+  padding: 12px;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
 }
 
 .student-history-avatar-wrap {
-  width: 136px;
-  height: 136px;
-  border-radius: 12px;
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
   overflow: hidden;
   background: #dfe3eb;
 }
@@ -4118,16 +4138,16 @@ img {
 .student-history-headline h3 {
   margin: 0;
   color: #111111;
-  font-size: 19px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
 }
 
 .student-history-headline p {
   margin: 0;
-  color: #111111;
-  font-size: 17px;
-  font-weight: 600;
+  color: #666;
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -4160,7 +4180,7 @@ img {
 .student-history-time {
   margin: 0;
   color: #7f7f7f;
-  font-size: 17px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
@@ -5135,8 +5155,8 @@ img {
   }
 
   .student-plans-content {
-    width: min(920px, calc(100vw - 40px));
-    margin-top: 62px;
+    width: min(700px, calc(100vw - 32px));
+    margin-top: 20px;
   }
 
   .teacher-plans-content {
@@ -5147,53 +5167,53 @@ img {
   .student-plans-days {
     justify-content: flex-start;
     overflow-x: auto;
-    padding-bottom: 8px;
-    margin-bottom: 64px;
+    padding-bottom: 4px;
+    margin-bottom: 20px;
   }
 
   .teacher-plans-content .student-plans-days {
-    gap: 16px;
-    margin-bottom: 74px;
+    gap: 6px;
+    margin-bottom: 20px;
   }
 
   .student-plans-day {
-    width: 92px;
-    height: 92px;
+    width: 56px;
+    height: 56px;
     flex: none;
   }
 
   .student-plans-day span {
-    font-size: 18px;
+    font-size: 10px;
   }
 
   .student-plans-day strong {
-    font-size: 30px;
+    font-size: 16px;
   }
 
   .student-plans-timeline {
     grid-template-columns: 1fr;
-    gap: 28px;
+    gap: 16px;
   }
 
   .student-plans-time {
-    font-size: 26px;
-  }
-
-  .student-plans-slot {
-    height: 82px;
-  }
-
-  .student-plans-slot-title {
-    font-size: 16px;
-  }
-
-  .student-plans-slot-range {
     font-size: 14px;
   }
 
+  .student-plans-slot {
+    height: 54px;
+  }
+
+  .student-plans-slot-title {
+    font-size: 12px;
+  }
+
+  .student-plans-slot-range {
+    font-size: 11px;
+  }
+
   .student-settings-content {
-    width: min(940px, calc(100vw - 40px));
-    margin-top: 62px;
+    width: min(700px, calc(100vw - 32px));
+    margin-top: 20px;
   }
 
   .student-settings-grid {
@@ -5237,23 +5257,23 @@ img {
   }
 
   .student-history-content {
-    width: min(940px, calc(100vw - 40px));
-    margin-top: 44px;
+    width: min(700px, calc(100vw - 32px));
+    margin-top: 20px;
   }
 
   .student-history-grid {
     grid-template-columns: 1fr;
-    row-gap: 26px;
+    row-gap: 10px;
   }
 
   .student-history-item {
-    grid-template-columns: 112px 1fr 30px;
-    gap: 12px;
+    grid-template-columns: 48px 1fr 22px;
+    gap: 8px;
   }
 
   .student-history-avatar-wrap {
-    width: 112px;
-    height: 112px;
+    width: 48px;
+    height: 48px;
   }
 
   .student-history-headline h3 {
@@ -6573,9 +6593,9 @@ img {
   }
 
   .student-plans-content {
-    width: calc(100vw - 28px);
-    margin-top: 34px;
-    margin-bottom: 64px;
+    width: calc(100vw - 24px);
+    margin-top: 16px;
+    margin-bottom: 32px;
   }
 
   .teacher-plans-content {
@@ -6583,32 +6603,32 @@ img {
   }
 
   .student-plans-days {
-    margin-bottom: 42px;
+    margin-bottom: 16px;
   }
 
   .teacher-plans-content .student-plans-days {
-    gap: 10px;
+    gap: 6px;
   }
 
   .student-plans-time {
-    font-size: 22px;
+    font-size: 13px;
   }
 
   .student-plans-dash {
-    margin-bottom: 10px;
+    margin-bottom: 6px;
   }
 
   .student-plans-slot {
-    height: 74px;
-    padding-right: 14px;
+    height: 50px;
+    padding-right: 10px;
   }
 
   .student-plans-slot-title {
-    font-size: 15px;
+    font-size: 12px;
   }
 
   .student-plans-slot-range {
-    font-size: 13px;
+    font-size: 11px;
   }
 
   .student-settings-content {
