@@ -48,7 +48,7 @@ export default function TeacherHistoryPage() {
       }
 
       try {
-        const res = await fetch(`/api/bookings?userId=${user.uid}&role=teacher`);
+        const res = await fetch(`/api/bookings?userId=${user.uid}&role=teacher&status=completed`);
         const data = await res.json();
         if (data.success) {
           setBookings(data.bookings);

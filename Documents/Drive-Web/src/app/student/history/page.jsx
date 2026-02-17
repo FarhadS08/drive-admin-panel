@@ -43,7 +43,7 @@ export default function StudentHistoryPage() {
       }
 
       try {
-        const response = await fetch(`/api/bookings?userId=${user.uid}&role=student`);
+        const response = await fetch(`/api/bookings?userId=${user.uid}&role=student&status=completed`);
         const result = await response.json();
 
         if (result.success) {
