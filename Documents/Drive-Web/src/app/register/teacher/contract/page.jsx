@@ -12,12 +12,16 @@ const ASSETS = {
 
 const SOFT_BYPASS_ENABLED = process.env.NEXT_PUBLIC_SOFT_BYPASS === "true";
 
-const INTRO = [
-  "ხელშეკრულება მომსახურების გაწევის შესახებ",
-  "ერთის მხრივ შპს „დრაივნეთი“ (შემდგომში „დრაივი“) წარმოდგენილი მისი დირექტორის დაჩი ლიპარტელიანის სახით",
-  "და მეორეს მხრივ საქართველოს მოქალაქე --------------------------- პ/ნ --------------------------- (შემდგომში „ინსტრუქტორი“),",
-  "ვმოქმედებთ რა საქართველოში მოქმედი კანონმდებლობის საფუძველზე, ვთანხმდებით შემდეგზე:"
-];
+const getIntro = (data) => {
+  const fullName = data ? `${data.firstName || ''} ${data.lastName || ''}`.trim() : '---------------------------';
+  const personalId = data?.personalId || '---------------------------';
+  return [
+    "ხელშეკრულება მომსახურების გაწევის შესახებ",
+    "ერთის მხრივ შპს „დრაივნეთი" (შემდგომში „დრაივი") წარმოდგენილი მისი დირექტორის დაჩი ლიპარტელიანის სახით",
+    `და მეორეს მხრივ საქართველოს მოქალაქე ${fullName} პ/ნ ${personalId} (შემდგომში „ინსტრუქტორი"),`,
+    "ვმოქმედებთ რა საქართველოში მოქმედი კანონმდებლობის საფუძველზე, ვთანხმდებით შემდეგზე:"
+  ];
+};
 
 const SECTIONS = [
   {
@@ -154,8 +158,8 @@ export default function TeacherContractPage() {
         </h1>
 
         <div className="contract-text" role="document">
-          {INTRO.map((line) => (
-            <p key={line}>{line}</p>
+          {getIntro(registrationData).map((line, idx) => (
+            <p key={idx}>{line}</p>
           ))}
 
           {SECTIONS.map((section) => (
