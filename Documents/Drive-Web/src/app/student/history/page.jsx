@@ -146,7 +146,15 @@ export default function StudentHistoryPage() {
                       <PinIcon />
                     </p>
                     <p className="student-history-time">
-                      {item.times?.join(', ') || item.time || ''}
+                      {item.times?.map((t) => {
+                        const dur = item.lessonDuration || 60;
+                        const sH = Number(t.slice(0, 2));
+                        const sM = Number(t.slice(3, 5));
+                        const total = sH * 60 + sM + dur;
+                        const eH = String(Math.floor(total / 60)).padStart(2, '0');
+                        const eM = String(total % 60).padStart(2, '0');
+                        return `${t}-${eH}:${eM}`;
+                      }).join(', ') || item.time || ''}
                     </p>
                   </div>
                 </div>

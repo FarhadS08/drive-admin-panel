@@ -123,10 +123,18 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
   const quantity = selectedTimes.length;
 
   const slotRanges = useMemo(() => {
+    const duration = teacher?.lessonDuration || teacher?.duration || 60;
     return [...selectedTimes]
       .sort()
-      .map((time) => `${time}-${String(Number(time.slice(0, 2)) + 1).padStart(2, '0')}:00`);
-  }, [selectedTimes]);
+      .map((time) => {
+        const startH = Number(time.slice(0, 2));
+        const startM = Number(time.slice(3, 5));
+        const totalMin = startH * 60 + startM + duration;
+        const endH = String(Math.floor(totalMin / 60)).padStart(2, '0');
+        const endM = String(totalMin % 60).padStart(2, '0');
+        return `${time}-${endH}:${endM}`;
+      });
+  }, [selectedTimes, teacher]);
 
   const handleToggle = (time) => {
     setSelectedTimes((prev) =>

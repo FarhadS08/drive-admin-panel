@@ -149,16 +149,16 @@ export async function POST(request) {
       );
     }
 
-    // Fetch teacher info if name not provided
+    // Fetch teacher info (always needed for lessonDuration)
     let resolvedTeacherName = teacherName;
     let resolvedPrice = price;
-    if (!resolvedTeacherName || !resolvedPrice) {
-      const teacherDoc = await getDoc(doc(db, 'users', teacherId));
-      if (teacherDoc.exists()) {
-        const teacherData = teacherDoc.data();
-        resolvedTeacherName = resolvedTeacherName || teacherData.name || teacherData.Name || `${teacherData.firstName || ''} ${teacherData.lastName || ''}`.trim();
-        resolvedPrice = resolvedPrice || teacherData.cityPrice || teacherData.CityPrice || teacherData.price || 40;
-      }
+    let resolvedLessonDuration = 60;
+    const teacherDoc = await getDoc(doc(db, 'users', teacherId));
+    if (teacherDoc.exists()) {
+      const teacherData = teacherDoc.data();
+      resolvedTeacherName = resolvedTeacherName || teacherData.name || teacherData.Name || `${teacherData.firstName || ''} ${teacherData.lastName || ''}`.trim();
+      resolvedPrice = resolvedPrice || teacherData.cityPrice || teacherData.CityPrice || teacherData.price || 40;
+      resolvedLessonDuration = teacherData.lessonDuration || teacherData.duration || 60;
     }
 
     const count = times.length;
@@ -192,6 +192,7 @@ export async function POST(request) {
           teacherName: resolvedTeacherName || 'Teacher',
           date,
           times,
+          lessonDuration: resolvedLessonDuration,
           classType: classType || 'city',
           gear: gear || 'manual',
           city: city || '',
