@@ -16,7 +16,7 @@ const ASSETS = {
 
 export default function StudentProfileEditPage() {
   const router = useRouter();
-  const { user, userProfile, loading: authLoading } = useAuth();
+  const { user, userProfile, loading: authLoading, refreshProfile } = useAuth();
 
   const fileInputRef = useRef(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -127,6 +127,7 @@ export default function StudentProfileEditPage() {
       const result = await response.json();
 
       if (result.success) {
+        await refreshProfile();
         setSuccess('პროფილი წარმატებით განახლდა');
         setTimeout(() => {
           router.push('/student/profile');

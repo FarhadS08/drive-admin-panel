@@ -2,8 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { collection, addDoc, serverTimestamp, doc, runTransaction } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
 
 const INITIAL_CARDS = [
@@ -195,7 +193,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
     return slotRanges.map((range) => range.split('-')[0]);
   };
 
-  // Create booking using a Firestore transaction to prevent double-booking
+  // Create booking via the API — all logic (transaction, payment, notifications) is server-side
   const createBookingAndPayment = async () => {
     if (!user) {
       router.push('/login?role=student');
@@ -211,148 +209,33 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       return { success: false, error: 'გთხოვთ აირჩიოთ მინიმუმ ერთი დრო' };
     }
 
-    // Validate booking date is at least tomorrow
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const minDate = tomorrow.toISOString().split('T')[0];
-    if (bookingDate < minDate) {
-      return { success: false, error: 'დაჯავშნა შესაძლებელია მხოლოდ ხვალიდან' };
-    }
-
-    // Use the teacher's Auth UID to ensure bookings match the teacher's login
     const resolvedTeacherId = teacher?.uid || teacherId;
-    const teacherName = teacher?.name || '';
-    const teacherPrice = teacher?.cityPrice || teacher?.price || 40;
-    const teacherCity = city || teacher?.city || '';
-    const slotCount = times.length;
-    const totalPrice = teacherPrice * slotCount;
 
     try {
-      // Use a Firestore transaction to atomically check slot availability and create booking
-      const bookingRef = doc(collection(db, 'bookings'));
-
-      await runTransaction(db, async (transaction) => {
-        // Step 1: Read all slot documents to check availability
-        const slotRefs = [];
-        for (const time of times) {
-          const slotId = `${resolvedTeacherId}_${bookingDate}_${time}`;
-          const slotRef = doc(db, 'slots', slotId);
-          const slotSnap = await transaction.get(slotRef);
-
-          if (slotSnap.exists() && slotSnap.data().status === 'booked') {
-            const err = new Error(`დრო ${time} უკვე დაკავებულია`);
-            err.code = 'SLOT_TAKEN';
-            throw err;
-          }
-          slotRefs.push({ ref: slotRef, time });
-        }
-
-        // Step 2: All slots are available — create booking document
-        const bookingData = {
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           studentId: user.uid,
           studentName: userProfile?.name || user.displayName || 'Student',
           teacherId: resolvedTeacherId,
-          teacherName: teacherName,
+          teacherName: teacher?.name || '',
           date: bookingDate,
-          times: times,
+          times,
           classType: classType || 'city',
           gear: gear || 'manual',
-          city: teacherCity,
-          price: teacherPrice,
-          totalPrice: totalPrice,
-          status: 'confirmed',
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        };
-
-        transaction.set(bookingRef, bookingData);
-
-        // Step 3: Mark each slot as booked
-        for (const { ref, time } of slotRefs) {
-          transaction.set(ref, {
-            teacherId: resolvedTeacherId,
-            date: bookingDate,
-            time: time,
-            status: 'booked',
-            bookingId: bookingRef.id,
-            studentId: user.uid,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-        }
+          city: city || teacher?.city || '',
+          price: teacher?.cityPrice || teacher?.price || 40,
+          totalPrice: (teacher?.cityPrice || teacher?.price || 40) * times.length,
+          paymentMethod: selected?.brand || 'card',
+          cardLastFour: selected?.label?.slice(-4) || '****',
+        }),
       });
 
-      // Transaction succeeded — booking and slots are atomically committed.
-      // Create payment record (awaited to ensure consistency)
-      try {
-        await addDoc(collection(db, 'payments'), {
-          studentId: user.uid,
-          teacherId: resolvedTeacherId,
-          bookingId: bookingRef.id,
-          amount: commission,
-          commission: commission,
-          teacherAmount: totalPrice - commission,
-          method: selected?.brand || 'card',
-          cardLastFour: selected?.label?.slice(-4) || '****',
-          status: 'completed',
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      } catch (err) {
-        console.error('Payment record error (booking still valid):', err);
-      }
-
-      // Create notification for teacher (non-blocking)
-      addDoc(collection(db, 'notifications'), {
-        userId: resolvedTeacherId,
-        type: 'booking_new',
-        title: 'ახალი დაჯავშნა',
-        message: `${userProfile?.name || 'Student'} - ${bookingDate}, ${times.join(', ')}`,
-        data: { bookingId: bookingRef.id },
-        read: false,
-        createdAt: serverTimestamp(),
-      }).catch((err) => console.error('Teacher notification error:', err));
-
-      // Create notification for student (non-blocking)
-      addDoc(collection(db, 'notifications'), {
-        userId: user.uid,
-        type: 'booking_confirmed',
-        title: 'დაჯავშნა დადასტურებულია',
-        message: `${teacherName} - ${bookingDate}, ${times.join(', ')}`,
-        data: { bookingId: bookingRef.id },
-        read: false,
-        createdAt: serverTimestamp(),
-      }).catch((err) => console.error('Student notification error:', err));
-
-      // Send confirmation email (non-blocking)
-      if (user.email || userProfile?.email) {
-        fetch('/api/notifications/email', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'booking_confirmation',
-            to: user.email || userProfile?.email,
-            data: {
-              studentName: userProfile?.name || user.displayName || 'მოსწავლე',
-              teacherName: teacherName,
-              date: bookingDate,
-              times: times,
-              city: teacherCity,
-              classType: classType || 'city',
-              totalPrice: totalPrice,
-            },
-          }),
-        }).catch((err) => console.error('Email error:', err));
-      }
-
-      return { success: true, bookingId: bookingRef.id };
+      const result = await res.json();
+      return result;
     } catch (error) {
       console.error('Error creating booking:', error);
-
-      if (error.code === 'SLOT_TAKEN') {
-        return { success: false, error: error.message, slotTaken: true };
-      }
-
       return { success: false, error: error.message || 'დაჯავშნა ვერ მოხერხდა' };
     }
   };

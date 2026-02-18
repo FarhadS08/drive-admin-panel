@@ -216,6 +216,23 @@ export async function POST(request) {
             updatedAt: serverTimestamp(),
           });
         }
+
+        // Step 4: Create payment record inside the transaction
+        const commission = 5 * count;
+        const paymentRef = doc(collection(db, 'payments'));
+        transaction.set(paymentRef, {
+          studentId,
+          teacherId,
+          bookingId: bookingRef.id,
+          amount: commission,
+          commission,
+          teacherAmount: resolvedTotalPrice - commission,
+          method: paymentMethod || 'card',
+          cardLastFour: cardLastFour || '****',
+          status: 'completed',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
       });
     } catch (txError) {
       if (txError.code === 'SLOT_TAKEN') {
@@ -227,47 +244,30 @@ export async function POST(request) {
       throw txError; // Re-throw for the outer catch
     }
 
-    // Transaction succeeded — create payment and notification
-    const commission = 5 * count;
+    // Transaction succeeded — create notifications (non-critical, outside transaction)
     try {
-      await addDoc(collection(db, 'payments'), {
-        studentId,
-        teacherId,
-        bookingId: bookingRef.id,
-        amount: commission,
-        commission,
-        teacherAmount: resolvedTotalPrice - commission,
-        method: paymentMethod || 'card',
-        cardLastFour: cardLastFour || '****',
-        status: 'completed',
+      await addDoc(collection(db, 'notifications'), {
+        userId: teacherId,
+        type: 'booking_new',
+        title: 'ახალი დაჯავშნა',
+        message: `${studentName || 'Student'} - ${date}, ${times.join(', ')}`,
+        data: { bookingId: bookingRef.id },
+        read: false,
         createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
       });
-    } catch (payErr) {
-      console.error('Payment record error (booking still valid):', payErr);
+
+      await addDoc(collection(db, 'notifications'), {
+        userId: studentId,
+        type: 'booking_confirmed',
+        title: 'დაჯავშნა დადასტურებულია',
+        message: `${resolvedTeacherName || 'Teacher'} - ${date}, ${times.join(', ')}`,
+        data: { bookingId: bookingRef.id },
+        read: false,
+        createdAt: serverTimestamp(),
+      });
+    } catch (notifyErr) {
+      console.error('Notification error (booking still valid):', notifyErr);
     }
-
-    // Create notification for teacher
-    await addDoc(collection(db, 'notifications'), {
-      userId: teacherId,
-      type: 'booking_new',
-      title: 'ახალი დაჯავშნა',
-      message: `${studentName || 'Student'} - ${date}, ${times.join(', ')}`,
-      data: { bookingId: bookingRef.id },
-      read: false,
-      createdAt: serverTimestamp(),
-    });
-
-    // Create notification for student
-    await addDoc(collection(db, 'notifications'), {
-      userId: studentId,
-      type: 'booking_confirmed',
-      title: 'დაჯავშნა დადასტურებულია',
-      message: `${resolvedTeacherName || 'Teacher'} - ${date}, ${times.join(', ')}`,
-      data: { bookingId: bookingRef.id },
-      read: false,
-      createdAt: serverTimestamp(),
-    });
 
     return NextResponse.json({
       success: true,
