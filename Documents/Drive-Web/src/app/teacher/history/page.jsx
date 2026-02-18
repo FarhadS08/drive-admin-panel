@@ -150,7 +150,15 @@ export default function TeacherHistoryPage() {
                       <div className="teacher-history-screen-copy">
                         <h3>{entry.studentName || entry.relatedUserName || 'სტუდენტი'}</h3>
                         <p>{entry.classType === 'training' ? 'მოედნის გაკვეთილი' : 'ქალაქის გაკვეთილი'}</p>
-                        <span>{entry.times?.join(', ') || ''}</span>
+                        <span>{entry.times?.map((t) => {
+                          const dur = entry.lessonDuration || 60;
+                          const sH = Number(t.slice(0, 2));
+                          const sM = Number(t.slice(3, 5));
+                          const total = sH * 60 + sM + dur;
+                          const eH = String(Math.floor(total / 60)).padStart(2, '0');
+                          const eM = String(total % 60).padStart(2, '0');
+                          return `${t}-${eH}:${eM}`;
+                        }).join(', ') || ''}</span>
                       </div>
 
                       <div className="teacher-history-screen-meta">

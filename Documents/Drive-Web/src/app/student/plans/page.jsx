@@ -343,10 +343,15 @@ export default function StudentPlansPage() {
     .filter((b) => b.date === selectedDay.date)
     .forEach((booking) => {
       booking.times?.forEach((time) => {
-        const endHour = String(Number(time.slice(0, 2)) + 1).padStart(2, '0');
+        const duration = booking.lessonDuration || 60;
+        const startH = Number(time.slice(0, 2));
+        const startM = Number(time.slice(3, 5));
+        const totalMin = startH * 60 + startM + duration;
+        const endH = String(Math.floor(totalMin / 60)).padStart(2, '0');
+        const endM = String(totalMin % 60).padStart(2, '0');
         schedule[time] = {
           title: booking.classType === 'training' ? 'მოედნის გაკვეთილი' : 'ქალაქის გაკვეთილი',
-          range: `${time}-${endHour}:00`,
+          range: `${time}-${endH}:${endM}`,
           type: booking.classType === 'training' ? 'field' : 'city',
           teacherName: booking.teacherName || booking.relatedUserName,
           bookingId: booking.id,

@@ -29,6 +29,16 @@ function TrafficSmallIcon() {
 const LEFT_COLUMN = ["09:00", "10:00", "11:00", "12:00"];
 const RIGHT_COLUMN = ["13:00", "14:00", "15:00", "16:00"];
 
+function formatTimeRange(time, lessonDuration) {
+  const duration = lessonDuration || 60;
+  const startH = Number(time.slice(0, 2));
+  const startM = Number(time.slice(3, 5));
+  const totalMin = startH * 60 + startM + duration;
+  const endH = String(Math.floor(totalMin / 60)).padStart(2, '0');
+  const endM = String(totalMin % 60).padStart(2, '0');
+  return `${time}-${endH}:${endM}`;
+}
+
 function ScheduleSlot({ time, booking, onMarkComplete, onMarkNoShow, actionLoading }) {
   const stateClass = booking ? `is-booked is-${booking.classType === 'training' ? 'field' : 'city'}` : "is-empty";
   const isPast = booking && isBookingPast(booking.date, time);
@@ -39,7 +49,7 @@ function ScheduleSlot({ time, booking, onMarkComplete, onMarkNoShow, actionLoadi
         <>
           <div className="student-plans-slot-copy">
             <p className="student-plans-slot-title">{booking.studentName || booking.relatedUserName}</p>
-            <p className="student-plans-slot-range">{time}</p>
+            <p className="student-plans-slot-range">{formatTimeRange(time, booking.lessonDuration)}</p>
             {isPast && booking.status === 'confirmed' && (
               <div className="teacher-booking-actions">
                 <button
