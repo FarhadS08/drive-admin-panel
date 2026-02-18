@@ -283,7 +283,7 @@ export async function POST(request) {
 export async function PUT(request) {
   try {
     const body = await request.json();
-    const { bookingId, action, newDate, newTimes, userId, userRole } = body;
+    const { bookingId, action, cancelTime, newDate, newTimes, userId, userRole } = body;
 
     if (!bookingId || !action) {
       return NextResponse.json(
@@ -305,13 +305,64 @@ export async function PUT(request) {
     switch (action) {
       case 'cancel': {
         // Check cancellation policy (24 hours before)
-        const bookingDateTime = new Date(`${booking.date}T${booking.times[0] || '09:00'}`);
+        const timeToCheck = cancelTime || booking.times[0] || '09:00';
+        const bookingDateTime = new Date(`${booking.date}T${timeToCheck}`);
         const now = new Date();
         const hoursUntilLesson = (bookingDateTime - now) / (1000 * 60 * 60);
 
         const canRefund = hoursUntilLesson >= 24;
 
-        // Update booking status
+        // Determine if we're cancelling a single time from a multi-slot booking
+        const isPartialCancel = cancelTime && booking.times && booking.times.length > 1 && booking.times.includes(cancelTime);
+
+        if (isPartialCancel) {
+          // Remove only the specific time from the booking
+          const remainingTimes = booking.times.filter((t) => t !== cancelTime);
+          const pricePerSlot = booking.price || 40;
+          const newTotalPrice = pricePerSlot * remainingTimes.length;
+
+          batch.update(bookingRef, {
+            times: remainingTimes,
+            totalPrice: newTotalPrice,
+            updatedAt: serverTimestamp(),
+          });
+
+          // Release only the cancelled slot
+          const slotId = `${booking.teacherId}_${booking.date}_${cancelTime}`;
+          const slotRef = doc(db, 'slots', slotId);
+          batch.set(slotRef, {
+            teacherId: booking.teacherId,
+            date: booking.date,
+            time: cancelTime,
+            status: 'available',
+            bookingId: null,
+            updatedAt: serverTimestamp(),
+          }, { merge: true });
+
+          await batch.commit();
+
+          // Create notification for partial cancellation
+          const notifyUserId = userRole === 'student' ? booking.teacherId : booking.studentId;
+          const notifyUserName = userRole === 'student' ? booking.studentName : booking.teacherName;
+
+          await addDoc(collection(db, 'notifications'), {
+            userId: notifyUserId,
+            type: 'booking_cancelled',
+            title: 'გაკვეთილი გაუქმდა',
+            message: `${notifyUserName} - ${booking.date}, ${cancelTime}`,
+            data: { bookingId, cancelledTime: cancelTime, refundEligible: canRefund },
+            read: false,
+            createdAt: serverTimestamp(),
+          });
+
+          return NextResponse.json({
+            success: true,
+            message: 'Single lesson cancelled',
+            refundEligible: canRefund,
+          });
+        }
+
+        // Full booking cancellation (single time or cancel all)
         batch.update(bookingRef, {
           status: 'cancelled',
           cancelledAt: serverTimestamp(),
@@ -321,7 +372,7 @@ export async function PUT(request) {
           updatedAt: serverTimestamp(),
         });
 
-        // Release the booked slots
+        // Release all booked slots
         for (const time of booking.times || []) {
           const slotId = `${booking.teacherId}_${booking.date}_${time}`;
           const slotRef = doc(db, 'slots', slotId);

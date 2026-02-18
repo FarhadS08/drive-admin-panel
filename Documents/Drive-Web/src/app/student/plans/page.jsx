@@ -104,7 +104,8 @@ function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
   const [availableTimes, setAvailableTimes] = useState([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
 
-  const bookingDate = new Date(`${booking.date}T${booking.times?.[0] || '09:00'}`);
+  const cancelTime = booking.selectedTime || booking.times?.[0];
+  const bookingDate = new Date(`${booking.date}T${cancelTime || '09:00'}`);
   const now = new Date();
   const hoursUntil = (bookingDate - now) / (1000 * 60 * 60);
   const canRefund = hoursUntil >= 24;
@@ -155,7 +156,7 @@ function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
         <div className="student-booking-modal-details">
           <p><strong>ინსტრუქტორი:</strong> {booking.teacherName}</p>
           <p><strong>თარიღი:</strong> {booking.date}</p>
-          <p><strong>დრო:</strong> {booking.times?.join(', ')}</p>
+          <p><strong>დრო:</strong> {cancelTime}</p>
           <p><strong>ტიპი:</strong> {booking.classType === 'training' ? 'მოედანი' : 'ქალაქი'}</p>
         </div>
 
@@ -170,7 +171,7 @@ function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
             </button>
             <button
               className="student-booking-modal-btn student-booking-modal-btn-cancel"
-              onClick={() => onCancel(booking.bookingId)}
+              onClick={() => onCancel(booking.bookingId, cancelTime)}
               disabled={loading}
             >
               {loading ? 'იტვირთება...' : 'გაუქმება'}
@@ -270,7 +271,7 @@ export default function StudentPlansPage() {
     }
   }, [user, authLoading]);
 
-  const handleCancelBooking = async (bookingId) => {
+  const handleCancelBooking = async (bookingId, cancelTime) => {
     setActionLoading(true);
     try {
       const res = await fetch('/api/bookings', {
@@ -279,6 +280,7 @@ export default function StudentPlansPage() {
         body: JSON.stringify({
           bookingId,
           action: 'cancel',
+          cancelTime,
           userId: user.uid,
           userRole: 'student',
         }),
@@ -351,6 +353,7 @@ export default function StudentPlansPage() {
           teacherId: booking.teacherId,
           date: booking.date,
           times: booking.times,
+          selectedTime: time,
           classType: booking.classType,
           status: booking.status,
         };
