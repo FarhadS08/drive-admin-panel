@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { collection, query, where, getDocs, doc, setDoc, deleteDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { verifyAuthToken } from '@/lib/authVerify';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,6 +86,15 @@ export async function GET(request) {
 // POST - Set teacher availability for a specific date
 export async function POST(request) {
   try {
+    // Verify the caller is authenticated and is the teacher
+    const decodedToken = await verifyAuthToken(request);
+    if (!decodedToken) {
+      return NextResponse.json(
+        { success: false, error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
     const { teacherId, date, times, isUnavailable } = body;
 
@@ -92,6 +102,14 @@ export async function POST(request) {
       return NextResponse.json(
         { success: false, error: 'teacherId and date are required' },
         { status: 400 }
+      );
+    }
+
+    // Only allow teachers to modify their own availability
+    if (decodedToken.uid !== teacherId) {
+      return NextResponse.json(
+        { success: false, error: 'You can only modify your own availability' },
+        { status: 403 }
       );
     }
 
@@ -132,6 +150,15 @@ export async function POST(request) {
 // PUT - Update slot status (book/cancel)
 export async function PUT(request) {
   try {
+    // Verify the caller is authenticated
+    const decodedToken = await verifyAuthToken(request);
+    if (!decodedToken) {
+      return NextResponse.json(
+        { success: false, error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
     const { teacherId, date, time, status, bookingId } = body;
 
@@ -139,6 +166,14 @@ export async function PUT(request) {
       return NextResponse.json(
         { success: false, error: 'teacherId, date, and time are required' },
         { status: 400 }
+      );
+    }
+
+    // Only allow the teacher to modify their own slots
+    if (decodedToken.uid !== teacherId) {
+      return NextResponse.json(
+        { success: false, error: 'You can only modify your own slots' },
+        { status: 403 }
       );
     }
 
@@ -168,6 +203,15 @@ export async function PUT(request) {
 // DELETE - Remove custom availability (revert to default)
 export async function DELETE(request) {
   try {
+    // Verify the caller is authenticated
+    const decodedToken = await verifyAuthToken(request);
+    if (!decodedToken) {
+      return NextResponse.json(
+        { success: false, error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const teacherId = searchParams.get('teacherId');
     const date = searchParams.get('date');
@@ -176,6 +220,14 @@ export async function DELETE(request) {
       return NextResponse.json(
         { success: false, error: 'teacherId and date are required' },
         { status: 400 }
+      );
+    }
+
+    // Only allow teachers to modify their own availability
+    if (decodedToken.uid !== teacherId) {
+      return NextResponse.json(
+        { success: false, error: 'You can only modify your own availability' },
+        { status: 403 }
       );
     }
 

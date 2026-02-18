@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
+import { auth } from '@/lib/firebase';
 import TeacherDashboardHeader from '../components/TeacherDashboardHeader';
 
 const DEFAULT_TIMES = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
@@ -137,9 +138,13 @@ export default function TeacherAvailabilityPage() {
   const markDayUnavailable = async () => {
     setSaving(true);
     try {
+      const idToken = await auth.currentUser.getIdToken();
       const res = await fetch('/api/slots', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
+        },
         body: JSON.stringify({
           teacherId: user.uid,
           date: selectedDate,
@@ -164,10 +169,14 @@ export default function TeacherAvailabilityPage() {
   const saveAvailability = async () => {
     setSaving(true);
     try {
+      const idToken = await auth.currentUser.getIdToken();
       const times = Array.from(selectedTimes).sort();
       const res = await fetch('/api/slots', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
+        },
         body: JSON.stringify({
           teacherId: user.uid,
           date: selectedDate,
@@ -192,8 +201,12 @@ export default function TeacherAvailabilityPage() {
   const resetToDefaults = async () => {
     setSaving(true);
     try {
+      const idToken = await auth.currentUser.getIdToken();
       const res = await fetch(`/api/slots?teacherId=${user.uid}&date=${selectedDate}`, {
         method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${idToken}`,
+        },
       });
       const data = await res.json();
       if (data.success) {
