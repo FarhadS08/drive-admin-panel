@@ -140,7 +140,7 @@ function DuePaymentModal({ amount, onClose, onConfirm, loading, error }) {
   );
 }
 
-export default function PaymentClient({ teacherId, slots, classType, gear, city, date }) {
+export default function PaymentClient({ teacherId, slots, classType, gear, city, date, bookings }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, userProfile } = useAuth();
@@ -148,14 +148,29 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
   const [teacher, setTeacher] = useState(null);
   const [teacherLoading, setTeacherLoading] = useState(true);
 
-  const normalizedSlots = (slots || '').split(',').filter(Boolean);
-  const count = normalizedSlots.length;
-  const commission = 5 * (count || 1); // Commission per slot
+  // Parse multi-day bookings map: { "2025-02-20": ["09:00-10:00", "11:00-12:00"], ... }
+  const bookingsMap = useMemo(() => {
+    if (bookings) {
+      try { return JSON.parse(bookings); } catch { return {}; }
+    }
+    // Fallback for single-date (backward compatibility)
+    const fallbackDate = date || searchParams.get('date') || '';
+    const fallbackSlots = slots || '';
+    if (fallbackDate && fallbackSlots) {
+      return { [fallbackDate]: fallbackSlots.split(',').filter(Boolean) };
+    }
+    return {};
+  }, [bookings, date, slots, searchParams]);
+
+  // Total slot count across all days
+  const count = useMemo(() => {
+    return Object.values(bookingsMap).reduce((sum, ranges) => sum + ranges.length, 0);
+  }, [bookingsMap]);
+
+  const commission = 5 * (count || 1);
   const teacherPrice = teacher?.cityPrice || teacher?.price || 40;
   const lessonTotal = teacherPrice * (count || 1);
   const studentTotal = lessonTotal + commission;
-
-  const bookingDate = date || searchParams.get('date') || new Date().toISOString().split('T')[0];
 
   const [cards, setCards] = useState(INITIAL_CARDS);
   const [selectedCard, setSelectedCard] = useState(INITIAL_CARDS[0].id);
@@ -193,7 +208,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
     return slotRanges.map((range) => range.split('-')[0]);
   };
 
-  // Create booking via the API — all logic (transaction, payment, notifications) is server-side
+  // Create bookings via the API — one booking per date
   const createBookingAndPayment = async () => {
     if (!user) {
       router.push('/login?role=student');
@@ -204,40 +219,56 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       return { success: false, error: 'ინსტრუქტორის მონაცემები ვერ ჩაიტვირთა' };
     }
 
-    const times = extractTimes(normalizedSlots);
-    if (times.length === 0) {
+    const dates = Object.keys(bookingsMap);
+    if (dates.length === 0) {
       return { success: false, error: 'გთხოვთ აირჩიოთ მინიმუმ ერთი დრო' };
     }
 
     const resolvedTeacherId = teacher?.uid || teacherId;
+    const bookingIds = [];
 
-    try {
-      const res = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          studentId: user.uid,
-          studentName: userProfile?.name || user.displayName || 'Student',
-          teacherId: resolvedTeacherId,
-          teacherName: teacher?.name || '',
-          date: bookingDate,
-          times,
-          classType: classType || 'city',
-          gear: gear || 'manual',
-          city: city || teacher?.city || '',
-          price: teacher?.cityPrice || teacher?.price || 40,
-          totalPrice: (teacher?.cityPrice || teacher?.price || 40) * times.length,
-          paymentMethod: selected?.brand || 'card',
-          cardLastFour: selected?.label?.slice(-4) || '****',
-        }),
-      });
+    // Create one booking per date
+    for (const bookingDate of dates) {
+      const slotRanges = bookingsMap[bookingDate];
+      const times = extractTimes(slotRanges);
 
-      const result = await res.json();
-      return result;
-    } catch (error) {
-      console.error('Error creating booking:', error);
-      return { success: false, error: error.message || 'დაჯავშნა ვერ მოხერხდა' };
+      if (times.length === 0) continue;
+
+      try {
+        const res = await fetch('/api/bookings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            studentId: user.uid,
+            studentName: userProfile?.name || user.displayName || 'Student',
+            teacherId: resolvedTeacherId,
+            teacherName: teacher?.name || '',
+            date: bookingDate,
+            times,
+            classType: classType || 'city',
+            gear: gear || 'manual',
+            city: city || teacher?.city || '',
+            price: teacher?.cityPrice || teacher?.price || 40,
+            totalPrice: (teacher?.cityPrice || teacher?.price || 40) * times.length,
+            paymentMethod: selected?.brand || 'card',
+            cardLastFour: selected?.label?.slice(-4) || '****',
+          }),
+        });
+
+        const result = await res.json();
+
+        if (!result.success) {
+          return { ...result, error: result.error || `${bookingDate}: დაჯავშნა ვერ მოხერხდა` };
+        }
+
+        bookingIds.push(result.bookingId);
+      } catch (error) {
+        console.error('Error creating booking:', error);
+        return { success: false, error: `${bookingDate}: ${error.message || 'დაჯავშნა ვერ მოხერხდა'}` };
+      }
     }
+
+    return { success: true, bookingId: bookingIds[0], bookingIds };
   };
 
   const finalizePayment = async () => {
