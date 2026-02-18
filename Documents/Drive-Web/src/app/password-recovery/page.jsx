@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { sendPasswordResetEmail } from "firebase/auth";
-import { auth } from "@/lib/firebase";
 
 const ASSETS = {
   key: "/key.png",
@@ -17,7 +15,6 @@ export default function PasswordRecovery() {
   const [identifier, setIdentifier] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [emailSent, setEmailSent] = useState(false);
   const router = useRouter();
 
   const getRoleFromQuery = () => {
@@ -39,9 +36,24 @@ export default function PasswordRecovery() {
 
     try {
       if (selected === "email") {
-        // Students use real email — use Firebase's built-in password reset
-        await sendPasswordResetEmail(auth, identifier.trim());
-        setEmailSent(true);
+        // Send OTP via Resend (verified domain) instead of Firebase's built-in reset
+        // to avoid spam filtering from noreply@drivenet-f4c13.firebaseapp.com
+        const response = await fetch("/api/send-verification", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: identifier.trim(), type: "email" }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          setError(data.error || "კოდის გაგზავნა ვერ მოხერხდა");
+          return;
+        }
+
+        router.push(
+          `/verification?role=${encodeURIComponent(role)}&method=email&email=${encodeURIComponent(identifier.trim())}&purpose=reset`
+        );
       } else {
         // Teachers use phone — send custom verification code
         const phone = identifier.replace(/\D/g, "");
@@ -64,49 +76,11 @@ export default function PasswordRecovery() {
       }
     } catch (err) {
       console.error("Recovery error:", err);
-      if (err.code === "auth/user-not-found") {
-        setError("ამ ელფოსტაზე ანგარიში არ მოიძებნა");
-      } else if (err.code === "auth/invalid-email") {
-        setError("არასწორი ელფოსტის ფორმატი");
-      } else {
-        setError("აღდგენა ვერ მოხერხდა. სცადეთ თავიდან.");
-      }
+      setError("აღდგენა ვერ მოხერხდა. სცადეთ თავიდან.");
     } finally {
       setLoading(false);
     }
   };
-
-  if (emailSent) {
-    return (
-      <main className="recovery-page">
-        <img className="orb" src={ASSETS.orb} alt="" aria-hidden="true" />
-        <section className="recovery-panel">
-          <h1 className="title">
-            <span>ელფოსტა </span>
-            <span className="title-accent">გაგზავნილია!</span>
-          </h1>
-          <div className="recovery-subtitle">
-            <div className="subtitle-text">
-              <span>პაროლის აღდგენის ბმული გაგზავნილია</span>
-              <span>{identifier}-ზე</span>
-            </div>
-            <img className="subtitle-icon" src={ASSETS.key} alt="" aria-hidden="true" />
-          </div>
-          <p style={{ textAlign: "center", color: "#666", marginTop: "1rem" }}>
-            შეამოწმეთ ელფოსტა და მიჰყევით ბმულს პაროლის შესაცვლელად
-          </p>
-          <button
-            className="primary-button"
-            type="button"
-            onClick={() => router.push(`/login?role=${role}`)}
-            style={{ marginTop: "2rem" }}
-          >
-            <span className="button-text">შესვლაზე დაბრუნება</span>
-          </button>
-        </section>
-      </main>
-    );
-  }
 
   return (
     <main className="recovery-page">
