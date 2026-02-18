@@ -23,7 +23,8 @@ const FIELDS = [
   { id: "lastName", label: "გვარი", icon: ASSETS.edit, autoComplete: "family-name" },
   { id: "phone", label: "მობილურის ნომერი", icon: ASSETS.phone, type: "tel", autoComplete: "tel" },
   { id: "personalId", label: "პირადი ნომერი", icon: ASSETS.id, autoComplete: "off" },
-  { id: "carType", label: "მანქანის ტიპი", icon: ASSETS.car, autoComplete: "off" },
+  { id: "carBrand", label: "მანქანის მარკა", icon: ASSETS.car, autoComplete: "off", placeholder: "მაგ: Toyota" },
+  { id: "carModel", label: "მანქანის მოდელი", icon: ASSETS.car, autoComplete: "off", placeholder: "მაგ: Corolla" },
   { id: "schoolType", label: "სკოლის ტიპი", icon: ASSETS.school, autoComplete: "off" },
 ];
 
@@ -80,7 +81,8 @@ export default function TeacherRegistration() {
     if (!formData.phone?.trim()) newErrors.phone = "ტელეფონის ნომერი აუცილებელია";
     if (!formData.personalId?.trim()) newErrors.personalId = "პირადი ნომერი აუცილებელია";
     if (!formData.birthDate?.trim()) newErrors.birthDate = "დაბადების თარიღი აუცილებელია";
-    if (!formData.carType?.trim()) newErrors.carType = "მანქანის ტიპი აუცილებელია";
+    if (!formData.carBrand?.trim()) newErrors.carBrand = "მანქანის მარკა აუცილებელია";
+    if (!formData.carModel?.trim()) newErrors.carModel = "მანქანის მოდელი აუცილებელია";
 
     // Password validation
     if (!formData.password) {
@@ -176,6 +178,7 @@ export default function TeacherRegistration() {
                   name={field.id}
                   type={field.type ?? "text"}
                   autoComplete={field.autoComplete}
+                  placeholder={field.placeholder}
                   value={formData[field.id] || ''}
                   onChange={handleInputChange}
                 />
