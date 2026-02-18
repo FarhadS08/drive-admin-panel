@@ -4,10 +4,9 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { registerTeacher } from "@/services/authService";
+import { useAuth } from "@/lib/AuthContext";
 
-const ASSETS = {
-  arrow: "https://www.figma.com/api/mcp/asset/7848efef-f15e-4c36-acc0-2c1e71af5e13"
-};
+const ASSETS = {};
 
 const SOFT_BYPASS_ENABLED = process.env.NEXT_PUBLIC_SOFT_BYPASS === "true";
 
@@ -54,6 +53,7 @@ export default function TeacherContractPage() {
   const [error, setError] = useState(null);
   const [registrationData, setRegistrationData] = useState(null);
   const router = useRouter();
+  const { refreshProfile } = useAuth();
 
   useEffect(() => {
     // Load registration data from sessionStorage
@@ -111,7 +111,8 @@ export default function TeacherContractPage() {
         dateOfBirth: registrationData.birthDate,
         city: registrationData.city || '',
         streetAddress: registrationData.streetAddress || '',
-        carType: registrationData.carType,
+        carBrand: registrationData.carBrand,
+        carModel: registrationData.carModel,
         teachingType: registrationData.schoolType || 'field',
         fieldPrice: registrationData.morningPrice || '',
         cityPrice: registrationData.cityPrice || '',
@@ -124,6 +125,11 @@ export default function TeacherContractPage() {
 
       // Register teacher in Firebase
       await registerTeacher(teacherData);
+
+      // Sync the AuthContext with the newly written Firestore data.
+      // Without this, onAuthStateChanged may have fired before the
+      // Firestore docs were written, leaving userProfile as null.
+      await refreshProfile();
 
       // Clear registration data
       sessionStorage.removeItem('teacherRegistrationData');
@@ -189,7 +195,7 @@ export default function TeacherContractPage() {
             onClick={handleConfirm}
           >
             <span>{loading ? 'იტვირთება...' : 'დადასტურება'}</span>
-            <img className="button-icon" src={ASSETS.arrow} alt="" aria-hidden="true" />
+            <svg className="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </button>
         </div>
 

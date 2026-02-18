@@ -71,16 +71,23 @@ export async function registerTeacher(data) {
     }
 
     // Create user document in Firestore
+    const displayName = `${data.firstname} ${data.lastname}`;
     const userDoc = {
+      uid: user.uid,
       type: 'teacher',
+      name: displayName,
+      email: email,
       firstname: data.firstname,
       lastname: data.lastname,
+      firstName: data.firstname,
+      lastName: data.lastname,
       phone: normalizePhone(data.phone),
       personalId: data.personalId,
       dateOfBirth: data.dateOfBirth,
       city: data.city,
       streetAddress: data.streetAddress || '',
-      carType: data.carType,
+      carBrand: data.carBrand,
+      carModel: data.carModel,
       teachingType: data.teachingType,
       fieldPrice: data.fieldPrice || '',
       cityPrice: data.cityPrice || '',
@@ -97,7 +104,6 @@ export async function registerTeacher(data) {
 
     // Create teacher profile in teachers and instructors collections
     // so the teacher appears in listings and the dashboard works
-    const displayName = `${data.firstname} ${data.lastname}`;
     const teacherProfile = {
       uid: user.uid,
       name: displayName,
@@ -107,7 +113,8 @@ export async function registerTeacher(data) {
       phone: normalizePhone(data.phone),
       personalId: data.personalId,
       birthDate: data.dateOfBirth,
-      carType: data.carType,
+      carBrand: data.carBrand,
+      carModel: data.carModel,
       city: data.city,
       photoURL: photoURL,
       rating: '5.0(0)',

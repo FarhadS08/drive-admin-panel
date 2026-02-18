@@ -6,7 +6,6 @@ import Link from 'next/link';
 
 const ASSETS = {
   illustration: '/verification-illustration.png',
-  arrow: 'https://www.figma.com/api/mcp/asset/7848efef-f15e-4c36-acc0-2c1e71af5e13',
 };
 
 function VerificationContent() {
@@ -194,7 +193,7 @@ function VerificationContent() {
           disabled={loading || !isCodeComplete}
         >
           <span className="button-text">{loading ? 'მოწმდება...' : 'დადასტურება'}</span>
-          {!loading && <img className="button-icon" src={ASSETS.arrow} alt="" aria-hidden="true" />}
+          {!loading && <svg className="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
         </button>
 
         <Link className="flow-bypass" href={nextHref}>

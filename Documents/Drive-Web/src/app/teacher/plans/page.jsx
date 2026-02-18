@@ -2,97 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/AuthContext";
-import Link from "next/link";
-
-function HomeIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M4 10.7 12 4l8 6.7v8a1 1 0 0 1-1 1h-5v-5.2h-4V20H5a1 1 0 0 1-1-1z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function GearIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path
-        d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.7 5.7l1.6 1.6M16.7 16.7l1.6 1.6M18.3 5.7l-1.6 1.6M7.3 16.7l-1.6 1.6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function BookmarkIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M7 3h10a1 1 0 0 1 1 1v16l-6-3.5L6 20V4a1 1 0 0 1 1-1z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function HistoryIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M4.8 10H2l2.8-2.8V10Zm0 0a8 8 0 1 1-1 4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path d="M12 8v4l2.6 1.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function ShieldIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M12 3 4.8 6v5.3c0 4.2 2.9 8 7.2 9.6 4.3-1.6 7.2-5.4 7.2-9.6V6z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path
-        d="m9.4 12 1.8 1.8 3.6-3.6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function CalendarIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="M16 2v4M8 2v4M3 10h18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
+import TeacherDashboardHeader from "../components/TeacherDashboardHeader";
 
 function ConeSmallIcon() {
   return (
@@ -115,14 +25,6 @@ function TrafficSmallIcon() {
     </svg>
   );
 }
-
-const NAV_ITEMS = [
-  { label: "მთავარი", href: "/teacher/home", icon: HomeIcon },
-  { label: "პარამეტრები", href: "/teacher/settings", icon: GearIcon },
-  { label: "გეგმები", href: "/teacher/plans", active: true, icon: BookmarkIcon },
-  { label: "ისტორიები", href: "/teacher/history", icon: HistoryIcon },
-  { label: "პოლიტიკა", href: "/teacher/terms", icon: ShieldIcon }
-];
 
 const LEFT_COLUMN = ["09:00", "10:00", "11:00", "12:00"];
 const RIGHT_COLUMN = ["13:00", "14:00", "15:00", "16:00"];
@@ -355,33 +257,7 @@ export default function TeacherPlansPage() {
 
   return (
     <main className="teacher-dashboard-page teacher-plans-page">
-      <header className="student-home-topbar">
-        <a className="student-home-logo" href="/teacher/home">
-          <img src="/logo.png" alt="Drive" />
-        </a>
-        <nav className="student-home-actions" aria-label="Teacher actions">
-          <Link href="/teacher/availability" className="student-home-action-link">
-            <CalendarIcon />
-            <span>განრიგი</span>
-          </Link>
-        </nav>
-      </header>
-
-      <nav className="student-home-menu" aria-label="Main navigation">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          return (
-            <a
-              key={item.label}
-              href={item.href}
-              className={`student-home-menu-item ${item.active ? 'is-active' : ''}`}
-            >
-              <Icon />
-              <span>{item.label}</span>
-            </a>
-          );
-        })}
-      </nav>
+      <TeacherDashboardHeader activePage="plans" />
 
       <section className="student-plans-content teacher-plans-content" aria-label="Teacher lesson plans">
         <div className="student-plans-days" role="tablist" aria-label="Select date">

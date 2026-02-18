@@ -33,14 +33,6 @@ const ASSETS = {
   traffic: '/cone.png',
 };
 
-const NAV_ITEMS = [
-  { label: 'მთავარი', href: '/teacher/home', active: true },
-  { label: 'პარამეტრები', href: '/teacher/settings' },
-  { label: 'გეგმები', href: '/teacher/plans' },
-  { label: 'ისტორიები', href: '/teacher/history' },
-  { label: 'პოლიტიკა', href: '/teacher/terms' },
-];
-
 const RANGE_OPTIONS = [
   { label: '24 სთ', days: 1 },
   { label: '7 დღე', days: 7 },
@@ -265,7 +257,7 @@ export default function TeacherHomeClient() {
 
   return (
     <main className="teacher-dashboard-page">
-      <TeacherDashboardHeader navItems={NAV_ITEMS} searchId="teacher-home-search" />
+      <TeacherDashboardHeader activePage="home" />
 
       {/* Notification Status */}
       {!notificationsEnabled && isNotificationSupported() && (

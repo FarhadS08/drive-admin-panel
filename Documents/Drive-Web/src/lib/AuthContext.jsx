@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -14,6 +14,34 @@ import { auth, db } from './firebase';
 
 const AuthContext = createContext({});
 
+/**
+ * Normalize a raw Firestore user document into a consistent shape.
+ * Handles field name variations (firstName/firstname, Name/name, etc.)
+ * and resolves approvalStatus from legacy fields (isApproved, status).
+ */
+function normalizeUserDoc(raw, firebaseUser) {
+  let approvalStatus = raw.approvalStatus || null;
+  if (raw.isApproved === true) {
+    approvalStatus = 'approved';
+  } else if (approvalStatus === 'approved') {
+    // explicit approvalStatus takes precedence
+  } else if (approvalStatus === 'rejected' || raw.status === 'rejected') {
+    approvalStatus = 'rejected';
+  } else {
+    approvalStatus = (raw.type === 'teacher' || raw.role === 'teacher') ? 'pending' : null;
+  }
+
+  return {
+    ...raw,
+    name: raw.name || raw.Name || raw.displayName || `${raw.firstName || raw.firstname || ''} ${raw.lastName || raw.lastname || ''}`.trim() || firebaseUser?.displayName || null,
+    email: raw.email || raw.Email || firebaseUser?.email || null,
+    phone: raw.phone || raw.Phone || raw.phoneNumber || null,
+    city: raw.city || raw.City || null,
+    type: raw.type || raw.role || null,
+    approvalStatus,
+  };
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
@@ -26,34 +54,11 @@ export function AuthProvider({ children }) {
         // Fetch user profile from Firestore
         const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
         if (userDoc.exists()) {
-          const raw = userDoc.data();
-          // Normalize field names (some teachers have capitalized fields)
-          // Normalize approvalStatus: resolve from all legacy fields.
-          // If admin set isApproved=true in Firebase (even without updating
-          // approvalStatus), the teacher should be considered approved.
-          let approvalStatus = raw.approvalStatus || null;
-          if (raw.isApproved === true) {
-            approvalStatus = 'approved';
-          } else if (approvalStatus === 'approved') {
-            // explicit approvalStatus takes precedence
-          } else if (approvalStatus === 'rejected' || raw.status === 'rejected') {
-            approvalStatus = 'rejected';
-          } else {
-            // Default to pending for teachers, null for others
-            approvalStatus = (raw.type === 'teacher' || raw.role === 'teacher') ? 'pending' : null;
-          }
-
-          const normalized = {
-            ...raw,
-            name: raw.name || raw.Name || raw.displayName || `${raw.firstName || raw.firstname || ''} ${raw.lastName || raw.lastname || ''}`.trim() || firebaseUser.displayName || null,
-            email: raw.email || raw.Email || firebaseUser.email || null,
-            phone: raw.phone || raw.Phone || raw.phoneNumber || null,
-            city: raw.city || raw.City || null,
-            type: raw.type || raw.role || null,
-            approvalStatus,
-          };
-          setUserProfile(normalized);
+          setUserProfile(normalizeUserDoc(userDoc.data(), firebaseUser));
         }
+        // If doc doesn't exist yet (e.g. during registration), userProfile
+        // stays null. The contract page calls refreshProfile() after writing
+        // the Firestore docs to resolve this.
       } else {
         setUser(null);
         setUserProfile(null);
@@ -62,6 +67,20 @@ export function AuthProvider({ children }) {
     });
 
     return () => unsubscribe();
+  }, []);
+
+  // Re-fetch the user profile from Firestore.
+  // Call this after registration or any external Firestore write to sync
+  // the context state with the latest data.
+  const refreshProfile = useCallback(async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+
+    const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+    if (userDoc.exists()) {
+      setUser(currentUser);
+      setUserProfile(normalizeUserDoc(userDoc.data(), currentUser));
+    }
   }, []);
 
   // Register a new student
@@ -94,7 +113,8 @@ export function AuthProvider({ children }) {
     phone,
     personalId,
     birthDate,
-    carType,
+    carBrand,
+    carModel,
     schoolType,
     lessonDuration,
     morningPrice,
@@ -136,7 +156,8 @@ export function AuthProvider({ children }) {
       phone,
       personalId,
       birthDate,
-      carType,
+      carBrand,
+      carModel,
       schoolType,
       lessonDuration: parseInt(lessonDuration) || 45,
       morningPrice: parseFloat(morningPrice) || 0,
@@ -167,29 +188,7 @@ export function AuthProvider({ children }) {
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
     const userDoc = await getDoc(doc(db, 'users', userCredential.user.uid));
     if (userDoc.exists()) {
-      const raw = userDoc.data();
-
-      let approvalStatus = raw.approvalStatus || null;
-      if (raw.isApproved === true) {
-        approvalStatus = 'approved';
-      } else if (approvalStatus === 'approved') {
-        // explicit approvalStatus takes precedence
-      } else if (approvalStatus === 'rejected' || raw.status === 'rejected') {
-        approvalStatus = 'rejected';
-      } else {
-        approvalStatus = (raw.type === 'teacher' || raw.role === 'teacher') ? 'pending' : null;
-      }
-
-      const normalized = {
-        ...raw,
-        name: raw.name || raw.Name || raw.displayName || `${raw.firstName || raw.firstname || ''} ${raw.lastName || raw.lastname || ''}`.trim() || userCredential.user.displayName || null,
-        email: raw.email || raw.Email || userCredential.user.email || null,
-        phone: raw.phone || raw.Phone || raw.phoneNumber || null,
-        city: raw.city || raw.City || null,
-        type: raw.type || raw.role || null,
-        approvalStatus,
-      };
-      setUserProfile(normalized);
+      setUserProfile(normalizeUserDoc(userDoc.data(), userCredential.user));
     }
     return userCredential.user;
   };
@@ -250,6 +249,7 @@ export function AuthProvider({ children }) {
     signOut,
     resetPassword,
     updateUserProfile,
+    refreshProfile,
   };
 
   return (

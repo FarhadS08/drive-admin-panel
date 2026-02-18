@@ -14,8 +14,8 @@ export async function GET() {
       if (data.type === 'teacher' || data.role === 'teacher') {
         // Determine approval status from available fields
         const status = data.approvalStatus || (data.isApproved === true ? 'approved' : (data.status === 'pending' || data.isApproved === false ? 'pending' : 'approved'));
-        // Only include approved teachers
-        if (status === 'approved') {
+        // Only include approved and active teachers
+        if (status === 'approved' && data.isAvailable !== false && data.isWorking !== false) {
           allTeachers.push({
             source: 'users',
             // Map user fields to teacher fields with proper fallbacks

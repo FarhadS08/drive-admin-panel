@@ -9,7 +9,6 @@ const ASSETS = {
   key: "/key.png",
   email: "/email.png",
   phone: "/phone.png",
-  arrow: "https://www.figma.com/api/mcp/asset/baabe03f-5163-4ab9-9943-b76bc331cf84",
   orb: "/orb.png"
 };
 
@@ -189,7 +188,7 @@ export default function PasswordRecovery() {
           onClick={handleSubmit}
         >
           <span className="button-text">{loading ? "იტვირთება..." : "გაგზავნა"}</span>
-          {!loading && <img className="button-icon" src={ASSETS.arrow} alt="" aria-hidden="true" />}
+          {!loading && <svg className="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
         </button>
 
         <button

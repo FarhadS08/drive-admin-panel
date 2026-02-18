@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 const ASSETS = {
-  arrow: "https://www.figma.com/api/mcp/asset/7848efef-f15e-4c36-acc0-2c1e71af5e13",
   avatar: "/registration/icon-user.svg",
   camera: "/registration/icon-camera.svg",
   user: "/registration/icon-user.svg",
@@ -24,10 +23,18 @@ const FIELDS = [
   { id: "lastName", label: "გვარი", icon: ASSETS.edit, autoComplete: "family-name" },
   { id: "phone", label: "მობილურის ნომერი", icon: ASSETS.phone, type: "tel", autoComplete: "tel" },
   { id: "personalId", label: "პირადი ნომერი", icon: ASSETS.id, autoComplete: "off" },
-  { id: "birthDate", label: "დაბადების თარიღი", icon: ASSETS.calendar, autoComplete: "bday" },
-  { id: "carType", label: "მანქანის ტიპი", icon: ASSETS.car, autoComplete: "off" },
+  { id: "carBrand", label: "მანქანის მარკა", icon: ASSETS.car, autoComplete: "off", placeholder: "მაგ: Toyota" },
+  { id: "carModel", label: "მანქანის მოდელი", icon: ASSETS.car, autoComplete: "off", placeholder: "მაგ: Corolla" },
   { id: "schoolType", label: "სკოლის ტიპი", icon: ASSETS.school, autoComplete: "off" },
-  { id: "lessonDuration", label: "გაკვეთილის ხანგრძლივობა", icon: ASSETS.clock, autoComplete: "off" }
+];
+
+const DURATION_OPTIONS = [
+  { value: "", label: "აირჩიეთ ხანგრძლივობა" },
+  { value: "30", label: "30 წუთი" },
+  { value: "45", label: "45 წუთი" },
+  { value: "60", label: "1 საათი" },
+  { value: "90", label: "1.5 საათი" },
+  { value: "120", label: "2 საათი" },
 ];
 
 const PRICE_FIELDS = [
@@ -74,7 +81,8 @@ export default function TeacherRegistration() {
     if (!formData.phone?.trim()) newErrors.phone = "ტელეფონის ნომერი აუცილებელია";
     if (!formData.personalId?.trim()) newErrors.personalId = "პირადი ნომერი აუცილებელია";
     if (!formData.birthDate?.trim()) newErrors.birthDate = "დაბადების თარიღი აუცილებელია";
-    if (!formData.carType?.trim()) newErrors.carType = "მანქანის ტიპი აუცილებელია";
+    if (!formData.carBrand?.trim()) newErrors.carBrand = "მანქანის მარკა აუცილებელია";
+    if (!formData.carModel?.trim()) newErrors.carModel = "მანქანის მოდელი აუცილებელია";
 
     // Password validation
     if (!formData.password) {
@@ -170,6 +178,7 @@ export default function TeacherRegistration() {
                   name={field.id}
                   type={field.type ?? "text"}
                   autoComplete={field.autoComplete}
+                  placeholder={field.placeholder}
                   value={formData[field.id] || ''}
                   onChange={handleInputChange}
                 />
@@ -181,6 +190,57 @@ export default function TeacherRegistration() {
               )}
             </label>
           ))}
+
+          {/* Birth date picker */}
+          <label className="teacher-field">
+            <span className="teacher-field-label">დაბადების თარიღი</span>
+            <span className="teacher-field-input" style={{ borderColor: errors.birthDate ? '#ff4444' : undefined }}>
+              <img className="teacher-field-image" src={ASSETS.calendar} alt="" aria-hidden="true" />
+              <input
+                id="birthDate"
+                name="birthDate"
+                type="date"
+                autoComplete="bday"
+                value={formData.birthDate || ''}
+                onChange={handleInputChange}
+                max={new Date().toISOString().split('T')[0]}
+                min="1940-01-01"
+                style={{ flex: 1, border: 0, outline: 0, background: 'transparent', fontSize: '14px', color: '#333' }}
+              />
+            </span>
+            {errors.birthDate && (
+              <span style={{ color: '#ff4444', fontSize: '12px', marginTop: '4px' }}>
+                {errors.birthDate}
+              </span>
+            )}
+          </label>
+
+          {/* Lesson duration dropdown */}
+          <label className="teacher-field">
+            <span className="teacher-field-label">გაკვეთილის ხანგრძლივობა</span>
+            <span className="teacher-field-input" style={{ borderColor: errors.lessonDuration ? '#ff4444' : undefined }}>
+              <img className="teacher-field-image" src={ASSETS.clock} alt="" aria-hidden="true" />
+              <select
+                id="lessonDuration"
+                name="lessonDuration"
+                value={formData.lessonDuration || ''}
+                onChange={handleInputChange}
+                style={{ flex: 1, border: 0, outline: 0, background: 'transparent', fontSize: '14px', color: formData.lessonDuration ? '#333' : '#8e8e8e', cursor: 'pointer', appearance: 'none', WebkitAppearance: 'none' }}
+              >
+                {DURATION_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+              <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: '18px', height: '18px', flexShrink: 0, color: '#8e8e8e' }}>
+                <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            {errors.lessonDuration && (
+              <span style={{ color: '#ff4444', fontSize: '12px', marginTop: '4px' }}>
+                {errors.lessonDuration}
+              </span>
+            )}
+          </label>
 
           <div className="teacher-pricing-grid">
             {PRICE_FIELDS.map((field) => (
@@ -255,7 +315,7 @@ export default function TeacherRegistration() {
             disabled={loading}
           >
             <span className="button-text">{loading ? 'იტვირთება...' : 'დადასტურება'}</span>
-            <img className="button-icon" src={ASSETS.arrow} alt="" aria-hidden="true" />
+            <svg className="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </button>
         </form>
 
