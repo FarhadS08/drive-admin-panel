@@ -14,7 +14,7 @@ const ASSETS = {
 
 export default function TeacherProfileEditPage() {
   const router = useRouter();
-  const { user, userProfile, loading: authLoading } = useAuth();
+  const { user, userProfile, loading: authLoading, refreshProfile } = useAuth();
   const fileInputRef = useRef(null);
 
   const [teacherData, setTeacherData] = useState(null);
@@ -198,6 +198,7 @@ export default function TeacherProfileEditPage() {
       const result = await response.json();
 
       if (result.success) {
+        await refreshProfile();
         setSuccess('პროფილი წარმატებით განახლდა');
         setTimeout(() => {
           router.push('/teacher/profile');

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 export const dynamic = 'force-dynamic';
@@ -86,19 +86,18 @@ export async function PUT(request) {
     }
 
     const timestamp = serverTimestamp();
+    const batch = writeBatch(db);
+    let batchHasOps = false;
 
     // Always update users collection
+    const userRef = doc(db, 'users', userId);
     if (Object.keys(userSanitized).length > 0) {
       userSanitized.updatedAt = timestamp;
-      const userRef = doc(db, 'users', userId);
-      await updateDoc(userRef, userSanitized);
+      batch.update(userRef, userSanitized);
+      batchHasOps = true;
     }
 
-    // If there are teacher-specific fields, also update teachers + instructors collections
-    const hasTeacherFields = Object.keys(teacherSanitized).length > 0;
-
     // Check if user is a teacher - also mirror shared fields to teachers/instructors
-    const userRef = doc(db, 'users', userId);
     const userSnap = await getDoc(userRef);
     const isTeacher = userSnap.exists() && (userSnap.data().type === 'teacher');
 
@@ -114,20 +113,27 @@ export async function PUT(request) {
       if (Object.keys(teacherUpdate).length > 0) {
         teacherUpdate.updatedAt = timestamp;
 
-        // Update teachers collection
+        // Add teachers collection to the batch
         const teacherRef = doc(db, 'teachers', userId);
         const teacherSnap = await getDoc(teacherRef);
         if (teacherSnap.exists()) {
-          await updateDoc(teacherRef, teacherUpdate);
+          batch.update(teacherRef, teacherUpdate);
+          batchHasOps = true;
         }
 
-        // Update instructors collection (mirror)
+        // Add instructors collection to the batch
         const instructorRef = doc(db, 'instructors', userId);
         const instructorSnap = await getDoc(instructorRef);
         if (instructorSnap.exists()) {
-          await updateDoc(instructorRef, teacherUpdate);
+          batch.update(instructorRef, teacherUpdate);
+          batchHasOps = true;
         }
       }
+    }
+
+    // Commit all writes atomically
+    if (batchHasOps) {
+      await batch.commit();
     }
 
     const allUpdated = [...Object.keys(userSanitized), ...Object.keys(teacherSanitized)];
