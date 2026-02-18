@@ -10,12 +10,16 @@ const ASSETS = {};
 
 const SOFT_BYPASS_ENABLED = process.env.NEXT_PUBLIC_SOFT_BYPASS === "true";
 
-const INTRO = [
-  "ხელშეკრულება მომსახურების გაწევის შესახებ",
-  "ერთის მხრივ შპს „დრაივნეთი“ (შემდგომში „დრაივი“) წარმოდგენილი მისი დირექტორის დაჩი ლიპარტელიანის სახით",
-  "და მეორეს მხრივ საქართველოს მოქალაქე --------------------------- პ/ნ --------------------------- (შემდგომში „ინსტრუქტორი“),",
-  "ვმოქმედებთ რა საქართველოში მოქმედი კანონმდებლობის საფუძველზე, ვთანხმდებით შემდეგზე:"
-];
+const getIntro = (data) => {
+  const fullName = data ? `${data.firstName || ''} ${data.lastName || ''}`.trim() : '---------------------------';
+  const personalId = data?.personalId || '---------------------------';
+  return [
+    "ხელშეკრულება მომსახურების გაწევის შესახებ",
+    "\u10D4\u10E0\u10D7\u10D8\u10E1 \u10DB\u10EE\u10E0\u10D8\u10D5 \u10E8\u10DE\u10E1 \u201E\u10D3\u10E0\u10D0\u10D8\u10D5\u10DC\u10D4\u10D7\u10D8\u201C (\u10E8\u10D4\u10DB\u10D3\u10D2\u10DD\u10DB\u10E8\u10D8 \u201E\u10D3\u10E0\u10D0\u10D8\u10D5\u10D8\u201C) \u10EC\u10D0\u10E0\u10DB\u10DD\u10D3\u10D2\u10D4\u10DC\u10D8\u10DA\u10D8 \u10DB\u10D8\u10E1\u10D8 \u10D3\u10D8\u10E0\u10D4\u10E5\u10E2\u10DD\u10E0\u10D8\u10E1 \u10D3\u10D0\u10E9\u10D8 \u10DA\u10D8\u10DE\u10D0\u10E0\u10E2\u10D4\u10DA\u10D8\u10D0\u10DC\u10D8\u10E1 \u10E1\u10D0\u10EE\u10D8\u10D7",
+    "და მეორეს მხრივ საქართველოს მოქალაქე " + fullName + " პ/ნ " + personalId + " (შემდგომში \u201Eინსტრუქტორი\u201C),",
+    "ვმოქმედებთ რა საქართველოში მოქმედი კანონმდებლობის საფუძველზე, ვთანხმდებით შემდეგზე:"
+  ];
+};
 
 const SECTIONS = [
   {
@@ -107,14 +111,15 @@ export default function TeacherContractPage() {
         firstname: registrationData.firstName,
         lastname: registrationData.lastName,
         phone: registrationData.phone,
+        email: registrationData.email || '',
         personalId: registrationData.personalId,
         dateOfBirth: registrationData.birthDate,
         city: registrationData.city || '',
         streetAddress: registrationData.streetAddress || '',
         carBrand: registrationData.carBrand,
         carModel: registrationData.carModel,
-        teachingType: registrationData.schoolType || 'field',
-        fieldPrice: registrationData.morningPrice || '',
+        teachingType: registrationData.teachingType || 'field',
+        fieldPrice: registrationData.fieldPrice || '',
         cityPrice: registrationData.cityPrice || '',
         educationLevel: registrationData.educationLevel || '',
         password: registrationData.password,
@@ -153,8 +158,8 @@ export default function TeacherContractPage() {
         </h1>
 
         <div className="contract-text" role="document">
-          {INTRO.map((line) => (
-            <p key={line}>{line}</p>
+          {getIntro(registrationData).map((line, idx) => (
+            <p key={idx}>{line}</p>
           ))}
 
           {SECTIONS.map((section) => (

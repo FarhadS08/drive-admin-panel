@@ -22,24 +22,28 @@ const FIELDS = [
   { id: "firstName", label: "სახელი", icon: ASSETS.user, autoComplete: "given-name" },
   { id: "lastName", label: "გვარი", icon: ASSETS.edit, autoComplete: "family-name" },
   { id: "phone", label: "მობილურის ნომერი", icon: ASSETS.phone, type: "tel", autoComplete: "tel" },
-  { id: "personalId", label: "პირადი ნომერი", icon: ASSETS.id, autoComplete: "off" },
+  { id: "email", label: "ელფოსტა", icon: ASSETS.edit, type: "email", autoComplete: "email" },
+  { id: "personalId", label: "პირადი ნომერი", icon: ASSETS.id, autoComplete: "off", inputMode: "numeric", maxLength: 11 },
+  { id: "streetAddress", label: "მისამართი", icon: ASSETS.city, autoComplete: "street-address" },
   { id: "carBrand", label: "მანქანის მარკა", icon: ASSETS.car, autoComplete: "off", placeholder: "მაგ: Toyota" },
   { id: "carModel", label: "მანქანის მოდელი", icon: ASSETS.car, autoComplete: "off", placeholder: "მაგ: Corolla" },
-  { id: "schoolType", label: "სკოლის ტიპი", icon: ASSETS.school, autoComplete: "off" },
 ];
 
-const DURATION_OPTIONS = [
-  { value: "", label: "აირჩიეთ ხანგრძლივობა" },
-  { value: "30", label: "30 წუთი" },
-  { value: "45", label: "45 წუთი" },
-  { value: "60", label: "1 საათი" },
-  { value: "90", label: "1.5 საათი" },
-  { value: "120", label: "2 საათი" },
+const CAR_TYPE_OPTIONS = [
+  { value: "Automatic", label: "\u10D0\u10D5\u10E2\u10DD\u10DB\u10D0\u10E2\u10D8\u10D9\u10D0" },
+  { value: "Manual", label: "\u10DB\u10D4\u10E5\u10D0\u10DC\u10D8\u10D9\u10D0" },
+  { value: "Both", label: "\u10DD\u10E0\u10D8\u10D5\u10D4" },
+];
+
+const TEACHING_TYPE_OPTIONS = [
+  { value: "field", label: "\u10DB\u10DD\u10D4\u10D3\u10D0\u10DC\u10D8" },
+  { value: "city", label: "\u10E5\u10D0\u10DA\u10D0\u10E5\u10D8" },
+  { value: "both", label: "\u10DD\u10E0\u10D8\u10D5\u10D4" },
 ];
 
 const PRICE_FIELDS = [
-  { id: "morningPrice", label: "დილის ფასი", icon: ASSETS.clock },
-  { id: "cityPrice", label: "ქალაქის ფასი", icon: ASSETS.clock }
+  { id: "fieldPrice", label: "\u10DB\u10DD\u10D4\u10D3\u10DC\u10D8\u10E1 \u10E4\u10D0\u10E1\u10D8", icon: ASSETS.clock },
+  { id: "cityPrice", label: "\u10E5\u10D0\u10DA\u10D0\u10E5\u10D8\u10E1 \u10E4\u10D0\u10E1\u10D8", icon: ASSETS.clock }
 ];
 
 export default function TeacherRegistration() {
@@ -64,6 +68,12 @@ export default function TeacherRegistration() {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
+
+    // Enforce numeric-only for personalId, fieldPrice, cityPrice, lessonDuration
+    if (['personalId', 'fieldPrice', 'cityPrice', 'lessonDuration'].includes(name)) {
+      if (value && !/^[0-9]*$/.test(value)) return;
+    }
+
     setFormData(prev => ({ ...prev, [name]: value }));
 
     // Clear error when user starts typing
@@ -72,34 +82,62 @@ export default function TeacherRegistration() {
     }
   };
 
+  const handlePillSelect = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: null }));
+    }
+  };
+
   const validateForm = () => {
     const newErrors = {};
 
-    // Required fields
+    // Required text fields
     if (!formData.firstName?.trim()) newErrors.firstName = "სახელი აუცილებელია";
     if (!formData.lastName?.trim()) newErrors.lastName = "გვარი აუცილებელია";
     if (!formData.phone?.trim()) newErrors.phone = "ტელეფონის ნომერი აუცილებელია";
+    if (!formData.email?.trim()) newErrors.email = "ელფოსტა აუცილებელია";
     if (!formData.personalId?.trim()) newErrors.personalId = "პირადი ნომერი აუცილებელია";
+    if (!formData.streetAddress?.trim()) newErrors.streetAddress = "მისამართი აუცილებელია";
     if (!formData.birthDate?.trim()) newErrors.birthDate = "დაბადების თარიღი აუცილებელია";
     if (!formData.carBrand?.trim()) newErrors.carBrand = "მანქანის მარკა აუცილებელია";
     if (!formData.carModel?.trim()) newErrors.carModel = "მანქანის მოდელი აუცილებელია";
 
+    // Pill button selections
+    if (!formData.teachingType) newErrors.teachingType = "სწავლების ტიპი აუცილებელია";
+    if (!formData.carType) newErrors.carType = "მანქანის ტიპი აუცილებელია";
+
+    // Price validation - at least one required
+    if (!formData.fieldPrice?.trim() && !formData.cityPrice?.trim()) {
+      newErrors.fieldPrice = "მინიმუმ ერთი ფასი აუცილებელია";
+    }
+
     // Password validation
     if (!formData.password) {
-      newErrors.password = "პაროლი აუცილებელია";
+      newErrors.password = "\u10DE\u10D0\u10E0\u10DD\u10DA\u10D8 \u10D0\u10E3\u10EA\u10D8\u10DA\u10D4\u10D1\u10D4\u10DA\u10D8\u10D0";
     } else if (formData.password.length < 6) {
-      newErrors.password = "პაროლი უნდა შეიცავდეს მინიმუმ 6 სიმბოლოს";
+      newErrors.password = "\u10DE\u10D0\u10E0\u10DD\u10DA\u10D8 \u10E3\u10DC\u10D3\u10D0 \u10E8\u10D4\u10D8\u10EA\u10D0\u10D5\u10D3\u10D4\u10E1 \u10DB\u10D8\u10DC\u10D8\u10DB\u10E3\u10DB 6 \u10E1\u10D8\u10DB\u10D1\u10DD\u10DA\u10DD\u10E1";
     }
 
     if (!formData.confirmPassword) {
-      newErrors.confirmPassword = "პაროლის დადასტურება აუცილებელია";
+      newErrors.confirmPassword = "\u10DE\u10D0\u10E0\u10DD\u10DA\u10D8\u10E1 \u10D3\u10D0\u10D3\u10D0\u10E1\u10E2\u10E3\u10E0\u10D4\u10D1\u10D0 \u10D0\u10E3\u10EA\u10D8\u10DA\u10D4\u10D1\u10D4\u10DA\u10D8\u10D0";
     } else if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = "პაროლები არ ემთხვევა";
+      newErrors.confirmPassword = "\u10DE\u10D0\u10E0\u10DD\u10DA\u10D4\u10D1\u10D8 \u10D0\u10E0 \u10D4\u10DB\u10D7\u10EE\u10D5\u10D4\u10D5\u10D0";
     }
 
-    // Phone validation (Georgian format)
+    // Phone validation (Georgian format - 9 digits)
     if (formData.phone && !/^[0-9]{9}$/.test(formData.phone.replace(/\s/g, ''))) {
-      newErrors.phone = "არასწორი ფორმატი (მაგ: 598932627)";
+      newErrors.phone = "\u10D0\u10E0\u10D0\u10E1\u10EC\u10DD\u10E0\u10D8 \u10E4\u10DD\u10E0\u10DB\u10D0\u10E2\u10D8 (\u10DB\u10D0\u10D2: 598932627)";
+    }
+
+    // Email validation
+    if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = "\u10D0\u10E0\u10D0\u10E1\u10EC\u10DD\u10E0\u10D8 \u10D4\u10DA\u10E4\u10DD\u10E1\u10E2\u10D0";
+    }
+
+    // Personal ID validation (exactly 11 digits, numeric only)
+    if (formData.personalId && !/^[0-9]{11}$/.test(formData.personalId)) {
+      newErrors.personalId = "\u10DE\u10D8\u10E0\u10D0\u10D3\u10D8 \u10DC\u10DD\u10DB\u10D4\u10E0\u10D8 \u10E3\u10DC\u10D3\u10D0 \u10E8\u10D4\u10D8\u10EA\u10D0\u10D5\u10D3\u10D4\u10E1 11 \u10EA\u10D8\u10E4\u10E0\u10E1";
     }
 
     setErrors(newErrors);
@@ -177,6 +215,8 @@ export default function TeacherRegistration() {
                   id={field.id}
                   name={field.id}
                   type={field.type ?? "text"}
+                  inputMode={field.inputMode}
+                  maxLength={field.maxLength}
                   autoComplete={field.autoComplete}
                   placeholder={field.placeholder}
                   value={formData[field.id] || ''}
@@ -193,7 +233,7 @@ export default function TeacherRegistration() {
 
           {/* Birth date picker */}
           <label className="teacher-field">
-            <span className="teacher-field-label">დაბადების თარიღი</span>
+            <span className="teacher-field-label">{"\u10D3\u10D0\u10D1\u10D0\u10D3\u10D4\u10D1\u10D8\u10E1 \u10D7\u10D0\u10E0\u10D8\u10E6\u10D8"}</span>
             <span className="teacher-field-input" style={{ borderColor: errors.birthDate ? '#ff4444' : undefined }}>
               <img className="teacher-field-image" src={ASSETS.calendar} alt="" aria-hidden="true" />
               <input
@@ -215,54 +255,97 @@ export default function TeacherRegistration() {
             )}
           </label>
 
-          {/* Lesson duration dropdown */}
-          <label className="teacher-field">
-            <span className="teacher-field-label">გაკვეთილის ხანგრძლივობა</span>
-            <span className="teacher-field-input" style={{ borderColor: errors.lessonDuration ? '#ff4444' : undefined }}>
-              <img className="teacher-field-image" src={ASSETS.clock} alt="" aria-hidden="true" />
-              <select
-                id="lessonDuration"
-                name="lessonDuration"
-                value={formData.lessonDuration || ''}
-                onChange={handleInputChange}
-                style={{ flex: 1, border: 0, outline: 0, background: 'transparent', fontSize: '14px', color: formData.lessonDuration ? '#333' : '#8e8e8e', cursor: 'pointer', appearance: 'none', WebkitAppearance: 'none' }}
-              >
-                {DURATION_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-              <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: '18px', height: '18px', flexShrink: 0, color: '#8e8e8e' }}>
-                <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </span>
-            {errors.lessonDuration && (
+          {/* Teaching type pill buttons */}
+          <div className="teacher-field">
+            <span className="teacher-field-label">{"\u10E1\u10EC\u10D0\u10D5\u10DA\u10D4\u10D1\u10D8\u10E1 \u10E2\u10D8\u10DE\u10D8"}</span>
+            <div className="teacher-pill-group">
+              {TEACHING_TYPE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className={`teacher-pill${formData.teachingType === opt.value ? ' teacher-pill--active' : ''}`}
+                  onClick={() => handlePillSelect('teachingType', opt.value)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            {errors.teachingType && (
               <span style={{ color: '#ff4444', fontSize: '12px', marginTop: '4px' }}>
-                {errors.lessonDuration}
+                {errors.teachingType}
               </span>
             )}
+          </div>
+
+          {/* Car type pill buttons */}
+          <div className="teacher-field">
+            <span className="teacher-field-label">{"\u10DB\u10D0\u10DC\u10E5\u10D0\u10DC\u10D8\u10E1 \u10E2\u10D8\u10DE\u10D8"}</span>
+            <div className="teacher-pill-group">
+              {CAR_TYPE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className={`teacher-pill${formData.carType === opt.value ? ' teacher-pill--active' : ''}`}
+                  onClick={() => handlePillSelect('carType', opt.value)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            {errors.carType && (
+              <span style={{ color: '#ff4444', fontSize: '12px', marginTop: '4px' }}>
+                {errors.carType}
+              </span>
+            )}
+          </div>
+
+          {/* Lesson duration with "წუთი" suffix */}
+          <label className="teacher-field">
+            <span className="teacher-field-label">{"\u10D2\u10D0\u10D9\u10D5\u10D4\u10D7\u10D8\u10DA\u10D8\u10E1 \u10EE\u10D0\u10DC\u10D2\u10EB\u10DA\u10D8\u10D5\u10DD\u10D1\u10D0"}</span>
+            <span className="teacher-field-input">
+              <img className="teacher-field-image" src={ASSETS.clock} alt="" aria-hidden="true" />
+              <input
+                id="lessonDuration"
+                name="lessonDuration"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder=""
+                value={formData.lessonDuration || ''}
+                onChange={handleInputChange}
+              />
+              <span style={{ color: '#8e8e8e', fontSize: '14px', flexShrink: 0 }}>{"\u10EC\u10E3\u10D7\u10D8"}</span>
+            </span>
           </label>
 
+          {/* Price fields */}
           <div className="teacher-pricing-grid">
             {PRICE_FIELDS.map((field) => (
               <label key={field.id} className="teacher-field">
                 <span className="teacher-field-label">{field.label}</span>
-                <span className="teacher-field-input">
+                <span className="teacher-field-input" style={{ borderColor: errors[field.id] ? '#ff4444' : undefined }}>
                   <img className="teacher-field-image" src={field.icon} alt="" aria-hidden="true" />
                   <input
                     id={field.id}
                     name={field.id}
                     type="text"
+                    inputMode="numeric"
                     autoComplete="off"
                     value={formData[field.id] || ''}
                     onChange={handleInputChange}
                   />
                 </span>
+                {errors[field.id] && (
+                  <span style={{ color: '#ff4444', fontSize: '12px', marginTop: '4px' }}>
+                    {errors[field.id]}
+                  </span>
+                )}
               </label>
             ))}
           </div>
 
           <label className="teacher-field">
-            <span className="teacher-field-label">ახალი პაროლი</span>
+            <span className="teacher-field-label">{"\u10DE\u10D0\u10E0\u10DD\u10DA\u10D8"}</span>
             <span className="teacher-field-input" style={{ borderColor: errors.password ? '#ff4444' : undefined }}>
               <img className="teacher-field-image" src={ASSETS.key} alt="" aria-hidden="true" />
               <input
@@ -283,7 +366,7 @@ export default function TeacherRegistration() {
           </label>
 
           <label className="teacher-field">
-            <span className="teacher-field-label">გაიმეორე პაროლი</span>
+            <span className="teacher-field-label">{"\u10D2\u10D0\u10D8\u10DB\u10D4\u10DD\u10E0\u10D4\u10D7 \u10DE\u10D0\u10E0\u10DD\u10DA\u10D8"}</span>
             <span className="teacher-field-input" style={{ borderColor: errors.confirmPassword ? '#ff4444' : undefined }}>
               <img className="teacher-field-image" src={ASSETS.key} alt="" aria-hidden="true" />
               <input

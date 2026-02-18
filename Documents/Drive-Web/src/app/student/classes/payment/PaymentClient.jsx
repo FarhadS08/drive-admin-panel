@@ -118,12 +118,6 @@ function DuePaymentModal({ amount, onClose, onConfirm, loading, error }) {
         <h2 id="payment-problem-title">
           გადახდის <span>დეტალები:</span>
         </h2>
-        <p className="student-payment-problem-copy">
-          გაკვეთილის თანხას ადევყევი ინსტრუქტორს პირადად!
-          <br />
-          ჩვენთან იხდი მხოლოდ დაჯავშნის საკომისიოს!
-        </p>
-        <p className="student-payment-problem-meta">გაკვეთილების რაოდენობა:</p>
         <p className="student-payment-problem-amount">
           ჯამში:
           <span>{amount} GEL</span>
@@ -159,6 +153,9 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
   const normalizedSlots = (slots || '').split(',').filter(Boolean);
   const count = normalizedSlots.length;
   const commission = 5 * (count || 1); // Commission per slot
+  const teacherPrice = teacher?.cityPrice || teacher?.price || 40;
+  const lessonTotal = teacherPrice * (count || 1);
+  const studentTotal = lessonTotal + commission;
 
   const bookingDate = date || searchParams.get('date') || new Date().toISOString().split('T')[0];
 
@@ -214,10 +211,12 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       return { success: false, error: 'გთხოვთ აირჩიოთ მინიმუმ ერთი დრო' };
     }
 
-    // Validate booking date is not in the past
-    const today = new Date().toISOString().split('T')[0];
-    if (bookingDate < today) {
-      return { success: false, error: 'გასულ თარიღზე ვერ დაჯავშნით' };
+    // Validate booking date is at least tomorrow
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const minDate = tomorrow.toISOString().split('T')[0];
+    if (bookingDate < minDate) {
+      return { success: false, error: 'დაჯავშნა შესაძლებელია მხოლოდ ხვალიდან' };
     }
 
     // Use the teacher's Auth UID to ensure bookings match the teacher's login
@@ -467,7 +466,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
 
       {dueModalOpen ? (
         <DuePaymentModal
-          amount={commission}
+          amount={studentTotal}
           onClose={() => { setDueModalOpen(false); setBookingError(''); }}
           onConfirm={finalizePayment}
           loading={loading}
