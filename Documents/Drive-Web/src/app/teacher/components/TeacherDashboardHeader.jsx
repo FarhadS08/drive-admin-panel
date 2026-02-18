@@ -48,7 +48,38 @@ function UserIcon() {
   );
 }
 
-export default function TeacherDashboardHeader({ navItems, searchId = "teacher-dashboard-search" }) {
+function CalendarCheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="m9 16 2 2 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const MENU_ITEMS = [
+  { label: 'მთავარი', icon: HomeIcon, href: '/teacher/home', key: 'home' },
+  { label: 'განრიგი', icon: CalendarCheckIcon, href: '/teacher/availability', key: 'availability' },
+  { label: 'გეგმები', icon: BookmarkIcon, href: '/teacher/plans', key: 'plans' },
+  { label: 'ისტორიები', icon: HistoryIcon, href: '/teacher/history', key: 'history' },
+  { label: 'პარამეტრები', icon: GearIcon, href: '/teacher/settings', key: 'settings' },
+  { label: 'პოლიტიკა', icon: ShieldIcon, href: '/teacher/terms', key: 'terms' },
+];
+
+export default function TeacherDashboardHeader({ activePage, searchId = "teacher-dashboard-search" }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const menuItems = MENU_ITEMS.map((item) => ({
+    ...item,
+    active: item.key === activePage,
+  }));
+
+  const actionItems = [
+    { label: 'შეტყობინებები', href: '/teacher/notifications', icon: null },
+    { label: 'გადახდები', href: '/teacher/payments', icon: CartIcon },
+    { label: 'პროფილი', href: '/teacher/profile', icon: UserIcon },
+  ];
   return (
     <>
       <header className="teacher-dashboard-topbar">
@@ -63,7 +94,7 @@ export default function TeacherDashboardHeader({ navItems, searchId = "teacher-d
 
         <nav className="teacher-dashboard-actions" aria-label="User actions">
           <NotificationBell notificationsHref="/teacher/notifications" />
-          <a href="#" className="teacher-dashboard-action-link">
+          <a href="/teacher/payments" className="teacher-dashboard-action-link">
             <CartIcon />
             <span>გადახდები</span>
           </a>

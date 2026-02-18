@@ -1847,6 +1847,101 @@ img {
   justify-content: center;
 }
 
+/* Teacher Payments Page */
+.teacher-payments-page {
+  background: #f1f1f2;
+}
+
+.teacher-payments-content {
+  width: min(520px, calc(100vw - 48px));
+  margin: 24px auto 40px;
+}
+
+.teacher-payments-title {
+  margin: 0 0 4px;
+  color: #2a2a2a;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.teacher-payments-subtitle {
+  margin: 0 0 24px;
+  color: #666;
+  font-size: 14px;
+}
+
+.teacher-payments-message {
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.teacher-payments-error {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.teacher-payments-success {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.teacher-payments-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.teacher-payments-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.teacher-payments-field span {
+  font-size: 13px;
+  color: #666;
+  font-weight: 500;
+}
+
+.teacher-payments-field input,
+.teacher-payments-field select {
+  height: 48px;
+  border-radius: 12px;
+  border: none;
+  background: #e5e6e9;
+  padding: 0 16px;
+  font-size: 15px;
+  font-family: "Poppins", "Noto Sans Georgian", sans-serif;
+  color: #1e1e1e;
+  outline: none;
+}
+
+.teacher-payments-field input:focus,
+.teacher-payments-field select:focus {
+  box-shadow: 0 0 0 2px var(--brand, #2323b6);
+}
+
+.teacher-payments-submit {
+  margin-top: 8px;
+  height: 48px;
+  border-radius: 999px;
+  border: none;
+  background: var(--brand, #2323b6);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: "Poppins", "Noto Sans Georgian", sans-serif;
+}
+
+.teacher-payments-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .teacher-terms-page {
   background: #f1f1f2;
 }
@@ -6008,6 +6103,15 @@ img {
     width: min(320px, 100%);
     height: 52px;
     font-size: 16px;
+  }
+
+  .teacher-payments-content {
+    width: calc(100vw - 32px);
+    margin: 16px auto 32px;
+  }
+
+  .teacher-payments-title {
+    font-size: 18px;
   }
 
   .teacher-profile-page-content {
