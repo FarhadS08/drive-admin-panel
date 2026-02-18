@@ -42,7 +42,7 @@ export async function POST(request) {
       // Send verification email via Resend
       try {
         const { data, error } = await resend.emails.send({
-          from: 'DriveNet <onboarding@resend.dev>',
+          from: 'DriveNet <noreply@drivenet.space>',
           to: [email],
           subject: 'DriveNet - ვერიფიკაციის კოდი',
           html: `
