@@ -125,10 +125,9 @@ export default function TeacherDashboardHeader({ activePage, searchId = "teacher
 
   const actionItems = [
     { label: 'შეტყობინებები', href: '/teacher/notifications', icon: null },
-    { label: 'გადახდები', href: '#', icon: CartIcon },
+    { label: 'გადახდები', href: '/teacher/payments', icon: CartIcon },
     { label: 'პროფილი', href: '/teacher/profile', icon: UserIcon },
   ];
-
   return (
     <>
       <header className="teacher-dashboard-topbar">
@@ -140,7 +139,7 @@ export default function TeacherDashboardHeader({ activePage, searchId = "teacher
 
         <nav className="teacher-dashboard-actions desktop-only" aria-label="User actions">
           <NotificationBell notificationsHref="/teacher/notifications" />
-          <a href="#" className="teacher-dashboard-action-link">
+          <a href="/teacher/payments" className="teacher-dashboard-action-link">
             <CartIcon />
             <span>გადახდები</span>
           </a>
