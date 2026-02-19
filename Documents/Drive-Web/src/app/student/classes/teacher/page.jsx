@@ -124,7 +124,7 @@ function TeacherDetailContent() {
 
         <div className="student-booking-grid">
           <div className="student-booking-column">
-            <DetailField label="მდებარეობა" value={resolvedCity} iconComponent={PinIcon} />
+            <DetailField label="მისამართი" value={teacher.streetAddress || resolvedCity} iconComponent={PinIcon} />
             <DetailField
               label="გაკვეთილის ხანგრძლივობა"
               value={`${teacher.duration || teacher.lessonDuration || 45} წუთი`}

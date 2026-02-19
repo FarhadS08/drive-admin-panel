@@ -6,11 +6,11 @@ import { useRouter } from "next/navigation";
 const CITY_OPTIONS = [
   "თბილისი",
   "რუსთავი",
+  "თელავი",
   "გორი",
-  "ქუთაისი",
-  "ბათუმი",
+  "ახალციხე",
   "ფოთი",
-  "ზუგდიდი"
+  "ბათუმი"
 ];
 
 function ManualIcon() {
