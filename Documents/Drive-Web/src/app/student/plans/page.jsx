@@ -112,7 +112,8 @@ function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
   const [availableTimes, setAvailableTimes] = useState([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
 
-  const bookingDate = new Date(`${booking.date}T${booking.times?.[0] || '09:00'}`);
+  const cancelTime = booking.selectedTime || booking.times?.[0];
+  const bookingDate = new Date(`${booking.date}T${cancelTime || '09:00'}`);
   const now = new Date();
   const hoursUntil = (bookingDate - now) / (1000 * 60 * 60);
   const canRefund = hoursUntil >= 24;
@@ -163,7 +164,7 @@ function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
         <div className="student-booking-modal-details">
           <p><strong>ინსტრუქტორი:</strong> {booking.teacherName}</p>
           <p><strong>თარიღი:</strong> {booking.date}</p>
-          <p><strong>დრო:</strong> {booking.times?.join(', ')}</p>
+          <p><strong>დრო:</strong> {cancelTime}</p>
           <p><strong>ტიპი:</strong> {booking.classType === 'training' ? 'მოედანი' : 'ქალაქი'}</p>
         </div>
 
@@ -178,7 +179,7 @@ function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
             </button>
             <button
               className="student-booking-modal-btn student-booking-modal-btn-cancel"
-              onClick={() => onCancel(booking.bookingId)}
+              onClick={() => onCancel(booking.bookingId, cancelTime)}
               disabled={loading}
             >
               {loading ? 'იტვირთება...' : 'გაუქმება'}
@@ -278,7 +279,7 @@ export default function StudentPlansPage() {
     }
   }, [user, authLoading]);
 
-  const handleCancelBooking = async (bookingId) => {
+  const handleCancelBooking = async (bookingId, cancelTime) => {
     if (!confirm('დარწმუნებული ხართ, რომ გსურთ გაკვეთილის გაუქმება?')) return;
     setActionLoading(true);
     try {
@@ -288,6 +289,7 @@ export default function StudentPlansPage() {
         body: JSON.stringify({
           bookingId,
           action: 'cancel',
+          cancelTime,
           userId: user.uid,
           userRole: 'student',
         }),
@@ -352,16 +354,22 @@ export default function StudentPlansPage() {
     .filter((b) => b.date === selectedDay.date)
     .forEach((booking) => {
       booking.times?.forEach((time) => {
-        const endHour = String(Number(time.slice(0, 2)) + 1).padStart(2, '0');
+        const duration = booking.lessonDuration || 60;
+        const startH = Number(time.slice(0, 2));
+        const startM = Number(time.slice(3, 5));
+        const totalMin = startH * 60 + startM + duration;
+        const endH = String(Math.floor(totalMin / 60)).padStart(2, '0');
+        const endM = String(totalMin % 60).padStart(2, '0');
         schedule[time] = {
           title: booking.classType === 'training' ? 'მოედნის გაკვეთილი' : 'ქალაქის გაკვეთილი',
-          range: `${time}-${endHour}:00`,
+          range: `${time}-${endH}:${endM}`,
           type: booking.classType === 'training' ? 'field' : 'city',
           teacherName: booking.teacherName || booking.relatedUserName,
           bookingId: booking.id,
           teacherId: booking.teacherId,
           date: booking.date,
           times: booking.times,
+          selectedTime: time,
           classType: booking.classType,
           status: booking.status,
         };

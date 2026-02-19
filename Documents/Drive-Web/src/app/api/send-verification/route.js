@@ -45,6 +45,7 @@ export async function POST(request) {
           from: 'DriveNet <noreply@drivenet.space>',
           to: [email],
           subject: 'DriveNet - ვერიფიკაციის კოდი',
+          text: `DriveNet - ვერიფიკაციის კოდი\n\nთქვენი ვერიფიკაციის კოდია: ${code}\n\nკოდი ვალიდურია 10 წუთის განმავლობაში.\n\nთუ თქვენ არ მოითხოვეთ ეს კოდი, გთხოვთ უგულებელყოთ ეს ელფოსტა.`,
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
               <h1 style="color: #333; text-align: center;">DriveNet</h1>

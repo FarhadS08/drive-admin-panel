@@ -64,9 +64,10 @@ export async function PUT(request) {
 
     // Additional fields allowed on teachers/instructors collections
     const teacherAllowedFields = [
-      'carType', 'teachingType', 'streetAddress', 'lessonDuration',
-      'cityPrice', 'fieldPrice', 'morningPrice',
-      'price', 'gears', 'classTypes', 'about', 'isAvailable', 'isWorking'
+      'carType', 'carBrand', 'carModel', 'teachingType', 'streetAddress',
+      'lessonDuration', 'cityPrice', 'fieldPrice', 'morningPrice',
+      'price', 'gears', 'classTypes', 'about', 'isAvailable', 'isWorking',
+      'bankDetails'
     ];
 
     const userSanitized = {};

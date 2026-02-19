@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 const DEFAULT_TIMES = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
@@ -77,7 +77,7 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
   const [teacher, setTeacher] = useState(null);
   const [days] = useState(getNextDays(8));
   const [selectedDay, setSelectedDay] = useState(days[0]);
-  const [selectedTimes, setSelectedTimes] = useState([]);
+  const [selectedSlots, setSelectedSlots] = useState({});
   const [availableTimes, setAvailableTimes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [slotError, setSlotError] = useState('');
@@ -128,26 +128,43 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
     fetchSlots();
   }, [teacherId, selectedDay.date]);
 
-  const quantity = selectedTimes.length;
+  // Selected times for the currently viewed day
+  const selectedTimesForDay = selectedSlots[selectedDay.date] || [];
 
-  const slotRanges = useMemo(() => {
-    return [...selectedTimes]
-      .sort()
-      .map((time) => `${time}-${String(Number(time.slice(0, 2)) + 1).padStart(2, '0')}:00`);
-  }, [selectedTimes]);
+  // Total quantity across all days
+  const quantity = Object.values(selectedSlots).reduce((sum, times) => sum + times.length, 0);
 
   const handleToggle = (time) => {
-    setSelectedTimes((prev) =>
-      prev.includes(time) ? prev.filter((item) => item !== time) : [...prev, time]
-    );
+    setSelectedSlots((prev) => {
+      const dayKey = selectedDay.date;
+      const current = prev[dayKey] || [];
+      const updated = current.includes(time)
+        ? current.filter((t) => t !== time)
+        : [...current, time];
+
+      if (updated.length === 0) {
+        const { [dayKey]: _, ...rest } = prev;
+        return rest;
+      }
+      return { ...prev, [dayKey]: updated };
+    });
   };
 
   const goToPayment = () => {
     if (!quantity) return;
     const resolvedTeacherId = teacher?.id || teacherId;
     const resolvedCity = city || teacher?.city || '';
+
+    // Build bookings data: { date: ["09:00-10:00", "11:00-12:00"], ... }
+    const bookingsData = {};
+    for (const [date, times] of Object.entries(selectedSlots)) {
+      bookingsData[date] = [...times]
+        .sort()
+        .map((time) => `${time}-${String(Number(time.slice(0, 2)) + 1).padStart(2, '0')}:00`);
+    }
+
     router.push(
-      `/student/classes/payment?teacherId=${encodeURIComponent(resolvedTeacherId)}&classType=${encodeURIComponent(classType)}&gear=${encodeURIComponent(gear)}&city=${encodeURIComponent(resolvedCity)}&date=${selectedDay.date}&slots=${encodeURIComponent(slotRanges.join(','))}`
+      `/student/classes/payment?teacherId=${encodeURIComponent(resolvedTeacherId)}&classType=${encodeURIComponent(classType)}&gear=${encodeURIComponent(gear)}&city=${encodeURIComponent(resolvedCity)}&bookings=${encodeURIComponent(JSON.stringify(bookingsData))}`
     );
   };
 
@@ -159,20 +176,21 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
         </h1>
 
         <div className="student-booking-schedule-days">
-          {days.map((day) => (
-            <button
-              key={day.date}
-              type="button"
-              className={`student-booking-schedule-day ${selectedDay.date === day.date ? 'is-active' : ''}`}
-              onClick={() => {
-                setSelectedDay(day);
-                setSelectedTimes([]);
-              }}
-            >
-              <span>{day.label}</span>
-              <strong>{day.day}</strong>
-            </button>
-          ))}
+          {days.map((day) => {
+            const dayCount = (selectedSlots[day.date] || []).length;
+            return (
+              <button
+                key={day.date}
+                type="button"
+                className={`student-booking-schedule-day ${selectedDay.date === day.date ? 'is-active' : ''} ${dayCount > 0 ? 'has-selections' : ''}`}
+                onClick={() => setSelectedDay(day)}
+              >
+                <span>{day.label}</span>
+                <strong>{day.day}</strong>
+                {dayCount > 0 && <span className="student-booking-schedule-day-badge">{dayCount}</span>}
+              </button>
+            );
+          })}
         </div>
 
         <div className="student-booking-schedule-toolbar">
@@ -196,13 +214,13 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
             <TimeColumn
               times={LEFT_TIMES}
               availableTimes={availableTimes}
-              selectedTimes={selectedTimes}
+              selectedTimes={selectedTimesForDay}
               onToggle={handleToggle}
             />
             <TimeColumn
               times={RIGHT_TIMES}
               availableTimes={availableTimes}
-              selectedTimes={selectedTimes}
+              selectedTimes={selectedTimesForDay}
               onToggle={handleToggle}
             />
           </div>

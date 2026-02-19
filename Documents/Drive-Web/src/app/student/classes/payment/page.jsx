@@ -14,6 +14,7 @@ export default function StudentPaymentPage({ searchParams }) {
   const classType = readParam(searchParams?.classType, "city");
   const gear = readParam(searchParams?.gear, "manual");
   const city = readParam(searchParams?.city);
+  const bookings = readParam(searchParams?.bookings);
 
   return (
     <PaymentClient
@@ -23,6 +24,7 @@ export default function StudentPaymentPage({ searchParams }) {
       classType={classType}
       gear={gear}
       city={city}
+      bookings={bookings}
     />
   );
 }

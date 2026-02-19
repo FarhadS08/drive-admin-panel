@@ -113,7 +113,16 @@ function RecentBookings({ bookings }) {
           <div className="teacher-history-text">
             <h4>{booking.studentName || 'სტუდენტი'}</h4>
             <p>
-              {booking.date}; {booking.time || '00:00'}
+              {booking.date}; {(() => {
+                const t = booking.times?.[0] || booking.time || '00:00';
+                const dur = booking.lessonDuration || 60;
+                const sH = Number(t.slice(0, 2));
+                const sM = Number(t.slice(3, 5));
+                const total = sH * 60 + sM + dur;
+                const eH = String(Math.floor(total / 60)).padStart(2, '0');
+                const eM = String(total % 60).padStart(2, '0');
+                return `${t}-${eH}:${eM}`;
+              })()}
             </p>
           </div>
           <span className={`teacher-history-price ${booking.status === 'confirmed' ? 'is-green' : 'is-blue'}`}>
