@@ -108,9 +108,8 @@ export async function processPayment({
   method,
   cardLastFour,
 }) {
-  // Calculate commission (e.g., 10%)
-  const commissionRate = 0.10;
-  const commission = amount * commissionRate;
+  // Fixed platform commission of 5 GEL per lesson
+  const commission = 5;
   const teacherAmount = amount - commission;
 
   // Simulate payment processing

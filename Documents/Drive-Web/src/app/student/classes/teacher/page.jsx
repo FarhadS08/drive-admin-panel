@@ -146,7 +146,7 @@ function TeacherDetailContent() {
             />
             <DetailField
               label="გაკვეთილის ღირებულება"
-              value={`${teacher.price || teacher.cityPrice || 40} ლარი`}
+              value={`${teacher.price || ((teacher.cityPrice || 40) + 5)} ლარი`}
               icon={ASSETS.iconCalendar}
             />
           </div>

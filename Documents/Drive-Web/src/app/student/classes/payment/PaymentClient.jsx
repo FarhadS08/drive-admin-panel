@@ -172,10 +172,12 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
     return Object.values(bookingsMap).reduce((sum, ranges) => sum + ranges.length, 0);
   }, [bookingsMap]);
 
-  const commission = 5 * (count || 1);
-  const teacherPrice = teacher?.cityPrice || teacher?.price || 40;
-  const lessonTotal = teacherPrice * (count || 1);
-  const studentTotal = lessonTotal + commission;
+  // Price from API already includes the 5 GEL platform commission
+  const pricePerSlot = teacher?.price || ((teacher?.cityPrice || 40) + 5);
+  const studentTotal = pricePerSlot * (count || 1);
+
+  // Build "back to schedule" URL preserving all booking context
+  const scheduleUrl = `/student/classes/schedule?teacherId=${encodeURIComponent(teacherId)}&classType=${encodeURIComponent(classType || 'city')}&gear=${encodeURIComponent(gear || 'manual')}&city=${encodeURIComponent(city || '')}`;
 
   const [cards, setCards] = useState(INITIAL_CARDS);
   const [selectedCard, setSelectedCard] = useState(INITIAL_CARDS[0].id);
@@ -183,6 +185,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
   const [dueModalOpen, setDueModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [bookingError, setBookingError] = useState('');
+  const [paymentFailed, setPaymentFailed] = useState(false);
   const submittedRef = useRef(false); // Guards against double-submit across re-renders
   const idempotencyKeyRef = useRef(null); // Unique key per booking attempt
 
@@ -261,8 +264,8 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
             classType: classType || 'city',
             gear: gear || 'manual',
             city: city || teacher?.city || '',
-            price: teacher?.cityPrice || teacher?.price || 40,
-            totalPrice: (teacher?.cityPrice || teacher?.price || 40) * times.length,
+            price: pricePerSlot,
+            totalPrice: pricePerSlot * times.length,
             paymentMethod: selected?.brand || 'card',
             cardLastFour: selected?.label?.slice(-4) || '****',
           }),
@@ -291,11 +294,15 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
     submittedRef.current = true;
     setLoading(true);
     setBookingError('');
+    setPaymentFailed(false);
 
     try {
       // Simulate payment failure for BOG card
       if (selected.id === 'bog-1245') {
-        router.push(`/student/classes/payment/fail?amount=${commission}`);
+        submittedRef.current = false;
+        setPaymentFailed(true);
+        setBookingError('გადახდა უარყოფილია. სცადეთ სხვა ბარათით.');
+        setDueModalOpen(false);
         return;
       }
 
@@ -305,7 +312,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       if (result.success) {
         idempotencyKeyRef.current = null; // Reset for future bookings
         router.push(
-          `/student/classes/payment/success?amount=${commission}&teacherId=${encodeURIComponent(resolvedTeacherId)}&bookingId=${result.bookingId}`
+          `/student/classes/payment/success?amount=${studentTotal}&teacherId=${encodeURIComponent(resolvedTeacherId)}&bookingId=${result.bookingId}`
         );
       } else if (result.slotTaken) {
         // Slot was taken by another student — show inline error, allow retry with different slot
@@ -313,12 +320,20 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
         idempotencyKeyRef.current = null; // Need fresh key for different slot selection
         setBookingError(result.error);
       } else {
-        router.push(`/student/classes/payment/fail?amount=${commission}&error=${encodeURIComponent(result.error || '')}`);
+        // Payment or booking failed — show inline error, allow retry
+        submittedRef.current = false;
+        idempotencyKeyRef.current = null;
+        setPaymentFailed(true);
+        setBookingError(result.error || 'გადახდა ვერ მოხერხდა. სცადეთ თავიდან.');
+        setDueModalOpen(false);
       }
     } catch (error) {
       console.error('Payment error:', error);
-      submittedRef.current = false; // Allow retry after failure
-      router.push(`/student/classes/payment/fail?amount=${commission}`);
+      submittedRef.current = false;
+      idempotencyKeyRef.current = null;
+      setPaymentFailed(true);
+      setBookingError('გადახდა ვერ მოხერხდა. სცადეთ თავიდან.');
+      setDueModalOpen(false);
     } finally {
       setLoading(false);
     }
@@ -352,6 +367,28 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       <section className="student-payment-panel">
         <h1>გადახდის მეთოდები:</h1>
 
+        {paymentFailed && (
+          <div style={{
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            borderRadius: '8px',
+            padding: '16px',
+            marginBottom: '16px',
+            textAlign: 'center',
+          }}>
+            <div style={{ fontSize: '32px', marginBottom: '8px' }}>×</div>
+            <p style={{ color: '#dc2626', fontWeight: 600, margin: '0 0 4px' }}>
+              გადახდა წარუმატებლად დასრულდა!
+            </p>
+            <p style={{ color: '#7f1d1d', fontSize: '14px', margin: '0 0 12px' }}>
+              {bookingError}
+            </p>
+            <p style={{ color: '#666', fontSize: '13px', margin: 0 }}>
+              აირჩიეთ სხვა ბარათი და სცადეთ თავიდან
+            </p>
+          </div>
+        )}
+
         <div className="student-payment-cards">
           {cards.map((card) => (
             <button
@@ -377,10 +414,24 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
           type="button"
           className="student-payment-submit"
           disabled={loading}
-          onClick={() => setDueModalOpen(true)}
+          onClick={() => { setPaymentFailed(false); setBookingError(''); setDueModalOpen(true); }}
         >
           {loading ? 'მუშავდება...' : 'გადახდა'}
         </button>
+
+        <a
+          href={scheduleUrl}
+          style={{
+            display: 'block',
+            textAlign: 'center',
+            marginTop: '12px',
+            color: '#666',
+            fontSize: '14px',
+            textDecoration: 'none',
+          }}
+        >
+          ← განრიგზე დაბრუნება
+        </a>
       </section>
 
       {addCardOpen ? (
