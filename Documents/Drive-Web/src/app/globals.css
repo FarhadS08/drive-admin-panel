@@ -534,7 +534,7 @@ img {
 
 .teacher-register-page {
   min-height: 100vh;
-  background: #f3f3f4;
+  background: #ffffff;
   padding: 36px 24px 48px;
   display: flex;
   justify-content: center;
@@ -706,7 +706,7 @@ img {
 
 .city-step-page {
   min-height: 100vh;
-  background: #efeff0;
+  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -906,7 +906,7 @@ img {
 
 .teacher-doc-page {
   min-height: 100vh;
-  background: #efeff0;
+  background: #ffffff;
   padding: 46px 18px 70px;
   display: flex;
   justify-content: center;
@@ -1151,7 +1151,7 @@ img {
 
 .contract-page {
   min-height: 100vh;
-  background: #f1f1f2;
+  background: #ffffff;
   padding: 56px 24px 70px;
   display: flex;
   justify-content: center;
@@ -1280,7 +1280,7 @@ img {
 
 .teacher-dashboard-page {
   min-height: 100vh;
-  background: #f1f1f2;
+  background: #ffffff;
 }
 
 .teacher-dashboard-topbar {
@@ -1668,7 +1668,7 @@ img {
 }
 
 .teacher-history-page {
-  background: #f1f1f2;
+  background: #ffffff;
 }
 
 .teacher-history-screen {
@@ -1813,7 +1813,7 @@ img {
 }
 
 .teacher-settings-page {
-  background: #f1f1f2;
+  background: #ffffff;
 }
 
 .teacher-settings-content {
@@ -1914,7 +1914,7 @@ img {
 
 /* Teacher Payments Page */
 .teacher-payments-page {
-  background: #f1f1f2;
+  background: #ffffff;
 }
 
 .teacher-payments-content {
@@ -2008,7 +2008,7 @@ img {
 }
 
 .teacher-terms-page {
-  background: #f1f1f2;
+  background: #ffffff;
 }
 
 .teacher-terms-content {
@@ -2065,7 +2065,7 @@ img {
 }
 
 .teacher-profile-page {
-  background: #f1f1f2;
+  background: #ffffff;
 }
 
 .teacher-profile-page-content {
@@ -2561,7 +2561,7 @@ img {
 
 .student-home-page {
   min-height: 100vh;
-  background: #f3f3f4;
+  background: #ffffff;
   overflow-x: hidden;
 }
 
@@ -2800,7 +2800,7 @@ img {
 }
 
 .student-plans-page {
-  background: #f3f3f4;
+  background: #ffffff;
 }
 
 .student-plans-content {
@@ -2956,7 +2956,7 @@ img {
 }
 
 .teacher-plans-page {
-  background: #f1f1f2;
+  background: #ffffff;
 }
 
 .teacher-plans-content {
@@ -2970,7 +2970,7 @@ img {
 }
 
 .student-settings-page {
-  background: #f3f3f4;
+  background: #ffffff;
 }
 
 .student-settings-content {
@@ -3080,7 +3080,7 @@ img {
 
 .student-class-mode-page {
   min-height: 100vh;
-  background: #f3f3f4;
+  background: #ffffff;
   display: flex;
   justify-content: center;
   padding: 70px 24px 80px;
@@ -3239,7 +3239,7 @@ img {
 
 .student-teacher-list-page {
   min-height: 100vh;
-  background: #f3f3f4;
+  background: #ffffff;
   padding: 68px 24px 88px;
   display: flex;
   justify-content: center;
@@ -3382,7 +3382,7 @@ img {
 
 .student-booking-page {
   min-height: 100vh;
-  background: #f3f3f4;
+  background: #ffffff;
   padding: 48px 24px 86px;
   display: flex;
   justify-content: center;
@@ -3714,7 +3714,7 @@ img {
 
 .student-payment-page {
   min-height: 100vh;
-  background: #f3f3f4;
+  background: #ffffff;
   padding: 66px 24px 82px;
   display: flex;
   justify-content: center;
@@ -4052,7 +4052,7 @@ img {
 
 .student-payment-result-page {
   min-height: 100vh;
-  background: #f3f3f4;
+  background: #ffffff;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -4269,7 +4269,7 @@ img {
 }
 
 .student-history-page {
-  background: #f3f3f4;
+  background: #ffffff;
 }
 
 .student-history-content {
@@ -4386,7 +4386,7 @@ img {
 }
 
 .student-profile-page {
-  background: #f3f3f4;
+  background: #ffffff;
 }
 
 .student-profile-content {
@@ -4518,7 +4518,7 @@ img {
 }
 
 .student-profile-v2-page {
-  background: #f3f3f4;
+  background: #ffffff;
 }
 
 .student-profile-v2-content {
@@ -4712,7 +4712,7 @@ img {
 
 .student-profile-edit-page {
   min-height: 100vh;
-  background: #f3f3f4;
+  background: #ffffff;
   padding: 52px 24px 78px;
   display: flex;
   justify-content: center;
@@ -4873,7 +4873,7 @@ img {
 }
 
 .student-terms-page {
-  background: #f3f3f4;
+  background: #ffffff;
 }
 
 .student-terms-content {
