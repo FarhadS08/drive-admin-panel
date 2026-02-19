@@ -39,6 +39,13 @@ export default function StudentDashboardHeader({ activePage }) {
   return (
     <>
       <header className="student-home-topbar">
+        <BurgerMenu
+          menuItems={menuItems}
+          actionItems={ACTION_ITEMS}
+          isOpen={menuOpen}
+          onToggle={setMenuOpen}
+        />
+
         <a className="student-home-logo" href="/student/home">
           <img src="/logo.png" alt="Drive" />
         </a>
@@ -57,12 +64,9 @@ export default function StudentDashboardHeader({ activePage }) {
           </a>
         </nav>
 
-        <BurgerMenu
-          menuItems={menuItems}
-          actionItems={ACTION_ITEMS}
-          isOpen={menuOpen}
-          onToggle={setMenuOpen}
-        />
+        <div className="mobile-notification-bell">
+          <NotificationBell notificationsHref="/student/notifications" />
+        </div>
       </header>
 
       <nav className="student-home-menu desktop-only" aria-label="Main navigation">
