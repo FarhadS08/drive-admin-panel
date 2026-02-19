@@ -2,10 +2,9 @@ import { NextResponse } from 'next/server';
 import { collection, query, where, getDocs, doc, getDoc, setDoc, deleteDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { verifyAuthToken } from '@/lib/authVerify';
+import { DEFAULT_TIMES } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
-
-const DEFAULT_TIMES = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
 
 // GET available slots for a teacher on a specific date
 export async function GET(request) {
@@ -71,15 +70,18 @@ export async function GET(request) {
     const slotsSnap = await getDocs(slotsQuery);
 
     const bookedTimes = new Set();
+    const unavailableTimes = new Set();
     slotsSnap.docs.forEach((doc) => {
       const data = doc.data();
       if (data.status === 'booked') {
         bookedTimes.add(data.time);
+      } else if (data.status === 'unavailable') {
+        unavailableTimes.add(data.time);
       }
     });
 
-    // Filter out booked times
-    const finalAvailableTimes = availableTimes.filter((time) => !bookedTimes.has(time));
+    // Filter out booked and unavailable times
+    const finalAvailableTimes = availableTimes.filter((time) => !bookedTimes.has(time) && !unavailableTimes.has(time));
 
     return NextResponse.json({
       success: true,

@@ -114,7 +114,8 @@ export async function getTeacherBookings(teacherId, status = null) {
 export async function getUpcomingBookings(teacherId) {
   ensureDb();
   try {
-    const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD format
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
     const bookingsRef = collection(db, 'bookings');
     const q = query(
@@ -150,7 +151,7 @@ export async function getBookingHistory(teacherId, daysBack = 30) {
   try {
     const pastDate = new Date();
     pastDate.setDate(pastDate.getDate() - daysBack);
-    const pastDateStr = pastDate.toISOString().split('T')[0];
+    const pastDateStr = `${pastDate.getFullYear()}-${String(pastDate.getMonth() + 1).padStart(2, '0')}-${String(pastDate.getDate()).padStart(2, '0')}`;
 
     const bookingsRef = collection(db, 'bookings');
     const q = query(

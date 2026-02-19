@@ -3,9 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { auth } from '@/lib/firebase';
+import { DEFAULT_TIMES } from '@/lib/constants';
 import TeacherDashboardHeader from '../components/TeacherDashboardHeader';
-
-const DEFAULT_TIMES = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
 
 const MONTH_NAMES = [
   'იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი',
@@ -58,6 +57,11 @@ export default function TeacherAvailabilityPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  // Format date as YYYY-MM-DD in local timezone (not UTC)
+  const toLocalDateString = (d) => {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
   // Generate week dates based on offset
   const getWeekDates = () => {
     const dates = [];
@@ -68,8 +72,8 @@ export default function TeacherAvailabilityPage() {
     for (let i = 0; i < 7; i++) {
       const date = new Date(startDay);
       date.setDate(startDay.getDate() + i);
-      const todayStr = today.toISOString().split('T')[0];
-      const dateStr = date.toISOString().split('T')[0];
+      const todayStr = toLocalDateString(today);
+      const dateStr = toLocalDateString(date);
       dates.push({
         date: dateStr,
         day: date.getDate(),

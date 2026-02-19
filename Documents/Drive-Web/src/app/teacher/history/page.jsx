@@ -70,7 +70,7 @@ export default function TeacherHistoryPage() {
     const days = RANGE_ITEMS[activeRange].days;
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - days);
-    const cutoffStr = cutoff.toISOString().split('T')[0];
+    const cutoffStr = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
 
     return bookings.filter((b) => b.date >= cutoffStr);
   }, [bookings, activeRange]);

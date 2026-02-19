@@ -13,6 +13,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import { DEFAULT_TIMES, toLocalDateString } from '../constants';
 
 const COLLECTION = 'slots';
 
@@ -170,7 +171,7 @@ export async function deleteSlot(slotId) {
 
 // Generate default time slots for a day
 export function generateDefaultTimeSlots() {
-  return ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
+  return [...DEFAULT_TIMES];
 }
 
 // Initialize slots for an instructor for the next N days
@@ -181,7 +182,7 @@ export async function initializeTeacherSlots(teacherId, daysAhead = 7) {
   for (let i = 0; i < daysAhead; i++) {
     const date = new Date(today);
     date.setDate(date.getDate() + i);
-    const dateStr = date.toISOString().split('T')[0]; // YYYY-MM-DD
+    const dateStr = toLocalDateString(date);
 
     await createSlotsBatch(teacherId, dateStr, times);
   }
