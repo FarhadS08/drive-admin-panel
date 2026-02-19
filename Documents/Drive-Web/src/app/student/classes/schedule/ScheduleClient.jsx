@@ -7,8 +7,8 @@ const DEFAULT_TIMES = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15
 const LEFT_TIMES = ['09:00', '10:00', '11:00', '12:00'];
 const RIGHT_TIMES = ['13:00', '14:00', '15:00', '16:00'];
 
-// Generate next 7 days starting from tomorrow
-function getNextDays(count = 7) {
+// Generate next 8 days starting from tomorrow
+function getNextDays(count = 8) {
   const days = [];
   const today = new Date();
 
@@ -67,7 +67,7 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
   const router = useRouter();
 
   const [teacher, setTeacher] = useState(null);
-  const [days] = useState(getNextDays(7));
+  const [days] = useState(getNextDays(8));
   const [selectedDay, setSelectedDay] = useState(days[0]);
   const [selectedTimes, setSelectedTimes] = useState([]);
   const [availableTimes, setAvailableTimes] = useState([]);

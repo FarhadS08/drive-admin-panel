@@ -33,7 +33,7 @@ function TrafficSmallIcon() {
 const LEFT_COLUMN = ['09:00', '10:00', '11:00', '12:00'];
 const RIGHT_COLUMN = ['13:00', '14:00', '15:00', '16:00'];
 
-function getNextDays(count = 7) {
+function getNextDays(count = 8) {
   const days = [];
   const today = new Date();
 
@@ -235,7 +235,7 @@ function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
 
 export default function StudentPlansPage() {
   const { user, loading: authLoading } = useAuth();
-  const [days] = useState(getNextDays(7));
+  const [days] = useState(getNextDays(8));
   const [selectedDay, setSelectedDay] = useState(days[0]);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
