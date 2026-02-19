@@ -533,6 +533,7 @@ img {
 }
 
 .teacher-register-page {
+  position: relative;
   min-height: 100vh;
   background: #ffffff;
   padding: 36px 24px 48px;
@@ -705,6 +706,7 @@ img {
 }
 
 .city-step-page {
+  position: relative;
   min-height: 100vh;
   background: #ffffff;
   display: flex;
@@ -905,6 +907,7 @@ img {
 }
 
 .teacher-doc-page {
+  position: relative;
   min-height: 100vh;
   background: #ffffff;
   padding: 46px 18px 70px;
@@ -1150,6 +1153,7 @@ img {
 }
 
 .contract-page {
+  position: relative;
   min-height: 100vh;
   background: #ffffff;
   padding: 56px 24px 70px;
@@ -2476,6 +2480,7 @@ img {
 }
 
 .verify-page {
+  position: relative;
   min-height: 100vh;
   display: flex;
   justify-content: center;
@@ -3079,6 +3084,7 @@ img {
 }
 
 .student-class-mode-page {
+  position: relative;
   min-height: 100vh;
   background: #ffffff;
   display: flex;
@@ -3238,6 +3244,7 @@ img {
 }
 
 .student-teacher-list-page {
+  position: relative;
   min-height: 100vh;
   background: #ffffff;
   padding: 68px 24px 88px;
@@ -3381,6 +3388,7 @@ img {
 }
 
 .student-booking-page {
+  position: relative;
   min-height: 100vh;
   background: #ffffff;
   padding: 48px 24px 86px;
@@ -3713,6 +3721,7 @@ img {
 }
 
 .student-payment-page {
+  position: relative;
   min-height: 100vh;
   background: #ffffff;
   padding: 66px 24px 82px;

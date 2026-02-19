@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { getClassTypeLabel } from '../data';
 import CarAvatar from '@/components/CarAvatar';
 
@@ -29,6 +29,7 @@ function ClockIcon() {
 }
 
 function TeachersContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const classType = searchParams.get('classType') || '';
   const gear = searchParams.get('gear') || '';
@@ -83,6 +84,11 @@ function TeachersContent() {
   if (loading) {
     return (
       <main className="student-teacher-list-page">
+        <button className="back-button" type="button" onClick={() => router.push(`/student/classes/${classType === 'training' ? 'training' : 'city'}`)} aria-label="უკან">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
         <section className="student-teacher-list-panel">
           <div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>
         </section>
@@ -92,6 +98,12 @@ function TeachersContent() {
 
   return (
     <main className="student-teacher-list-page">
+      <button className="back-button" type="button" onClick={() => router.push(`/student/classes/${classType === 'training' ? 'training' : 'city'}`)} aria-label="უკან">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+
       <section className="student-teacher-list-panel">
         {/* Connection status banner */}
         {error && (
