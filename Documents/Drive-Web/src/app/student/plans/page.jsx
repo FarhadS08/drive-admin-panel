@@ -33,6 +33,14 @@ function TrafficSmallIcon() {
 const LEFT_COLUMN = ['09:00', '10:00', '11:00', '12:00'];
 const RIGHT_COLUMN = ['13:00', '14:00', '15:00', '16:00'];
 
+// Format date as YYYY-MM-DD in local timezone (not UTC)
+function toLocalDateString(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 function getNextDays(count = 8) {
   const days = [];
   const today = new Date();
@@ -41,7 +49,7 @@ function getNextDays(count = 8) {
     const date = new Date(today);
     date.setDate(date.getDate() + i);
     days.push({
-      date: date.toISOString().split('T')[0],
+      date: toLocalDateString(date),
       day: date.getDate(),
       label: i === 0 ? 'დღეს' : i === 1 ? 'ხვალ' : getDayName(date.getDay()),
     });
@@ -271,6 +279,7 @@ export default function StudentPlansPage() {
   }, [user, authLoading]);
 
   const handleCancelBooking = async (bookingId) => {
+    if (!confirm('დარწმუნებული ხართ, რომ გსურთ გაკვეთილის გაუქმება?')) return;
     setActionLoading(true);
     try {
       const res = await fetch('/api/bookings', {
@@ -321,6 +330,8 @@ export default function StudentPlansPage() {
         setSelectedBooking(null);
         fetchBookings();
         alert(`გაკვეთილი გადატანილია: ${newDate}, ${newTimes.join(', ')}`);
+      } else if (data.slotTaken) {
+        alert('სამწუხაროდ, ეს დრო უკვე დაკავებულია. გთხოვთ აირჩიოთ სხვა დრო.');
       } else {
         alert('შეცდომა: ' + data.error);
       }

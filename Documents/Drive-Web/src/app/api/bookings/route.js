@@ -140,10 +140,13 @@ export async function POST(request) {
       );
     }
 
-    // Validate date is at least tomorrow
+    // Validate date is at least tomorrow (use local date, not UTC)
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    const minDate = tomorrow.toISOString().split('T')[0];
+    const y = tomorrow.getFullYear();
+    const m = String(tomorrow.getMonth() + 1).padStart(2, '0');
+    const d = String(tomorrow.getDate()).padStart(2, '0');
+    const minDate = `${y}-${m}-${d}`;
     if (date < minDate) {
       return NextResponse.json(
         { success: false, error: 'Booking is only allowed from tomorrow onwards' },

@@ -12,6 +12,7 @@ import {
   orderBy,
   addDoc,
   runTransaction,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { releaseSlots } from './slots';
@@ -207,20 +208,36 @@ export async function completeBooking(bookingId) {
   });
 }
 
-// Cancel a booking
+// Cancel a booking (atomic: booking status + slot release in one batch)
 export async function cancelBooking(bookingId) {
   const booking = await getBookingById(bookingId);
   if (!booking) throw new Error('Booking not found');
 
-  const docRef = doc(db, COLLECTION, bookingId);
-  await updateDoc(docRef, {
+  const batch = writeBatch(db);
+
+  // Update booking status
+  const bookingRef = doc(db, COLLECTION, bookingId);
+  batch.update(bookingRef, {
     status: BookingStatus.CANCELLED,
     cancelledAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
 
-  // Release the slots
-  await releaseSlots(booking.teacherId, booking.date, booking.times);
+  // Release the slots in the same batch
+  for (const time of booking.times || []) {
+    const slotId = `${booking.teacherId}_${booking.date}_${time}`;
+    const slotRef = doc(db, 'slots', slotId);
+    batch.set(slotRef, {
+      teacherId: booking.teacherId,
+      date: booking.date,
+      time,
+      status: 'available',
+      bookingId: null,
+      updatedAt: serverTimestamp(),
+    }, { merge: true });
+  }
+
+  await batch.commit();
 }
 
 // Delete a booking (admin only)

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 
@@ -163,6 +163,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
   const [dueModalOpen, setDueModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [bookingError, setBookingError] = useState('');
+  const submittedRef = useRef(false); // Guards against double-submit across re-renders
 
   const selected = useMemo(() => cards.find((card) => card.id === selectedCard), [cards, selectedCard]);
 
@@ -242,8 +243,9 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
 
   const finalizePayment = async () => {
     if (!selected) return;
-    if (loading) return; // Prevent double-clicks
+    if (loading || submittedRef.current) return; // Prevent double-clicks and re-submits
 
+    submittedRef.current = true;
     setLoading(true);
     setBookingError('');
 
@@ -262,13 +264,15 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
           `/student/classes/payment/success?amount=${commission}&teacherId=${encodeURIComponent(resolvedTeacherId)}&bookingId=${result.bookingId}`
         );
       } else if (result.slotTaken) {
-        // Slot was taken by another student — show inline error, don't navigate away
+        // Slot was taken by another student — show inline error, allow retry with different slot
+        submittedRef.current = false;
         setBookingError(result.error);
       } else {
         router.push(`/student/classes/payment/fail?amount=${commission}&error=${encodeURIComponent(result.error || '')}`);
       }
     } catch (error) {
       console.error('Payment error:', error);
+      submittedRef.current = false; // Allow retry after failure
       router.push(`/student/classes/payment/fail?amount=${commission}`);
     } finally {
       setLoading(false);
