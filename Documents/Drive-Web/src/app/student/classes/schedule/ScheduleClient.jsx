@@ -144,7 +144,7 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
 
   const goToPayment = () => {
     if (!quantity) return;
-    const resolvedTeacherId = teacher?.uid || teacher?.id || teacherId;
+    const resolvedTeacherId = teacher?.id || teacherId;
     const resolvedCity = city || teacher?.city || '';
     router.push(
       `/student/classes/payment?teacherId=${encodeURIComponent(resolvedTeacherId)}&classType=${encodeURIComponent(classType)}&gear=${encodeURIComponent(gear)}&city=${encodeURIComponent(resolvedCity)}&date=${selectedDay.date}&slots=${encodeURIComponent(slotRanges.join(','))}`

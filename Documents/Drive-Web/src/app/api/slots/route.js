@@ -155,12 +155,31 @@ export async function POST(request) {
         updatedAt: serverTimestamp(),
       });
     } else {
+      // Before setting custom times, ensure we don't remove hours that have active bookings
+      const requestedTimes = times || DEFAULT_TIMES;
+      const bookedSlotsQuery = query(
+        collection(db, 'slots'),
+        where('teacherId', '==', teacherId),
+        where('date', '==', date),
+        where('status', '==', 'booked')
+      );
+      const bookedSnap = await getDocs(bookedSlotsQuery);
+      const bookedTimes = bookedSnap.docs.map((d) => d.data().time);
+      const missingBookedTimes = bookedTimes.filter((t) => !requestedTimes.includes(t));
+
+      if (missingBookedTimes.length > 0) {
+        return NextResponse.json(
+          { success: false, error: `Cannot remove times with active bookings: ${missingBookedTimes.join(', ')}` },
+          { status: 409 }
+        );
+      }
+
       // Set custom available times
       await setDoc(availabilityRef, {
         teacherId,
         date,
         isUnavailable: false,
-        times: times || DEFAULT_TIMES,
+        times: requestedTimes,
         updatedAt: serverTimestamp(),
       });
     }

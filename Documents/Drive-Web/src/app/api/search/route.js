@@ -48,7 +48,7 @@ export async function GET(request) {
         // Check if query matches name, city, or car
         if (name.includes(q) || city.includes(q) || car.includes(q)) {
           results.teachers.push({
-            id: data.uid || doc.id,
+            id: doc.id,
             type: 'teacher',
             name: data.name || `${data.firstName || ''} ${data.lastName || ''}`.trim(),
             city: data.city || data.City || 'არ არის მითითებული',

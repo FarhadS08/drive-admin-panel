@@ -118,6 +118,7 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const {
+      idempotencyKey,
       studentId,
       studentName,
       teacherId,
@@ -138,6 +139,25 @@ export async function POST(request) {
         { success: false, error: 'studentId, teacherId, date, and times are required' },
         { status: 400 }
       );
+    }
+
+    // Idempotency check: if a booking with this key already exists, return it
+    // This prevents duplicate bookings when network retries resend the same request
+    if (idempotencyKey) {
+      const existingQuery = query(
+        collection(db, 'bookings'),
+        where('idempotencyKey', '==', idempotencyKey)
+      );
+      const existingSnap = await getDocs(existingQuery);
+      if (!existingSnap.empty) {
+        const existingIds = existingSnap.docs.map((d) => d.id);
+        return NextResponse.json({
+          success: true,
+          bookingId: existingIds[0],
+          bookingIds: existingIds,
+          deduplicated: true,
+        });
+      }
     }
 
     // Validate date is at least tomorrow (use local date, not UTC)
@@ -207,6 +227,7 @@ export async function POST(request) {
             price: perSlotPrice,
             totalPrice: perSlotPrice,
             status: 'confirmed',
+            ...(idempotencyKey ? { idempotencyKey } : {}),
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });

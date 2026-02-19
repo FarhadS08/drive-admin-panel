@@ -1,8 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
+
+// Generate a unique key for this booking attempt to prevent duplicates on network retries
+function generateIdempotencyKey(studentId, teacherId, date, slots) {
+  return `${studentId}_${teacherId}_${date}_${slots.join('-')}_${Date.now()}`;
+}
 
 const INITIAL_CARDS = [
   { id: 'tbc-7064', label: 'TBC **** 7064', brand: 'mc' },
@@ -164,6 +169,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
   const [loading, setLoading] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const submittedRef = useRef(false); // Guards against double-submit across re-renders
+  const idempotencyKeyRef = useRef(null); // Unique key per booking attempt
 
   const selected = useMemo(() => cards.find((card) => card.id === selectedCard), [cards, selectedCard]);
 
@@ -210,13 +216,19 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       return { success: false, error: 'გთხოვთ აირჩიოთ მინიმუმ ერთი დრო' };
     }
 
-    const resolvedTeacherId = teacher?.uid || teacherId;
+    const resolvedTeacherId = teacher?.id || teacherId;
+
+    // Generate idempotency key once per payment attempt (reuse on retry)
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current = generateIdempotencyKey(user.uid, resolvedTeacherId, bookingDate, times);
+    }
 
     try {
       const res = await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          idempotencyKey: idempotencyKeyRef.current,
           studentId: user.uid,
           studentName: userProfile?.name || user.displayName || 'Student',
           teacherId: resolvedTeacherId,
@@ -257,15 +269,17 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       }
 
       const result = await createBookingAndPayment();
-      const resolvedTeacherId = teacher?.uid || teacherId;
+      const resolvedTeacherId = teacher?.id || teacherId;
 
       if (result.success) {
+        idempotencyKeyRef.current = null; // Reset for future bookings
         router.push(
           `/student/classes/payment/success?amount=${commission}&teacherId=${encodeURIComponent(resolvedTeacherId)}&bookingId=${result.bookingId}`
         );
       } else if (result.slotTaken) {
         // Slot was taken by another student — show inline error, allow retry with different slot
         submittedRef.current = false;
+        idempotencyKeyRef.current = null; // Need fresh key for different slot selection
         setBookingError(result.error);
       } else {
         router.push(`/student/classes/payment/fail?amount=${commission}&error=${encodeURIComponent(result.error || '')}`);

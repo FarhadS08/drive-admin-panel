@@ -65,7 +65,13 @@ export async function GET(request, { params }) {
 }
 
 // Helper function to map user data to teacher format
+// IMPORTANT: Always use docId (Firestore document ID) as the canonical 'id'.
+// The doc ID is what Firestore uses for lookups (doc(db, 'users', id)),
+// so it MUST be the ID we pass around for bookings, slots, etc.
 function mapUserToTeacher(docId, data) {
+  if (data.uid && data.uid !== docId) {
+    console.warn(`Teacher ID mismatch: doc.id="${docId}" vs data.uid="${data.uid}". Using doc.id.`);
+  }
   return {
     name: data.name || data.displayName || data.Name || `${data.firstName || data.firstname || ''} ${data.lastName || data.lastname || ''}`.trim(),
     firstName: data.firstName || data.firstname,
@@ -87,8 +93,8 @@ function mapUserToTeacher(docId, data) {
     isAvailable: data.isAvailable !== false,
     // Keep original data for any other fields
     ...data,
-    // Use Auth UID as the primary id so bookings match the teacher's login uid
-    id: data.uid || docId,
-    uid: data.uid || docId,
+    // Canonical ID: always the Firestore document ID
+    id: docId,
+    uid: docId,
   };
 }
