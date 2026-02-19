@@ -158,7 +158,7 @@ function TeachersContent() {
                   <div className="student-teacher-card-meta">
                     <p>
                       <PinIcon />
-                      {teacher.city}
+                      {teacher.streetAddress || teacher.city}
                     </p>
                     <p>
                       <ClockIcon />
