@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
+// Fixed platform commission added on top of teacher's base price (GEL)
+const PLATFORM_COMMISSION = 5;
+
 export const dynamic = 'force-dynamic';
 
 // GET search results
@@ -55,7 +58,7 @@ export async function GET(request) {
             car: data.car || data.carType || data.carModel,
             photoURL: data.photoURL,
             rating: data.rating || '5.0(0)',
-            price: data.price || data.cityPrice || 40,
+            price: (data.price || data.cityPrice || 40) + PLATFORM_COMMISSION,
           });
         }
       });

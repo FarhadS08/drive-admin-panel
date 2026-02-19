@@ -172,10 +172,9 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
     return Object.values(bookingsMap).reduce((sum, ranges) => sum + ranges.length, 0);
   }, [bookingsMap]);
 
-  const commission = 5 * (count || 1);
-  const teacherPrice = teacher?.cityPrice || teacher?.price || 40;
-  const lessonTotal = teacherPrice * (count || 1);
-  const studentTotal = lessonTotal + commission;
+  // Price from API already includes the 5 GEL platform commission
+  const pricePerSlot = teacher?.price || ((teacher?.cityPrice || 40) + 5);
+  const studentTotal = pricePerSlot * (count || 1);
 
   const [cards, setCards] = useState(INITIAL_CARDS);
   const [selectedCard, setSelectedCard] = useState(INITIAL_CARDS[0].id);
@@ -261,8 +260,8 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
             classType: classType || 'city',
             gear: gear || 'manual',
             city: city || teacher?.city || '',
-            price: teacher?.cityPrice || teacher?.price || 40,
-            totalPrice: (teacher?.cityPrice || teacher?.price || 40) * times.length,
+            price: pricePerSlot,
+            totalPrice: pricePerSlot * times.length,
             paymentMethod: selected?.brand || 'card',
             cardLastFour: selected?.label?.slice(-4) || '****',
           }),
@@ -295,7 +294,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
     try {
       // Simulate payment failure for BOG card
       if (selected.id === 'bog-1245') {
-        router.push(`/student/classes/payment/fail?amount=${commission}`);
+        router.push(`/student/classes/payment/fail?amount=${studentTotal}`);
         return;
       }
 
@@ -305,7 +304,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       if (result.success) {
         idempotencyKeyRef.current = null; // Reset for future bookings
         router.push(
-          `/student/classes/payment/success?amount=${commission}&teacherId=${encodeURIComponent(resolvedTeacherId)}&bookingId=${result.bookingId}`
+          `/student/classes/payment/success?amount=${studentTotal}&teacherId=${encodeURIComponent(resolvedTeacherId)}&bookingId=${result.bookingId}`
         );
       } else if (result.slotTaken) {
         // Slot was taken by another student — show inline error, allow retry with different slot
@@ -313,12 +312,12 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
         idempotencyKeyRef.current = null; // Need fresh key for different slot selection
         setBookingError(result.error);
       } else {
-        router.push(`/student/classes/payment/fail?amount=${commission}&error=${encodeURIComponent(result.error || '')}`);
+        router.push(`/student/classes/payment/fail?amount=${studentTotal}&error=${encodeURIComponent(result.error || '')}`);
       }
     } catch (error) {
       console.error('Payment error:', error);
       submittedRef.current = false; // Allow retry after failure
-      router.push(`/student/classes/payment/fail?amount=${commission}`);
+      router.push(`/student/classes/payment/fail?amount=${studentTotal}`);
     } finally {
       setLoading(false);
     }

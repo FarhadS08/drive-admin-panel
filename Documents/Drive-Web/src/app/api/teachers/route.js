@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
+// Fixed platform commission added on top of teacher's base price (GEL)
+const PLATFORM_COMMISSION = 5;
+
 export async function GET() {
   try {
     const allTeachers = [];
@@ -30,7 +33,6 @@ export async function GET() {
             carType: data.carType || data.car || data.CarType || data.carModel,
             gears: data.gears || (data.CarType === 'Both' || data.carType === 'Both' ? ['manual', 'automatic'] : data.CarType === 'Automatic' || data.carType === 'Automatic' ? ['automatic'] : ['manual']),
             classTypes: data.classTypes || (data.teachingType === 'both' || data.TeachingType === 'ორივე' ? ['city', 'training'] : data.teachingType === 'city' || data.TeachingType === 'ქალაქი' ? ['city'] : ['city']),
-            price: data.price || data.CityPrice || data.cityPrice || 40,
             lessonDuration: data.lessonDuration || data.LessonDuration || data.duration || 45,
             duration: data.duration || data.LessonDuration || data.lessonDuration || 45,
             rating: data.rating || '5.0(0)',
@@ -42,6 +44,8 @@ export async function GET() {
             // Canonical ID: always the Firestore document ID (used for all lookups)
             id: doc.id,
             uid: doc.id,
+            // Student-facing price includes platform commission
+            price: (data.price || data.CityPrice || data.cityPrice || 40) + PLATFORM_COMMISSION,
           });
         }
       }

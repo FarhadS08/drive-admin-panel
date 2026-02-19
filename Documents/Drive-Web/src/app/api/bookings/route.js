@@ -245,14 +245,16 @@ export async function POST(request) {
           });
 
           // Individual payment record per booking
+          // perSlotPrice includes the 5 GEL platform commission
+          const PLATFORM_COMMISSION = 5;
           const paymentRef = doc(collection(db, 'payments'));
           transaction.set(paymentRef, {
             studentId,
             teacherId,
             bookingId: bookingRef.id,
-            amount: 5,
-            commission: 5,
-            teacherAmount: perSlotPrice - 5,
+            amount: perSlotPrice,
+            commission: PLATFORM_COMMISSION,
+            teacherAmount: perSlotPrice - PLATFORM_COMMISSION,
             method: paymentMethod || 'card',
             cardLastFour: cardLastFour || '****',
             status: 'completed',
