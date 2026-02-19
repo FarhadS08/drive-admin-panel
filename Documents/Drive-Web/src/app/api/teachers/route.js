@@ -39,9 +39,9 @@ export async function GET() {
             isAvailable: data.isAvailable !== false,
             // Keep original data for any other fields
             ...data,
-            // Use Auth UID as the primary id so bookings match the teacher's login uid
-            id: data.uid || doc.id,
-            uid: data.uid || doc.id,
+            // Canonical ID: always the Firestore document ID (used for all lookups)
+            id: doc.id,
+            uid: doc.id,
           });
         }
       }

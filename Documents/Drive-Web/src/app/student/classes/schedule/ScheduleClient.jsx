@@ -7,8 +7,16 @@ const DEFAULT_TIMES = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15
 const LEFT_TIMES = ['09:00', '10:00', '11:00', '12:00'];
 const RIGHT_TIMES = ['13:00', '14:00', '15:00', '16:00'];
 
-// Generate next 7 days starting from tomorrow
-function getNextDays(count = 7) {
+// Format date as YYYY-MM-DD in local timezone (not UTC)
+function toLocalDateString(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+// Generate next 8 days starting from tomorrow
+function getNextDays(count = 8) {
   const days = [];
   const today = new Date();
 
@@ -16,7 +24,7 @@ function getNextDays(count = 7) {
     const date = new Date(today);
     date.setDate(date.getDate() + i);
     days.push({
-      date: date.toISOString().split('T')[0],
+      date: toLocalDateString(date),
       day: date.getDate(),
       label: i === 1 ? 'ხვალ' : getDayName(date.getDay()),
     });
@@ -67,7 +75,7 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
   const router = useRouter();
 
   const [teacher, setTeacher] = useState(null);
-  const [days] = useState(getNextDays(7));
+  const [days] = useState(getNextDays(8));
   const [selectedDay, setSelectedDay] = useState(days[0]);
   const [selectedSlots, setSelectedSlots] = useState({});
   const [availableTimes, setAvailableTimes] = useState([]);
@@ -144,7 +152,7 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
 
   const goToPayment = () => {
     if (!quantity) return;
-    const resolvedTeacherId = teacher?.uid || teacher?.id || teacherId;
+    const resolvedTeacherId = teacher?.id || teacherId;
     const resolvedCity = city || teacher?.city || '';
 
     // Build bookings data: { date: ["09:00-10:00", "11:00-12:00"], ... }

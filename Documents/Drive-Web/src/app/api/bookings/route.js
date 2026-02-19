@@ -112,10 +112,13 @@ function formatTimestamp(timestamp) {
 }
 
 // POST - Create a new booking (with double-booking prevention)
+// Each time slot becomes its own independent booking document so students
+// can reschedule or cancel individual lessons separately.
 export async function POST(request) {
   try {
     const body = await request.json();
     const {
+      idempotencyKey,
       studentId,
       studentName,
       teacherId,
@@ -138,10 +141,32 @@ export async function POST(request) {
       );
     }
 
-    // Validate date is at least tomorrow
+    // Idempotency check: if a booking with this key already exists, return it
+    // This prevents duplicate bookings when network retries resend the same request
+    if (idempotencyKey) {
+      const existingQuery = query(
+        collection(db, 'bookings'),
+        where('idempotencyKey', '==', idempotencyKey)
+      );
+      const existingSnap = await getDocs(existingQuery);
+      if (!existingSnap.empty) {
+        const existingIds = existingSnap.docs.map((d) => d.id);
+        return NextResponse.json({
+          success: true,
+          bookingId: existingIds[0],
+          bookingIds: existingIds,
+          deduplicated: true,
+        });
+      }
+    }
+
+    // Validate date is at least tomorrow (use local date, not UTC)
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    const minDate = tomorrow.toISOString().split('T')[0];
+    const y = tomorrow.getFullYear();
+    const m = String(tomorrow.getMonth() + 1).padStart(2, '0');
+    const d = String(tomorrow.getDate()).padStart(2, '0');
+    const minDate = `${y}-${m}-${d}`;
     if (date < minDate) {
       return NextResponse.json(
         { success: false, error: 'Booking is only allowed from tomorrow onwards' },
@@ -161,15 +186,14 @@ export async function POST(request) {
       resolvedLessonDuration = teacherData.lessonDuration || teacherData.duration || 60;
     }
 
-    const count = times.length;
-    const resolvedTotalPrice = totalPrice || (resolvedPrice || 40) * count;
+    const perSlotPrice = resolvedPrice || 40;
 
-    // Use a Firestore transaction to prevent double-booking
-    const bookingRef = doc(collection(db, 'bookings'));
+    // Pre-create one booking ref per time slot so IDs are available inside the transaction
+    const bookingRefs = times.map(() => doc(collection(db, 'bookings')));
 
     try {
       await runTransaction(db, async (transaction) => {
-        // Step 1: Check all slots are available
+        // Step 1: READ — check all slots are available
         const slotRefs = [];
         for (const time of times) {
           const slotId = `${teacherId}_${date}_${time}`;
@@ -184,29 +208,32 @@ export async function POST(request) {
           slotRefs.push({ ref: slotRef, time });
         }
 
-        // Step 2: Create booking
-        const bookingData = {
-          studentId,
-          studentName: studentName || 'Student',
-          teacherId,
-          teacherName: resolvedTeacherName || 'Teacher',
-          date,
-          times,
-          lessonDuration: resolvedLessonDuration,
-          classType: classType || 'city',
-          gear: gear || 'manual',
-          city: city || '',
-          price: resolvedPrice || 40,
-          totalPrice: resolvedTotalPrice,
-          status: 'confirmed',
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        };
-        transaction.set(bookingRef, bookingData);
+        // Step 2: WRITE — create one booking per time slot
+        for (let i = 0; i < slotRefs.length; i++) {
+          const { ref: slotRef, time } = slotRefs[i];
+          const bookingRef = bookingRefs[i];
 
-        // Step 3: Mark slots as booked
-        for (const { ref, time } of slotRefs) {
-          transaction.set(ref, {
+          // Individual booking document (single time slot)
+          transaction.set(bookingRef, {
+            studentId,
+            studentName: studentName || 'Student',
+            teacherId,
+            teacherName: resolvedTeacherName || 'Teacher',
+            date,
+            times: [time],
+            classType: classType || 'city',
+            gear: gear || 'manual',
+            city: city || '',
+            price: perSlotPrice,
+            totalPrice: perSlotPrice,
+            status: 'confirmed',
+            ...(idempotencyKey ? { idempotencyKey } : {}),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+
+          // Mark slot as booked
+          transaction.set(slotRef, {
             teacherId,
             date,
             time,
@@ -216,24 +243,23 @@ export async function POST(request) {
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
-        }
 
-        // Step 4: Create payment record inside the transaction
-        const commission = 5 * count;
-        const paymentRef = doc(collection(db, 'payments'));
-        transaction.set(paymentRef, {
-          studentId,
-          teacherId,
-          bookingId: bookingRef.id,
-          amount: commission,
-          commission,
-          teacherAmount: resolvedTotalPrice - commission,
-          method: paymentMethod || 'card',
-          cardLastFour: cardLastFour || '****',
-          status: 'completed',
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
+          // Individual payment record per booking
+          const paymentRef = doc(collection(db, 'payments'));
+          transaction.set(paymentRef, {
+            studentId,
+            teacherId,
+            bookingId: bookingRef.id,
+            amount: 5,
+            commission: 5,
+            teacherAmount: perSlotPrice - 5,
+            method: paymentMethod || 'card',
+            cardLastFour: cardLastFour || '****',
+            status: 'completed',
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
       });
     } catch (txError) {
       if (txError.code === 'SLOT_TAKEN') {
@@ -246,13 +272,14 @@ export async function POST(request) {
     }
 
     // Transaction succeeded — create notifications (non-critical, outside transaction)
+    const allBookingIds = bookingRefs.map((r) => r.id);
     try {
       await addDoc(collection(db, 'notifications'), {
         userId: teacherId,
         type: 'booking_new',
         title: 'ახალი დაჯავშნა',
         message: `${studentName || 'Student'} - ${date}, ${times.join(', ')}`,
-        data: { bookingId: bookingRef.id },
+        data: { bookingIds: allBookingIds, bookingId: allBookingIds[0] },
         read: false,
         createdAt: serverTimestamp(),
       });
@@ -262,7 +289,7 @@ export async function POST(request) {
         type: 'booking_confirmed',
         title: 'დაჯავშნა დადასტურებულია',
         message: `${resolvedTeacherName || 'Teacher'} - ${date}, ${times.join(', ')}`,
-        data: { bookingId: bookingRef.id },
+        data: { bookingIds: allBookingIds, bookingId: allBookingIds[0] },
         read: false,
         createdAt: serverTimestamp(),
       });
@@ -272,7 +299,8 @@ export async function POST(request) {
 
     return NextResponse.json({
       success: true,
-      bookingId: bookingRef.id,
+      bookingId: allBookingIds[0],
+      bookingIds: allBookingIds,
     });
   } catch (error) {
     console.error('Error creating booking:', error);

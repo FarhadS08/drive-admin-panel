@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { collection, query, where, getDocs, doc, setDoc, deleteDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, getDoc, setDoc, deleteDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { verifyAuthToken } from '@/lib/authVerify';
 
@@ -21,6 +21,20 @@ export async function GET(request) {
   }
 
   try {
+    // Verify teacher is active (isAvailable and isWorking)
+    const teacherDoc = await getDoc(doc(db, 'users', teacherId));
+    if (teacherDoc.exists()) {
+      const t = teacherDoc.data();
+      if (t.isAvailable === false || t.isWorking === false) {
+        return NextResponse.json({
+          success: true,
+          source: 'teacher_inactive',
+          availableTimes: [],
+          isUnavailable: true,
+        });
+      }
+    }
+
     // Check teacher's custom availability first
     const availabilityQuery = query(
       collection(db, 'teacherAvailability'),
@@ -117,6 +131,21 @@ export async function POST(request) {
     const availabilityRef = doc(db, 'teacherAvailability', availabilityId);
 
     if (isUnavailable) {
+      // Prevent marking unavailable if booked slots exist for this day
+      const bookedSlotsQuery = query(
+        collection(db, 'slots'),
+        where('teacherId', '==', teacherId),
+        where('date', '==', date),
+        where('status', '==', 'booked')
+      );
+      const bookedSnap = await getDocs(bookedSlotsQuery);
+      if (!bookedSnap.empty) {
+        return NextResponse.json(
+          { success: false, error: 'Cannot mark day as unavailable — there are active bookings on this date' },
+          { status: 409 }
+        );
+      }
+
       // Mark entire day as unavailable
       await setDoc(availabilityRef, {
         teacherId,
@@ -126,12 +155,31 @@ export async function POST(request) {
         updatedAt: serverTimestamp(),
       });
     } else {
+      // Before setting custom times, ensure we don't remove hours that have active bookings
+      const requestedTimes = times || DEFAULT_TIMES;
+      const bookedSlotsQuery = query(
+        collection(db, 'slots'),
+        where('teacherId', '==', teacherId),
+        where('date', '==', date),
+        where('status', '==', 'booked')
+      );
+      const bookedSnap = await getDocs(bookedSlotsQuery);
+      const bookedTimes = bookedSnap.docs.map((d) => d.data().time);
+      const missingBookedTimes = bookedTimes.filter((t) => !requestedTimes.includes(t));
+
+      if (missingBookedTimes.length > 0) {
+        return NextResponse.json(
+          { success: false, error: `Cannot remove times with active bookings: ${missingBookedTimes.join(', ')}` },
+          { status: 409 }
+        );
+      }
+
       // Set custom available times
       await setDoc(availabilityRef, {
         teacherId,
         date,
         isUnavailable: false,
-        times: times || DEFAULT_TIMES,
+        times: requestedTimes,
         updatedAt: serverTimestamp(),
       });
     }

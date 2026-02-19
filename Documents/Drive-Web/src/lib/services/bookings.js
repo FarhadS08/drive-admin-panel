@@ -12,6 +12,7 @@ import {
   orderBy,
   addDoc,
   runTransaction,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { releaseSlots } from './slots';
@@ -67,9 +68,17 @@ export async function getTeacherBookings(teacherId) {
   }));
 }
 
+// Format date as YYYY-MM-DD in local timezone (not UTC)
+function toLocalDateString(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 // Get upcoming bookings for a student
 export async function getUpcomingStudentBookings(studentId) {
-  const today = new Date().toISOString().split('T')[0];
+  const today = toLocalDateString(new Date());
   const q = query(
     collection(db, COLLECTION),
     where('studentId', '==', studentId),
@@ -86,7 +95,7 @@ export async function getUpcomingStudentBookings(studentId) {
 
 // Get upcoming bookings for a teacher
 export async function getUpcomingTeacherBookings(teacherId) {
-  const today = new Date().toISOString().split('T')[0];
+  const today = toLocalDateString(new Date());
   const q = query(
     collection(db, COLLECTION),
     where('teacherId', '==', teacherId),
@@ -118,7 +127,8 @@ export async function getPastBookings(userId, role = 'student') {
   }));
 }
 
-// Create a new booking (with transaction to prevent double-booking)
+// Create individual bookings per time slot (with transaction to prevent double-booking)
+// Each time slot gets its own booking document so students can cancel/reschedule individually.
 export async function createBooking({
   studentId,
   studentName,
@@ -130,29 +140,14 @@ export async function createBooking({
   gear,
   city,
   price,
-  totalPrice,
 }) {
-  const bookingData = {
-    studentId,
-    studentName,
-    teacherId,
-    teacherName,
-    date,
-    times, // Array of time strings like ['09:00', '10:00']
-    classType,
-    gear,
-    city,
-    price, // Price per slot
-    totalPrice, // Total price for all slots
-    status: BookingStatus.PENDING,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
+  const perSlotPrice = price || 40;
 
-  const bookingRef = doc(collection(db, COLLECTION));
+  // Pre-create one booking ref per time slot
+  const bookingRefs = times.map(() => doc(collection(db, COLLECTION)));
 
   await runTransaction(db, async (transaction) => {
-    // Check all slots are available before booking
+    // Step 1: READ — check all slots are available
     const slotRefs = [];
     for (const time of times) {
       const slotId = `${teacherId}_${date}_${time}`;
@@ -167,24 +162,45 @@ export async function createBooking({
       slotRefs.push({ ref: slotRef, time });
     }
 
-    // Create the booking
-    transaction.set(bookingRef, bookingData);
+    // Step 2: WRITE — create one booking per time slot + mark slots as booked
+    for (let i = 0; i < slotRefs.length; i++) {
+      const { ref: slotRef, time } = slotRefs[i];
+      const bookingRef = bookingRefs[i];
 
-    // Mark slots as booked
-    for (const { ref, time } of slotRefs) {
-      transaction.set(ref, {
+      transaction.set(bookingRef, {
+        studentId,
+        studentName: studentName || 'Student',
+        teacherId,
+        teacherName: teacherName || 'Teacher',
+        date,
+        times: [time],
+        classType: classType || 'city',
+        gear: gear || 'manual',
+        city: city || '',
+        price: perSlotPrice,
+        totalPrice: perSlotPrice,
+        status: BookingStatus.CONFIRMED,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      transaction.set(slotRef, {
         teacherId,
         date,
         time,
         status: 'booked',
         bookingId: bookingRef.id,
         studentId,
+        createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
     }
   });
 
-  return { id: bookingRef.id, ...bookingData };
+  return {
+    ids: bookingRefs.map((r) => r.id),
+    id: bookingRefs[0].id,
+  };
 }
 
 // Confirm a booking (after payment)
@@ -207,20 +223,36 @@ export async function completeBooking(bookingId) {
   });
 }
 
-// Cancel a booking
+// Cancel a booking (atomic: booking status + slot release in one batch)
 export async function cancelBooking(bookingId) {
   const booking = await getBookingById(bookingId);
   if (!booking) throw new Error('Booking not found');
 
-  const docRef = doc(db, COLLECTION, bookingId);
-  await updateDoc(docRef, {
+  const batch = writeBatch(db);
+
+  // Update booking status
+  const bookingRef = doc(db, COLLECTION, bookingId);
+  batch.update(bookingRef, {
     status: BookingStatus.CANCELLED,
     cancelledAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
 
-  // Release the slots
-  await releaseSlots(booking.teacherId, booking.date, booking.times);
+  // Release the slots in the same batch
+  for (const time of booking.times || []) {
+    const slotId = `${booking.teacherId}_${booking.date}_${time}`;
+    const slotRef = doc(db, 'slots', slotId);
+    batch.set(slotRef, {
+      teacherId: booking.teacherId,
+      date: booking.date,
+      time,
+      status: 'available',
+      bookingId: null,
+      updatedAt: serverTimestamp(),
+    }, { merge: true });
+  }
+
+  await batch.commit();
 }
 
 // Delete a booking (admin only)

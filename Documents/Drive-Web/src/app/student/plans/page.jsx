@@ -33,7 +33,15 @@ function TrafficSmallIcon() {
 const LEFT_COLUMN = ['09:00', '10:00', '11:00', '12:00'];
 const RIGHT_COLUMN = ['13:00', '14:00', '15:00', '16:00'];
 
-function getNextDays(count = 7) {
+// Format date as YYYY-MM-DD in local timezone (not UTC)
+function toLocalDateString(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getNextDays(count = 8) {
   const days = [];
   const today = new Date();
 
@@ -41,7 +49,7 @@ function getNextDays(count = 7) {
     const date = new Date(today);
     date.setDate(date.getDate() + i);
     days.push({
-      date: date.toISOString().split('T')[0],
+      date: toLocalDateString(date),
       day: date.getDate(),
       label: i === 0 ? 'დღეს' : i === 1 ? 'ხვალ' : getDayName(date.getDay()),
     });
@@ -236,7 +244,7 @@ function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
 
 export default function StudentPlansPage() {
   const { user, loading: authLoading } = useAuth();
-  const [days] = useState(getNextDays(7));
+  const [days] = useState(getNextDays(8));
   const [selectedDay, setSelectedDay] = useState(days[0]);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -272,6 +280,7 @@ export default function StudentPlansPage() {
   }, [user, authLoading]);
 
   const handleCancelBooking = async (bookingId, cancelTime) => {
+    if (!confirm('დარწმუნებული ხართ, რომ გსურთ გაკვეთილის გაუქმება?')) return;
     setActionLoading(true);
     try {
       const res = await fetch('/api/bookings', {
@@ -323,6 +332,8 @@ export default function StudentPlansPage() {
         setSelectedBooking(null);
         fetchBookings();
         alert(`გაკვეთილი გადატანილია: ${newDate}, ${newTimes.join(', ')}`);
+      } else if (data.slotTaken) {
+        alert('სამწუხაროდ, ეს დრო უკვე დაკავებულია. გთხოვთ აირჩიოთ სხვა დრო.');
       } else {
         alert('შეცდომა: ' + data.error);
       }

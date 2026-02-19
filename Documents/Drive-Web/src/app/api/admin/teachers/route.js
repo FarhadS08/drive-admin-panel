@@ -23,7 +23,7 @@ export async function GET() {
 
       pendingTeachers.push({
         id: docSnap.id,
-        uid: data.uid || docSnap.id,
+        uid: docSnap.id,
         name: data.name || `${data.firstName || data.firstname || ''} ${data.lastName || data.lastname || ''}`.trim(),
         firstName: data.firstName || data.firstname,
         lastName: data.lastName || data.lastname,
