@@ -1,11 +1,56 @@
 import { NextResponse } from 'next/server';
 import { collection, query, where, getDocs, doc, getDoc, updateDoc, addDoc, serverTimestamp, writeBatch, runTransaction, deleteField } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { verifyAuthToken } from '@/lib/authVerify';
+import { DEFAULT_TIMES } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
 
 // Valid booking statuses
 const BOOKING_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled', 'no-show'];
+
+
+/**
+ * Check teacher availability for a given date and set of times.
+ * Returns { allowed: true } or { allowed: false, reason: string }.
+ */
+async function checkTeacherAvailability(teacherId, date, times) {
+  // Check if teacher is active
+  const teacherDoc = await getDoc(doc(db, 'users', teacherId));
+  if (teacherDoc.exists()) {
+    const t = teacherDoc.data();
+    if (t.isAvailable === false || t.isWorking === false) {
+      return { allowed: false, reason: 'Teacher is not currently available' };
+    }
+  }
+
+  // Check custom availability for this date
+  const availabilityQuery = query(
+    collection(db, 'teacherAvailability'),
+    where('teacherId', '==', teacherId),
+    where('date', '==', date)
+  );
+  const availabilitySnap = await getDocs(availabilityQuery);
+
+  let allowedTimes = DEFAULT_TIMES;
+  if (!availabilitySnap.empty) {
+    const availability = availabilitySnap.docs[0].data();
+    if (availability.isUnavailable) {
+      return { allowed: false, reason: 'Teacher has marked this day as unavailable' };
+    }
+    if (availability.times && availability.times.length > 0) {
+      allowedTimes = availability.times;
+    }
+  }
+
+  // Verify all requested times are in the teacher's available times
+  const disallowedTimes = times.filter((t) => !allowedTimes.includes(t));
+  if (disallowedTimes.length > 0) {
+    return { allowed: false, reason: `Times not available: ${disallowedTimes.join(', ')}` };
+  }
+
+  return { allowed: true };
+}
 
 // GET bookings for a user (student or teacher)
 export async function GET(request) {
@@ -188,6 +233,15 @@ export async function POST(request) {
 
     const perSlotPrice = resolvedPrice || 40;
 
+    // Verify teacher availability before attempting the booking transaction
+    const availCheck = await checkTeacherAvailability(teacherId, date, times);
+    if (!availCheck.allowed) {
+      return NextResponse.json(
+        { success: false, error: availCheck.reason },
+        { status: 409 }
+      );
+    }
+
     // Pre-create one booking ref per time slot so IDs are available inside the transaction
     const bookingRefs = times.map(() => doc(collection(db, 'bookings')));
 
@@ -200,10 +254,13 @@ export async function POST(request) {
           const slotRef = doc(db, 'slots', slotId);
           const slotSnap = await transaction.get(slotRef);
 
-          if (slotSnap.exists() && slotSnap.data().status === 'booked') {
-            const err = new Error(`Slot ${time} is already booked`);
-            err.code = 'SLOT_TAKEN';
-            throw err;
+          if (slotSnap.exists()) {
+            const slotStatus = slotSnap.data().status;
+            if (slotStatus === 'booked' || slotStatus === 'unavailable') {
+              const err = new Error(`Slot ${time} is ${slotStatus === 'booked' ? 'already booked' : 'unavailable'}`);
+              err.code = 'SLOT_TAKEN';
+              throw err;
+            }
           }
           slotRefs.push({ ref: slotRef, time });
         }
@@ -232,7 +289,7 @@ export async function POST(request) {
             updatedAt: serverTimestamp(),
           });
 
-          // Mark slot as booked
+          // Mark slot as booked (merge to preserve any existing slot metadata)
           transaction.set(slotRef, {
             teacherId,
             date,
@@ -240,9 +297,8 @@ export async function POST(request) {
             status: 'booked',
             bookingId: bookingRef.id,
             studentId,
-            createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
-          });
+          }, { merge: true });
 
           // Individual payment record per booking
           const paymentRef = doc(collection(db, 'payments'));
@@ -311,8 +367,17 @@ export async function POST(request) {
 // PUT - Update booking status (cancel, complete, no-show, reschedule)
 export async function PUT(request) {
   try {
+    // Verify the caller is authenticated
+    const decodedToken = await verifyAuthToken(request);
+    if (!decodedToken) {
+      return NextResponse.json(
+        { success: false, error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
-    const { bookingId, action, cancelTime, newDate, newTimes, userId, userRole } = body;
+    const { bookingId, action, cancelTime, newDate, newTimes } = body;
 
     if (!bookingId || !action) {
       return NextResponse.json(
@@ -329,6 +394,24 @@ export async function PUT(request) {
     }
 
     const booking = bookingSnap.data();
+
+    // Derive userId and userRole from the verified token, not from the request body
+    const callerUid = decodedToken.uid;
+    let userRole;
+    let userId;
+    if (callerUid === booking.studentId) {
+      userRole = 'student';
+      userId = callerUid;
+    } else if (callerUid === booking.teacherId) {
+      userRole = 'teacher';
+      userId = callerUid;
+    } else {
+      return NextResponse.json(
+        { success: false, error: 'You are not a participant in this booking' },
+        { status: 403 }
+      );
+    }
+
     const batch = writeBatch(db);
 
     switch (action) {
@@ -494,6 +577,15 @@ export async function PUT(request) {
           );
         }
 
+        // Verify teacher availability for the new date/times before attempting reschedule
+        const rescheduleAvailCheck = await checkTeacherAvailability(booking.teacherId, newDate, newTimes);
+        if (!rescheduleAvailCheck.allowed) {
+          return NextResponse.json(
+            { success: false, error: rescheduleAvailCheck.reason },
+            { status: 409 }
+          );
+        }
+
         const oldDate = booking.date;
         const oldTimes = booking.times;
 
@@ -507,15 +599,18 @@ export async function PUT(request) {
               const newSlotRef = doc(db, 'slots', newSlotId);
               const newSlotSnap = await transaction.get(newSlotRef);
 
-              if (newSlotSnap.exists() && newSlotSnap.data().status === 'booked') {
-                const err = new Error(`Slot ${time} on ${newDate} is already booked`);
-                err.code = 'SLOT_TAKEN';
-                throw err;
+              if (newSlotSnap.exists()) {
+                const slotStatus = newSlotSnap.data().status;
+                if (slotStatus === 'booked' || slotStatus === 'unavailable') {
+                  const err = new Error(`Slot ${time} on ${newDate} is ${slotStatus === 'booked' ? 'already booked' : 'unavailable'}`);
+                  err.code = 'SLOT_TAKEN';
+                  throw err;
+                }
               }
               newSlotRefs.push({ ref: newSlotRef, time });
             }
 
-            // Step 2: WRITE — release old slots
+            // Step 2: WRITE — release old slots (merge to preserve any extra fields)
             for (const time of oldTimes || []) {
               const oldSlotId = `${booking.teacherId}_${oldDate}_${time}`;
               const oldSlotRef = doc(db, 'slots', oldSlotId);
@@ -526,7 +621,7 @@ export async function PUT(request) {
                 status: 'available',
                 bookingId: null,
                 updatedAt: serverTimestamp(),
-              });
+              }, { merge: true });
             }
 
             // Step 3: WRITE — book new slots
@@ -539,7 +634,7 @@ export async function PUT(request) {
                 bookingId: bookingId,
                 studentId: booking.studentId,
                 updatedAt: serverTimestamp(),
-              });
+              }, { merge: true });
             }
 
             // Step 4: WRITE — update booking with new date/times

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/AuthContext';
+import { DEFAULT_TIMES } from '@/lib/constants';
 import StudentDashboardHeader from '../components/StudentDashboardHeader';
 
 const ASSETS = {
@@ -30,8 +31,8 @@ function TrafficSmallIcon() {
   );
 }
 
-const LEFT_COLUMN = ['09:00', '10:00', '11:00', '12:00'];
-const RIGHT_COLUMN = ['13:00', '14:00', '15:00', '16:00'];
+const LEFT_COLUMN = DEFAULT_TIMES.slice(0, Math.ceil(DEFAULT_TIMES.length / 2));
+const RIGHT_COLUMN = DEFAULT_TIMES.slice(Math.ceil(DEFAULT_TIMES.length / 2));
 
 // Format date as YYYY-MM-DD in local timezone (not UTC)
 function toLocalDateString(date) {
@@ -149,8 +150,9 @@ function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
 
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
-  const minDate = tomorrow.toISOString().split('T')[0];
-  const maxDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const minDate = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+  const maxD = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  const maxDate = `${maxD.getFullYear()}-${String(maxD.getMonth() + 1).padStart(2, '0')}-${String(maxD.getDate()).padStart(2, '0')}`;
 
   return (
     <div className="student-booking-modal-overlay" onClick={onClose}>

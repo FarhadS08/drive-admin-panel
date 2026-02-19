@@ -206,8 +206,10 @@ export default function TeacherHomeClient() {
     if (!user?.uid) return;
 
     const days = RANGE_OPTIONS[selectedRange].days;
-    const endDate = new Date().toISOString().split('T')[0];
-    const startDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const endNow = new Date();
+    const endDate = `${endNow.getFullYear()}-${String(endNow.getMonth() + 1).padStart(2, '0')}-${String(endNow.getDate()).padStart(2, '0')}`;
+    const startNow = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    const startDate = `${startNow.getFullYear()}-${String(startNow.getMonth() + 1).padStart(2, '0')}-${String(startNow.getDate()).padStart(2, '0')}`;
 
     const unsubscribe = subscribeToEarnings(
       user.uid,

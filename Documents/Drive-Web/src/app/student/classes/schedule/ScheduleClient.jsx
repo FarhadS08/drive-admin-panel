@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { DEFAULT_TIMES } from '@/lib/constants';
 
-const DEFAULT_TIMES = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
-const LEFT_TIMES = ['09:00', '10:00', '11:00', '12:00'];
-const RIGHT_TIMES = ['13:00', '14:00', '15:00', '16:00'];
+const LEFT_TIMES = DEFAULT_TIMES.slice(0, Math.ceil(DEFAULT_TIMES.length / 2));
+const RIGHT_TIMES = DEFAULT_TIMES.slice(Math.ceil(DEFAULT_TIMES.length / 2));
 
 // Format date as YYYY-MM-DD in local timezone (not UTC)
 function toLocalDateString(date) {
