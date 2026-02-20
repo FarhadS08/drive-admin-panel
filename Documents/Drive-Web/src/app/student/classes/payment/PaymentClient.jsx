@@ -136,7 +136,7 @@ function DuePaymentModal({ amount, onClose, onConfirm, loading, error }) {
           <div className="student-payment-breakdown-divider" />
           <div className="student-payment-breakdown-row student-payment-breakdown-total">
             <span>ჯამში</span>
-            <span>{amount.toFixed(2)} ₾</span>
+            <span>{(amount + bankFee).toFixed(2)} ₾</span>
           </div>
         </div>
 
