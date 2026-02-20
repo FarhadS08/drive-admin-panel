@@ -5,8 +5,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 
 // Generate a unique key for this booking attempt to prevent duplicates on network retries
-function generateIdempotencyKey(studentId, teacherId, date, slots) {
-  return `${studentId}_${teacherId}_${date}_${slots.join('-')}_${Date.now()}`;
+function generateIdempotencyKey(studentId, teacherId, bookingsMap) {
+  const dateKeys = Object.keys(bookingsMap).sort().join(',');
+  return `${studentId}_${teacherId}_${dateKeys}_${Date.now()}`;
 }
 
 const STORAGE_KEY = 'student_saved_cards';
@@ -250,7 +251,8 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
     return slotRanges.map((range) => range.split('-')[0]);
   };
 
-  // Create bookings via the API — one booking per date
+  // Create all bookings via a single atomic API call.
+  // All dates/times succeed together or fail together — no partial bookings.
   const createBookingAndPayment = async () => {
     if (!user) {
       router.push('/login?role=student');
@@ -267,56 +269,56 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
     }
 
     const resolvedTeacherId = teacher?.id || teacherId;
-    const bookingIds = [];
 
     // Generate idempotency key once per payment attempt (reuse on retry)
     if (!idempotencyKeyRef.current) {
-      idempotencyKeyRef.current = generateIdempotencyKey(user.uid, resolvedTeacherId, Object.keys(bookingsMap).join(','), []);
+      idempotencyKeyRef.current = generateIdempotencyKey(user.uid, resolvedTeacherId, bookingsMap);
     }
 
-    // Create one booking per date
-    for (const bookingDate of dates) {
-      const slotRanges = bookingsMap[bookingDate];
+    // Build the multi-date bookings map: { "YYYY-MM-DD": ["HH:MM", ...], ... }
+    const allBookings = {};
+    for (const [bookingDate, slotRanges] of Object.entries(bookingsMap)) {
       const times = extractTimes(slotRanges);
-
-      if (times.length === 0) continue;
-
-      try {
-        const res = await fetch('/api/bookings', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            idempotencyKey: `${idempotencyKeyRef.current}_${bookingDate}`,
-            studentId: user.uid,
-            studentName: userProfile?.name || user.displayName || 'Student',
-            teacherId: resolvedTeacherId,
-            teacherName: teacher?.name || '',
-            date: bookingDate,
-            times,
-            classType: classType || 'city',
-            gear: gear || 'manual',
-            city: city || teacher?.city || '',
-            price: pricePerSlot,
-            totalPrice: pricePerSlot * times.length,
-            paymentMethod: selected?.brand || 'card',
-            cardLastFour: selected?.label?.slice(-4) || '****',
-          }),
-        });
-
-        const result = await res.json();
-
-        if (!result.success) {
-          return { ...result, error: result.error || `${bookingDate}: დაჯავშნა ვერ მოხერხდა` };
-        }
-
-        bookingIds.push(result.bookingId);
-      } catch (error) {
-        console.error('Error creating booking:', error);
-        return { success: false, error: `${bookingDate}: ${error.message || 'დაჯავშნა ვერ მოხერხდა'}` };
+      if (times.length > 0) {
+        allBookings[bookingDate] = times;
       }
     }
 
-    return { success: true, bookingId: bookingIds[0], bookingIds };
+    if (Object.keys(allBookings).length === 0) {
+      return { success: false, error: 'გთხოვთ აირჩიოთ მინიმუმ ერთი დრო' };
+    }
+
+    try {
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          idempotencyKey: idempotencyKeyRef.current,
+          studentId: user.uid,
+          studentName: userProfile?.name || user.displayName || 'Student',
+          teacherId: resolvedTeacherId,
+          teacherName: teacher?.name || '',
+          bookings: allBookings,
+          classType: classType || 'city',
+          gear: gear || 'manual',
+          city: city || teacher?.city || '',
+          price: pricePerSlot,
+          paymentMethod: selected?.brand || 'card',
+          cardLastFour: selected?.label?.slice(-4) || '****',
+        }),
+      });
+
+      const result = await res.json();
+
+      if (!result.success) {
+        return { ...result, error: result.error || 'დაჯავშნა ვერ მოხერხდა' };
+      }
+
+      return { success: true, bookingId: result.bookingId, bookingIds: result.bookingIds };
+    } catch (error) {
+      console.error('Error creating booking:', error);
+      return { success: false, error: error.message || 'დაჯავშნა ვერ მოხერხდა' };
+    }
   };
 
   const finalizePayment = async () => {
