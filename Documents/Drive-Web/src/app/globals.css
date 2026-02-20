@@ -4679,7 +4679,7 @@ img {
 
 .student-profile-v2-history-item {
   display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
+  grid-template-columns: 140px minmax(0, 1fr) 34px;
   align-items: center;
   gap: 16px;
   min-width: 0;
@@ -4761,6 +4761,20 @@ img {
   line-height: 1;
   font-weight: 500;
   white-space: nowrap;
+}
+
+.student-profile-v2-history-type {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.student-profile-v2-history-type img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .student-profile-edit-page {
@@ -5918,8 +5932,13 @@ img {
   }
 
   .student-profile-v2-history-item {
-    grid-template-columns: 112px 1fr;
+    grid-template-columns: 112px 1fr 30px;
     gap: 12px;
+  }
+
+  .student-profile-v2-history-type {
+    width: 30px;
+    height: 30px;
   }
 
   .student-profile-v2-history-avatar-wrap {
@@ -7505,8 +7524,13 @@ img {
   }
 
   .student-profile-v2-history-item {
-    grid-template-columns: 94px 1fr;
+    grid-template-columns: 94px 1fr 26px;
     gap: 10px;
+  }
+
+  .student-profile-v2-history-type {
+    width: 26px;
+    height: 26px;
   }
 
   .student-profile-v2-history-avatar-wrap {
