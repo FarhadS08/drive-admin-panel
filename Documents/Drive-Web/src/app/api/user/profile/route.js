@@ -70,6 +70,21 @@ export async function PUT(request) {
       'bankDetails'
     ];
 
+    // Enforce max lesson price of 50 GEL
+    const MAX_LESSON_PRICE = 50;
+    const priceFields = ['cityPrice', 'fieldPrice', 'morningPrice', 'price'];
+    for (const field of priceFields) {
+      if (updateData[field] !== undefined) {
+        const val = parseFloat(updateData[field]) || 0;
+        if (val > MAX_LESSON_PRICE) {
+          return NextResponse.json(
+            { success: false, error: `მაქსიმალური ფასი არის ${MAX_LESSON_PRICE} ლარი` },
+            { status: 400 }
+          );
+        }
+      }
+    }
+
     const userSanitized = {};
     const teacherSanitized = {};
 

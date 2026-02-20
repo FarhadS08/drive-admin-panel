@@ -107,9 +107,16 @@ export default function TeacherRegistration() {
     if (!formData.teachingType) newErrors.teachingType = "სწავლების ტიპი აუცილებელია";
     if (!formData.carType) newErrors.carType = "მანქანის ტიპი აუცილებელია";
 
-    // Price validation - at least one required
+    // Price validation - at least one required, max 50 GEL
     if (!formData.fieldPrice?.trim() && !formData.cityPrice?.trim()) {
       newErrors.fieldPrice = "მინიმუმ ერთი ფასი აუცილებელია";
+    } else {
+      if (formData.fieldPrice?.trim() && parseInt(formData.fieldPrice) > 50) {
+        newErrors.fieldPrice = "მაქსიმალური ფასი არის 50 ლარი";
+      }
+      if (formData.cityPrice?.trim() && parseInt(formData.cityPrice) > 50) {
+        newErrors.cityPrice = "მაქსიმალური ფასი არის 50 ლარი";
+      }
     }
 
     // Password validation
