@@ -8491,16 +8491,16 @@ img {
    ======================================== */
 
 .teacher-availability-page {
-  padding: 0 24px 24px;
-  max-width: 900px;
-  margin: 0 auto;
+  padding: 0;
 }
 
 .ta-container {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 24px;
-  margin-top: 24px;
+  max-width: 900px;
+  margin: 24px auto 0;
+  padding: 0 24px 24px;
 }
 
 .ta-date-section,
