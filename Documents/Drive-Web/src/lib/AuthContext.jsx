@@ -101,7 +101,7 @@ export function AuthProvider({ children }) {
     };
 
     await setDoc(doc(db, 'users', uid), userData);
-    setUserProfile(userData);
+    setUserProfile(normalizeUserDoc(userData, userCredential.user));
 
     return userCredential.user;
   };
@@ -182,7 +182,20 @@ export function AuthProvider({ children }) {
     await setDoc(doc(db, 'teachers', uid), teacherData);
     await setDoc(doc(db, 'instructors', uid), teacherData);
 
-    setUserProfile(userData);
+    // Set complete teacher profile with normalization
+    // Merge userData (from users collection) with teacherData (from teachers collection)
+    // to ensure userProfile has all necessary fields
+    const completeProfile = {
+      ...userData,
+      ...teacherData,
+      // Ensure basic user fields take precedence for consistency
+      uid,
+      type: 'teacher',
+      name: displayName,
+      email,
+      approvalStatus: 'pending',
+    };
+    setUserProfile(normalizeUserDoc(completeProfile, userCredential.user));
 
     return userCredential.user;
   };

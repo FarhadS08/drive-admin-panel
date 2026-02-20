@@ -62,7 +62,7 @@ function KeyIcon() {
 
 export default function StudentRegistration() {
   const router = useRouter();
-  const { registerStudent } = useAuth();
+  const { registerStudent, refreshProfile } = useAuth();
 
   const [formData, setFormData] = useState({
     name: '',
@@ -143,6 +143,9 @@ export default function StudentRegistration() {
         password: formData.password,
         phone: formData.phone,
       });
+
+      // Sync the AuthContext with the newly written Firestore data
+      await refreshProfile();
 
       // Send verification email
       await fetch('/api/send-verification', {
