@@ -2,13 +2,24 @@ import { NextResponse } from 'next/server';
 import { collection, query, where, getDocs, doc, getDoc, updateDoc, addDoc, serverTimestamp, writeBatch, runTransaction, deleteField } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { verifyAuthToken } from '@/lib/authVerify';
-import { DEFAULT_TIMES } from '@/lib/constants';
+import { DEFAULT_TIMES, toLocalDateString } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
 
 // Valid booking statuses
 const BOOKING_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled', 'no-show'];
 
+// Statuses that allow cancel/reschedule
+const ACTIONABLE_STATUSES = ['pending', 'confirmed'];
+
+/**
+ * Compute tomorrow's date as YYYY-MM-DD in local timezone.
+ */
+function getTomorrowDateString() {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return toLocalDateString(tomorrow);
+}
 
 /**
  * Check teacher availability for a given date and set of times.
@@ -156,9 +167,14 @@ function formatTimestamp(timestamp) {
   }
 }
 
-// POST - Create a new booking (with double-booking prevention)
+// POST - Create bookings (with double-booking prevention)
+// Supports multi-day atomic booking: all dates succeed or all fail.
 // Each time slot becomes its own independent booking document so students
 // can reschedule or cancel individual lessons separately.
+//
+// Accepts EITHER:
+//   { date, times }                         — single-date (backward compat)
+//   { bookings: { "YYYY-MM-DD": ["HH:MM", ...], ... } }  — multi-date
 export async function POST(request) {
   try {
     const body = await request.json();
@@ -168,26 +184,38 @@ export async function POST(request) {
       studentName,
       teacherId,
       teacherName,
+      // Single-date (backward compat)
       date,
       times,
+      // Multi-date
+      bookings: bookingsMap,
       classType,
       gear,
       city,
       price,
-      totalPrice,
       paymentMethod,
       cardLastFour,
     } = body;
 
-    if (!studentId || !teacherId || !date || !times || times.length === 0) {
+    // Normalize input to a dateTimesMap: { "YYYY-MM-DD": ["HH:MM", ...], ... }
+    let dateTimesMap = {};
+    if (bookingsMap && typeof bookingsMap === 'object' && Object.keys(bookingsMap).length > 0) {
+      dateTimesMap = bookingsMap;
+    } else if (date && times && times.length > 0) {
+      dateTimesMap = { [date]: times };
+    }
+
+    const allDates = Object.keys(dateTimesMap);
+    const totalSlotCount = allDates.reduce((sum, d) => sum + dateTimesMap[d].length, 0);
+
+    if (!studentId || !teacherId || allDates.length === 0 || totalSlotCount === 0) {
       return NextResponse.json(
-        { success: false, error: 'studentId, teacherId, date, and times are required' },
+        { success: false, error: 'studentId, teacherId, and at least one date with times are required' },
         { status: 400 }
       );
     }
 
-    // Idempotency check: if a booking with this key already exists, return it
-    // This prevents duplicate bookings when network retries resend the same request
+    // Idempotency check: if bookings with this key already exist, return them
     if (idempotencyKey) {
       const existingQuery = query(
         collection(db, 'bookings'),
@@ -205,78 +233,84 @@ export async function POST(request) {
       }
     }
 
-    // Validate date is at least tomorrow (use local date, not UTC)
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const y = tomorrow.getFullYear();
-    const m = String(tomorrow.getMonth() + 1).padStart(2, '0');
-    const d = String(tomorrow.getDate()).padStart(2, '0');
-    const minDate = `${y}-${m}-${d}`;
-    if (date < minDate) {
-      return NextResponse.json(
-        { success: false, error: 'Booking is only allowed from tomorrow onwards' },
-        { status: 400 }
-      );
+    // Validate all dates are at least tomorrow
+    const minDate = getTomorrowDateString();
+    for (const bookingDate of allDates) {
+      if (bookingDate < minDate) {
+        return NextResponse.json(
+          { success: false, error: `Booking date ${bookingDate} is in the past. Only tomorrow onwards is allowed.` },
+          { status: 400 }
+        );
+      }
     }
 
-    // Fetch teacher info (always needed for lessonDuration)
+    // Fetch teacher info (needed for price resolution and teacher name)
     let resolvedTeacherName = teacherName;
     let resolvedPrice = price;
-    let resolvedLessonDuration = 60;
     const teacherDoc = await getDoc(doc(db, 'users', teacherId));
     if (teacherDoc.exists()) {
       const teacherData = teacherDoc.data();
       resolvedTeacherName = resolvedTeacherName || teacherData.name || teacherData.Name || `${teacherData.firstName || ''} ${teacherData.lastName || ''}`.trim();
       resolvedPrice = resolvedPrice || teacherData.cityPrice || teacherData.CityPrice || teacherData.price || 40;
-      resolvedLessonDuration = teacherData.lessonDuration || teacherData.duration || 60;
     }
 
     const perSlotPrice = resolvedPrice || 40;
 
-    // Verify teacher availability before attempting the booking transaction
-    const availCheck = await checkTeacherAvailability(teacherId, date, times);
-    if (!availCheck.allowed) {
-      return NextResponse.json(
-        { success: false, error: availCheck.reason },
-        { status: 409 }
-      );
+    // Verify teacher availability for every date before attempting the transaction
+    for (const bookingDate of allDates) {
+      const availCheck = await checkTeacherAvailability(teacherId, bookingDate, dateTimesMap[bookingDate]);
+      if (!availCheck.allowed) {
+        return NextResponse.json(
+          { success: false, error: `${bookingDate}: ${availCheck.reason}` },
+          { status: 409 }
+        );
+      }
     }
 
-    // Pre-create one booking ref per time slot so IDs are available inside the transaction
-    const bookingRefs = times.map(() => doc(collection(db, 'bookings')));
+    // Pre-create one booking ref per time slot (across all dates)
+    // so Firestore doc IDs are available inside the transaction
+    const slotEntries = []; // { date, time, bookingRef }
+    for (const bookingDate of allDates) {
+      for (const time of dateTimesMap[bookingDate]) {
+        slotEntries.push({
+          date: bookingDate,
+          time,
+          bookingRef: doc(collection(db, 'bookings')),
+        });
+      }
+    }
 
+    // Single atomic transaction for ALL dates and time slots
     try {
       await runTransaction(db, async (transaction) => {
-        // Step 1: READ — check all slots are available
-        const slotRefs = [];
-        for (const time of times) {
-          const slotId = `${teacherId}_${date}_${time}`;
+        // Step 1: READ — check every slot across all dates is available
+        const slotReads = [];
+        for (const entry of slotEntries) {
+          const slotId = `${teacherId}_${entry.date}_${entry.time}`;
           const slotRef = doc(db, 'slots', slotId);
           const slotSnap = await transaction.get(slotRef);
 
           if (slotSnap.exists()) {
             const slotStatus = slotSnap.data().status;
             if (slotStatus === 'booked' || slotStatus === 'unavailable') {
-              const err = new Error(`Slot ${time} is ${slotStatus === 'booked' ? 'already booked' : 'unavailable'}`);
+              const err = new Error(`Slot ${entry.time} on ${entry.date} is ${slotStatus === 'booked' ? 'already booked' : 'unavailable'}`);
               err.code = 'SLOT_TAKEN';
               throw err;
             }
           }
-          slotRefs.push({ ref: slotRef, time });
+          slotReads.push({ slotRef, ...entry });
         }
 
-        // Step 2: WRITE — create one booking per time slot
-        for (let i = 0; i < slotRefs.length; i++) {
-          const { ref: slotRef, time } = slotRefs[i];
-          const bookingRef = bookingRefs[i];
-
-          // Individual booking document (single time slot)
+        // Step 2: WRITE — create booking, slot, and payment docs for each slot
+        const PLATFORM_COMMISSION = 5;
+        for (const { slotRef, date: slotDate, time, bookingRef } of slotReads) {
+          // Booking document (one per time slot — independent cancel/reschedule)
           transaction.set(bookingRef, {
             studentId,
             studentName: studentName || 'Student',
             teacherId,
             teacherName: resolvedTeacherName || 'Teacher',
-            date,
+            date: slotDate,
             times: [time],
             classType: classType || 'city',
             gear: gear || 'manual',
@@ -289,10 +323,10 @@ export async function POST(request) {
             updatedAt: serverTimestamp(),
           });
 
-          // Mark slot as booked (merge to preserve any existing slot metadata)
+          // Mark slot as booked
           transaction.set(slotRef, {
             teacherId,
-            date,
+            date: slotDate,
             time,
             status: 'booked',
             bookingId: bookingRef.id,
@@ -300,9 +334,7 @@ export async function POST(request) {
             updatedAt: serverTimestamp(),
           }, { merge: true });
 
-          // Individual payment record per booking
-          // perSlotPrice includes the 5 GEL platform commission
-          const PLATFORM_COMMISSION = 5;
+          // Payment record per booking
           const paymentRef = doc(collection(db, 'payments'));
           transaction.set(paymentRef, {
             studentId,
@@ -330,13 +362,17 @@ export async function POST(request) {
     }
 
     // Transaction succeeded — create notifications (non-critical, outside transaction)
-    const allBookingIds = bookingRefs.map((r) => r.id);
+    const allBookingIds = slotEntries.map((e) => e.bookingRef.id);
+
+    // Build a human-readable summary for the notification
+    const dateSummary = allDates.map((d) => `${d}: ${dateTimesMap[d].join(', ')}`).join(' | ');
+
     try {
       await addDoc(collection(db, 'notifications'), {
         userId: teacherId,
         type: 'booking_new',
         title: 'ახალი დაჯავშნა',
-        message: `${studentName || 'Student'} - ${date}, ${times.join(', ')}`,
+        message: `${studentName || 'Student'} - ${dateSummary}`,
         data: { bookingIds: allBookingIds, bookingId: allBookingIds[0] },
         read: false,
         createdAt: serverTimestamp(),
@@ -346,7 +382,7 @@ export async function POST(request) {
         userId: studentId,
         type: 'booking_confirmed',
         title: 'დაჯავშნა დადასტურებულია',
-        message: `${resolvedTeacherName || 'Teacher'} - ${date}, ${times.join(', ')}`,
+        message: `${resolvedTeacherName || 'Teacher'} - ${dateSummary}`,
         data: { bookingIds: allBookingIds, bookingId: allBookingIds[0] },
         read: false,
         createdAt: serverTimestamp(),
@@ -414,6 +450,24 @@ export async function PUT(request) {
       );
     }
 
+    // Status validation: only allow actions on bookings in the right state
+    if (action === 'cancel' || action === 'reschedule') {
+      if (!ACTIONABLE_STATUSES.includes(booking.status)) {
+        return NextResponse.json(
+          { success: false, error: `Cannot ${action} a booking with status "${booking.status}"` },
+          { status: 409 }
+        );
+      }
+    }
+    if (action === 'complete' || action === 'no-show') {
+      if (booking.status !== 'confirmed') {
+        return NextResponse.json(
+          { success: false, error: `Cannot mark as ${action} — booking status is "${booking.status}"` },
+          { status: 409 }
+        );
+      }
+    }
+
     const batch = writeBatch(db);
 
     switch (action) {
@@ -476,7 +530,7 @@ export async function PUT(request) {
           });
         }
 
-        // Full booking cancellation (single time or cancel all)
+        // Full booking cancellation (single-slot booking or cancel all remaining)
         batch.update(bookingRef, {
           status: 'cancelled',
           cancelledAt: serverTimestamp(),
@@ -498,6 +552,23 @@ export async function PUT(request) {
             bookingId: null,
             updatedAt: serverTimestamp(),
           }, { merge: true });
+        }
+
+        // Update payment record to reflect cancellation
+        try {
+          const paymentQuery = query(
+            collection(db, 'payments'),
+            where('bookingId', '==', bookingId)
+          );
+          const paymentSnap = await getDocs(paymentQuery);
+          for (const paymentDoc of paymentSnap.docs) {
+            batch.update(paymentDoc.ref, {
+              status: canRefund ? 'refunded' : 'cancelled',
+              updatedAt: serverTimestamp(),
+            });
+          }
+        } catch (payErr) {
+          console.error('Payment update error (cancellation still valid):', payErr);
         }
 
         await batch.commit();
@@ -579,7 +650,16 @@ export async function PUT(request) {
           );
         }
 
-        // Verify teacher availability for the new date/times before attempting reschedule
+        // Validate new date is at least tomorrow
+        const minDate = getTomorrowDateString();
+        if (newDate < minDate) {
+          return NextResponse.json(
+            { success: false, error: 'Reschedule date must be tomorrow or later' },
+            { status: 400 }
+          );
+        }
+
+        // Verify teacher availability for the new date/times
         const rescheduleAvailCheck = await checkTeacherAvailability(booking.teacherId, newDate, newTimes);
         if (!rescheduleAvailCheck.allowed) {
           return NextResponse.json(
@@ -612,7 +692,7 @@ export async function PUT(request) {
               newSlotRefs.push({ ref: newSlotRef, time });
             }
 
-            // Step 2: WRITE — release old slots (merge to preserve any extra fields)
+            // Step 2: WRITE — release old slots
             for (const time of oldTimes || []) {
               const oldSlotId = `${booking.teacherId}_${oldDate}_${time}`;
               const oldSlotRef = doc(db, 'slots', oldSlotId);

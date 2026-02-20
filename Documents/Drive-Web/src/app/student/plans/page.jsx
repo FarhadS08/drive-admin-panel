@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/AuthContext';
+import { auth } from '@/lib/firebase';
 import { DEFAULT_TIMES } from '@/lib/constants';
 import StudentDashboardHeader from '../components/StudentDashboardHeader';
 
@@ -285,15 +286,17 @@ export default function StudentPlansPage() {
     if (!confirm('დარწმუნებული ხართ, რომ გსურთ გაკვეთილის გაუქმება?')) return;
     setActionLoading(true);
     try {
+      const idToken = await auth.currentUser.getIdToken();
       const res = await fetch('/api/bookings', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
+        },
         body: JSON.stringify({
           bookingId,
           action: 'cancel',
           cancelTime,
-          userId: user.uid,
-          userRole: 'student',
         }),
       });
       const data = await res.json();
@@ -317,16 +320,18 @@ export default function StudentPlansPage() {
   const handleRescheduleBooking = async (bookingId, newDate, newTimes) => {
     setActionLoading(true);
     try {
+      const idToken = await auth.currentUser.getIdToken();
       const res = await fetch('/api/bookings', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
+        },
         body: JSON.stringify({
           bookingId,
           action: 'reschedule',
           newDate,
           newTimes,
-          userId: user.uid,
-          userRole: 'student',
         }),
       });
       const data = await res.json();
