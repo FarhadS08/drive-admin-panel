@@ -131,6 +131,13 @@ export default function TeacherDashboardHeader({ activePage, searchId = "teacher
   return (
     <>
       <header className="teacher-dashboard-topbar">
+        <BurgerMenu
+          menuItems={menuItems}
+          actionItems={actionItems}
+          isOpen={menuOpen}
+          onToggle={setMenuOpen}
+        />
+
         <a className="teacher-dashboard-logo" href="/teacher/home">
           <img src={ASSETS.logo} alt="Drive" />
         </a>
@@ -149,12 +156,9 @@ export default function TeacherDashboardHeader({ activePage, searchId = "teacher
           </a>
         </nav>
 
-        <BurgerMenu
-          menuItems={menuItems}
-          actionItems={actionItems}
-          isOpen={menuOpen}
-          onToggle={setMenuOpen}
-        />
+        <div className="mobile-notification-bell">
+          <NotificationBell notificationsHref="/teacher/notifications" />
+        </div>
       </header>
 
       <nav className="teacher-dashboard-nav desktop-only" aria-label="Teacher menu">

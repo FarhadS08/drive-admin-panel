@@ -170,6 +170,12 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
 
   return (
     <main className="student-booking-page">
+      <button className="back-button" type="button" onClick={() => router.push(`/student/classes/teacher?teacherId=${encodeURIComponent(teacherId)}&classType=${encodeURIComponent(classType)}&gear=${encodeURIComponent(gear)}&city=${encodeURIComponent(city)}`)} aria-label="უკან">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+
       <section className="student-booking-panel student-booking-schedule-panel">
         <h1 className="student-booking-schedule-title">
           <span>დაჯავშნე გაკვეთილები</span> შენთვისმისაღებ დროზე

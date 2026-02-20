@@ -339,9 +339,16 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
     }
   };
 
+  const backToSchedule = `/student/classes/schedule?teacherId=${encodeURIComponent(teacherId)}&classType=${encodeURIComponent(classType)}&gear=${encodeURIComponent(gear)}&city=${encodeURIComponent(city)}`;
+
   if (teacherLoading) {
     return (
       <main className="student-payment-page">
+        <button className="back-button" type="button" onClick={() => router.push(backToSchedule)} aria-label="უკან">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
         <section className="student-payment-panel">
           <div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>
         </section>
@@ -352,6 +359,11 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
   if (!teacher) {
     return (
       <main className="student-payment-page">
+        <button className="back-button" type="button" onClick={() => router.push(backToSchedule)} aria-label="უკან">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
         <section className="student-payment-panel">
           <div style={{ textAlign: 'center', padding: '3rem' }}>
             <p>ინსტრუქტორის მონაცემები ვერ ჩაიტვირთა</p>
@@ -364,6 +376,12 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
 
   return (
     <main className="student-payment-page">
+      <button className="back-button" type="button" onClick={() => router.push(backToSchedule)} aria-label="უკან">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+
       <section className="student-payment-panel">
         <h1>გადახდის მეთოდები:</h1>
 
