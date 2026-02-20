@@ -9,7 +9,9 @@ function generateIdempotencyKey(studentId, teacherId, date, slots) {
   return `${studentId}_${teacherId}_${date}_${slots.join('-')}_${Date.now()}`;
 }
 
-const INITIAL_CARDS = [
+const STORAGE_KEY = 'student_saved_cards';
+
+const DEFAULT_CARDS = [
   { id: 'tbc-7064', label: 'TBC **** 7064', brand: 'mc' },
   { id: 'tbc-4412', label: 'TBC **** 4412', brand: 'mc' },
   { id: 'bog-1245', label: 'BOG **** 1245', brand: 'visa' },
@@ -193,8 +195,24 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
   // Build "back to schedule" URL preserving all booking context
   const scheduleUrl = `/student/classes/schedule?teacherId=${encodeURIComponent(teacherId)}&classType=${encodeURIComponent(classType || 'city')}&gear=${encodeURIComponent(gear || 'manual')}&city=${encodeURIComponent(city || '')}`;
 
-  const [cards, setCards] = useState(INITIAL_CARDS);
-  const [selectedCard, setSelectedCard] = useState(INITIAL_CARDS[0].id);
+  const [cards, setCards] = useState(DEFAULT_CARDS);
+  const [selectedCard, setSelectedCard] = useState(DEFAULT_CARDS[0].id);
+
+  // Load saved cards from localStorage (shared with /student/payments page)
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed.length > 0) {
+          setCards(parsed);
+          setSelectedCard(parsed[0].id);
+        }
+      }
+    } catch {
+      // keep defaults
+    }
+  }, []);
   const [addCardOpen, setAddCardOpen] = useState(false);
   const [dueModalOpen, setDueModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -472,7 +490,12 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
           onSubmit={({ cardNumber, brand }) => {
             const suffix = cardNumber.slice(-4) || '0000';
             const id = `custom-${Date.now()}`;
-            setCards((prev) => [...prev, { id, label: `TBC **** ${suffix}`, brand }]);
+            const newCard = { id, label: `**** ${suffix}`, brand };
+            setCards((prev) => {
+              const updated = [...prev, newCard];
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(updated)); } catch {}
+              return updated;
+            });
             setSelectedCard(id);
             setAddCardOpen(false);
           }}
