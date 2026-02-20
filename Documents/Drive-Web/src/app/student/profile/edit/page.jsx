@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { updatePassword } from 'firebase/auth';
 import { storage } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
 import CarAvatar from '@/components/CarAvatar';
@@ -108,6 +109,29 @@ export default function StudentProfileEditPage() {
         setUploadingPhoto(false);
       }
 
+      // Update password if provided
+      if (formData.newPassword) {
+        if (formData.newPassword.length < 6) {
+          setError('პაროლი უნდა იყოს მინიმუმ 6 სიმბოლო');
+          setSaving(false);
+          setUploadingPhoto(false);
+          return;
+        }
+        try {
+          await updatePassword(user, formData.newPassword);
+        } catch (passwordErr) {
+          console.error('Password update error:', passwordErr);
+          if (passwordErr.code === 'auth/requires-recent-login') {
+            setError('პაროლის შესაცვლელად გთხოვთ ხელახლა შეხვიდეთ სისტემაში');
+          } else {
+            setError('პაროლის შეცვლა ვერ მოხერხდა');
+          }
+          setSaving(false);
+          setUploadingPhoto(false);
+          return;
+        }
+      }
+
       const updateData = {
         userId: user.uid,
         name: formData.name,
@@ -128,7 +152,10 @@ export default function StudentProfileEditPage() {
 
       if (result.success) {
         await refreshProfile();
-        setSuccess('პროფილი წარმატებით განახლდა');
+        const successMsg = formData.newPassword
+          ? 'პროფილი და პაროლი წარმატებით განახლდა'
+          : 'პროფილი წარმატებით განახლდა';
+        setSuccess(successMsg);
         setTimeout(() => {
           router.push('/student/profile');
         }, 1500);
