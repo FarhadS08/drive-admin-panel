@@ -209,6 +209,7 @@ img {
 .role-card-label {
   font-size: 18px;
   font-weight: 600;
+  color: var(--brand);
 }
 
 .role-panel .primary-button {

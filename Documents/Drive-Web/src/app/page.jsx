@@ -27,7 +27,8 @@ export default function RoleSelect() {
         <h1 className="role-title">
           <span>აირჩიე როლი </span>
           <span className="title-accent">მოსწავლე</span>
-          <span> ან მასწავლებელი.</span>
+          <span> ან </span>
+          <span className="title-accent">მასწავლებელი.</span>
         </h1>
 
         <div className="role-cards">
