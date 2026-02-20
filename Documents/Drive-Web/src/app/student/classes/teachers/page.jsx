@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { getClassTypeLabel } from '../data';
 import CarAvatar from '@/components/CarAvatar';
 
@@ -29,6 +29,7 @@ function ClockIcon() {
 }
 
 function TeachersContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const classType = searchParams.get('classType') || '';
   const gear = searchParams.get('gear') || '';
@@ -92,6 +93,17 @@ function TeachersContent() {
 
   return (
     <main className="student-teacher-list-page">
+      <button
+        className="back-button"
+        type="button"
+        onClick={() => router.back()}
+        aria-label="უკან"
+      >
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+
       <section className="student-teacher-list-panel">
         {/* Connection status banner */}
         {error && (
@@ -136,44 +148,54 @@ function TeachersContent() {
 
         {filtered.length ? (
           <div className="student-teacher-list-grid">
-            {filtered.map((teacher) => (
-              <article className="student-teacher-card" key={teacher.id}>
-                {teacher.photoURL ? (
-                  <img
-                    src={teacher.photoURL}
-                    alt={teacher.name}
-                    className="student-teacher-card-image"
-                  />
-                ) : (
-                  <div className="student-teacher-card-image student-teacher-card-avatar">
-                    <CarAvatar id={teacher.id} name={teacher.name} size={120} />
-                  </div>
-                )}
-                <div className="student-teacher-card-body">
-                  <h2>{teacher.name}</h2>
-                  <p className="student-teacher-card-rating">
-                    <span>&#9733; &#9733; &#9733; &#9733; &#9733;</span>
-                    <strong>{teacher.rating || '5.0(0)'}</strong>
-                  </p>
-                  <div className="student-teacher-card-meta">
-                    <p>
-                      <PinIcon />
-                      {teacher.city}
+            {filtered.map((teacher) => {
+              // Calculate student-facing price (teacher price + platform commission)
+              const PLATFORM_COMMISSION = 5;
+              const teacherPrice = teacher.price || teacher.cityPrice || 40;
+              const studentPrice = teacherPrice + PLATFORM_COMMISSION;
+
+              return (
+                <article className="student-teacher-card" key={teacher.id}>
+                  {teacher.photoURL ? (
+                    <img
+                      src={teacher.photoURL}
+                      alt={teacher.name}
+                      className="student-teacher-card-image"
+                    />
+                  ) : (
+                    <div className="student-teacher-card-image student-teacher-card-avatar">
+                      <CarAvatar id={teacher.id} name={teacher.name} size={120} />
+                    </div>
+                  )}
+                  <div className="student-teacher-card-body">
+                    <h2>{teacher.name}</h2>
+                    <p className="student-teacher-card-rating">
+                      <span>&#9733; &#9733; &#9733; &#9733; &#9733;</span>
+                      <strong>{teacher.rating || '5.0(0)'}</strong>
                     </p>
-                    <p>
-                      <ClockIcon />
-                      {teacher.duration || teacher.lessonDuration || 45} წთ
-                    </p>
-                    <a
-                      href={`/student/classes/teacher?teacherId=${encodeURIComponent(teacher.id)}&classType=${encodeURIComponent(classType)}&gear=${encodeURIComponent(gear)}&city=${encodeURIComponent(city || teacher.city)}`}
-                      className="student-teacher-card-button"
-                    >
-                      გაიგე მეტი
-                    </a>
+                    <div className="student-teacher-card-meta">
+                      <p>
+                        <PinIcon />
+                        {teacher.city}
+                      </p>
+                      <p>
+                        <ClockIcon />
+                        {teacher.duration || teacher.lessonDuration || 45} წთ
+                      </p>
+                      <p style={{ fontWeight: 'bold', color: '#2d3748' }}>
+                        {studentPrice} ლარი
+                      </p>
+                      <a
+                        href={`/student/classes/teacher?teacherId=${encodeURIComponent(teacher.id)}&classType=${encodeURIComponent(classType)}&gear=${encodeURIComponent(gear)}&city=${encodeURIComponent(city || teacher.city)}`}
+                        className="student-teacher-card-button"
+                      >
+                        გაიგე მეტი
+                      </a>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         ) : (
           <div className="student-teacher-list-empty">

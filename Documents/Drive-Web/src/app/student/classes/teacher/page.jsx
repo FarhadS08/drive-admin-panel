@@ -99,6 +99,11 @@ function TeacherDetailContent() {
 
   const resolvedCity = city || teacher.city;
 
+  // Calculate student-facing price (teacher price + platform commission)
+  const PLATFORM_COMMISSION = 5;
+  const teacherPrice = teacher.price || teacher.cityPrice || 40;
+  const studentPrice = teacherPrice + PLATFORM_COMMISSION;
+
   return (
     <main className="student-booking-page">
       <section className="student-booking-panel">
@@ -146,7 +151,7 @@ function TeacherDetailContent() {
             />
             <DetailField
               label="გაკვეთილის ღირებულება"
-              value={`${teacher.price || teacher.cityPrice || 40} ლარი`}
+              value={`${studentPrice} ლარი`}
               icon={ASSETS.iconCalendar}
             />
           </div>
