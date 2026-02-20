@@ -107,6 +107,8 @@ function AddCardModal({ onClose, onSubmit }) {
 }
 
 function DuePaymentModal({ amount, onClose, onConfirm, loading, error }) {
+  const bankFee = Math.round(amount * 0.02 * 100) / 100;
+
   return (
     <div className="student-payment-modal-overlay">
       <section className="student-payment-problem" role="dialog" aria-modal="true" aria-labelledby="payment-problem-title">
@@ -121,10 +123,22 @@ function DuePaymentModal({ amount, onClose, onConfirm, loading, error }) {
         <h2 id="payment-problem-title">
           გადახდის <span>დეტალები:</span>
         </h2>
-        <p className="student-payment-problem-amount">
-          ჯამში:
-          <span>{amount} GEL</span>
-        </p>
+
+        <div className="student-payment-breakdown">
+          <div className="student-payment-breakdown-row">
+            <span>პროდუქტი</span>
+            <span>{amount.toFixed(2)} ₾</span>
+          </div>
+          <div className="student-payment-breakdown-row student-payment-breakdown-fee">
+            <span>ბანკის სერვისის საკომისიო</span>
+            <span>{bankFee.toFixed(2)} ₾</span>
+          </div>
+          <div className="student-payment-breakdown-divider" />
+          <div className="student-payment-breakdown-row student-payment-breakdown-total">
+            <span>ჯამში</span>
+            <span>{amount.toFixed(2)} ₾</span>
+          </div>
+        </div>
 
         {error ? (
           <p className="student-payment-problem-error" style={{ color: '#e53e3e', fontSize: '0.9rem', marginTop: '0.5rem', textAlign: 'center' }}>
