@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/AuthContext';
+import { DEFAULT_TIMES } from '@/lib/constants';
 import StudentDashboardHeader from '../components/StudentDashboardHeader';
 
 const ASSETS = {
@@ -30,10 +31,18 @@ function TrafficSmallIcon() {
   );
 }
 
-const LEFT_COLUMN = ['09:00', '10:00', '11:00', '12:00'];
-const RIGHT_COLUMN = ['13:00', '14:00', '15:00', '16:00'];
+const LEFT_COLUMN = DEFAULT_TIMES.slice(0, Math.ceil(DEFAULT_TIMES.length / 2));
+const RIGHT_COLUMN = DEFAULT_TIMES.slice(Math.ceil(DEFAULT_TIMES.length / 2));
 
-function getNextDays(count = 7) {
+// Format date as YYYY-MM-DD in local timezone (not UTC)
+function toLocalDateString(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getNextDays(count = 8) {
   const days = [];
   const today = new Date();
 
@@ -41,7 +50,7 @@ function getNextDays(count = 7) {
     const date = new Date(today);
     date.setDate(date.getDate() + i);
     days.push({
-      date: date.toISOString().split('T')[0],
+      date: toLocalDateString(date),
       day: date.getDate(),
       label: i === 0 ? 'დღეს' : i === 1 ? 'ხვალ' : getDayName(date.getDay()),
     });
@@ -104,7 +113,8 @@ function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
   const [availableTimes, setAvailableTimes] = useState([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
 
-  const bookingDate = new Date(`${booking.date}T${booking.times?.[0] || '09:00'}`);
+  const cancelTime = booking.selectedTime || booking.times?.[0];
+  const bookingDate = new Date(`${booking.date}T${cancelTime || '09:00'}`);
   const now = new Date();
   const hoursUntil = (bookingDate - now) / (1000 * 60 * 60);
   const canRefund = hoursUntil >= 24;
@@ -140,8 +150,9 @@ function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
 
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
-  const minDate = tomorrow.toISOString().split('T')[0];
-  const maxDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const minDate = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+  const maxD = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  const maxDate = `${maxD.getFullYear()}-${String(maxD.getMonth() + 1).padStart(2, '0')}-${String(maxD.getDate()).padStart(2, '0')}`;
 
   return (
     <div className="student-booking-modal-overlay" onClick={onClose}>
@@ -155,7 +166,7 @@ function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
         <div className="student-booking-modal-details">
           <p><strong>ინსტრუქტორი:</strong> {booking.teacherName}</p>
           <p><strong>თარიღი:</strong> {booking.date}</p>
-          <p><strong>დრო:</strong> {booking.times?.join(', ')}</p>
+          <p><strong>დრო:</strong> {cancelTime}</p>
           <p><strong>ტიპი:</strong> {booking.classType === 'training' ? 'მოედანი' : 'ქალაქი'}</p>
         </div>
 
@@ -170,7 +181,7 @@ function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
             </button>
             <button
               className="student-booking-modal-btn student-booking-modal-btn-cancel"
-              onClick={() => onCancel(booking.bookingId)}
+              onClick={() => onCancel(booking.bookingId, cancelTime)}
               disabled={loading}
             >
               {loading ? 'იტვირთება...' : 'გაუქმება'}
@@ -235,7 +246,7 @@ function BookingModal({ booking, onClose, onCancel, onReschedule, loading }) {
 
 export default function StudentPlansPage() {
   const { user, loading: authLoading } = useAuth();
-  const [days] = useState(getNextDays(7));
+  const [days] = useState(getNextDays(8));
   const [selectedDay, setSelectedDay] = useState(days[0]);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -270,7 +281,8 @@ export default function StudentPlansPage() {
     }
   }, [user, authLoading]);
 
-  const handleCancelBooking = async (bookingId) => {
+  const handleCancelBooking = async (bookingId, cancelTime) => {
+    if (!confirm('დარწმუნებული ხართ, რომ გსურთ გაკვეთილის გაუქმება?')) return;
     setActionLoading(true);
     try {
       const res = await fetch('/api/bookings', {
@@ -279,6 +291,7 @@ export default function StudentPlansPage() {
         body: JSON.stringify({
           bookingId,
           action: 'cancel',
+          cancelTime,
           userId: user.uid,
           userRole: 'student',
         }),
@@ -321,6 +334,8 @@ export default function StudentPlansPage() {
         setSelectedBooking(null);
         fetchBookings();
         alert(`გაკვეთილი გადატანილია: ${newDate}, ${newTimes.join(', ')}`);
+      } else if (data.slotTaken) {
+        alert('სამწუხაროდ, ეს დრო უკვე დაკავებულია. გთხოვთ აირჩიოთ სხვა დრო.');
       } else {
         alert('შეცდომა: ' + data.error);
       }
@@ -356,6 +371,7 @@ export default function StudentPlansPage() {
           teacherId: booking.teacherId,
           date: booking.date,
           times: booking.times,
+          selectedTime: time,
           classType: booking.classType,
           status: booking.status,
         };

@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import CarAvatar from '@/components/CarAvatar';
 
 const ASSETS = {
@@ -37,6 +37,7 @@ function DetailField({ label, value, icon, iconComponent: IconComponent, multili
 }
 
 function TeacherDetailContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const teacherId = searchParams.get('teacherId') || '';
   const classType = searchParams.get('classType') || 'city';
@@ -74,9 +75,16 @@ function TeacherDetailContent() {
     fetchTeacher();
   }, [teacherId]);
 
+  const backToTeachers = `/student/classes/teachers?classType=${encodeURIComponent(classType)}&gear=${encodeURIComponent(gear)}${city ? `&city=${encodeURIComponent(city)}` : ''}`;
+
   if (loading) {
     return (
       <main className="student-booking-page">
+        <button className="back-button" type="button" onClick={() => router.push(backToTeachers)} aria-label="უკან">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
         <section className="student-booking-panel">
           <div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>
         </section>
@@ -87,6 +95,11 @@ function TeacherDetailContent() {
   if (!teacher) {
     return (
       <main className="student-booking-page">
+        <button className="back-button" type="button" onClick={() => router.push(backToTeachers)} aria-label="უკან">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
         <section className="student-booking-panel">
           <div style={{ textAlign: 'center', padding: '3rem' }}>
             <p>ინსტრუქტორი ვერ მოიძებნა</p>
@@ -106,6 +119,12 @@ function TeacherDetailContent() {
 
   return (
     <main className="student-booking-page">
+      <button className="back-button" type="button" onClick={() => router.push(backToTeachers)} aria-label="უკან">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+
       <section className="student-booking-panel">
         <div className="student-booking-head">
           <div className="student-booking-avatar-ring">
@@ -129,7 +148,7 @@ function TeacherDetailContent() {
 
         <div className="student-booking-grid">
           <div className="student-booking-column">
-            <DetailField label="მდებარეობა" value={resolvedCity} iconComponent={PinIcon} />
+            <DetailField label="მისამართი" value={teacher.streetAddress || resolvedCity} iconComponent={PinIcon} />
             <DetailField
               label="გაკვეთილის ხანგრძლივობა"
               value={`${teacher.duration || teacher.lessonDuration || 45} წუთი`}

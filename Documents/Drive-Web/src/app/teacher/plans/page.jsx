@@ -147,7 +147,7 @@ export default function TeacherPlansPage() {
     for (let i = 0; i < 7; i++) {
       const date = new Date(today);
       date.setDate(today.getDate() + i);
-      dates.push(date.toISOString().split('T')[0]);
+      dates.push(`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`);
     }
     setAvailableDates(dates);
     setSelectedDate(dates[0]);
@@ -233,11 +233,13 @@ export default function TeacherPlansPage() {
   };
 
   const getDayLabel = (dateStr) => {
-    const today = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     if (dateStr === today) return 'დღეს';
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    if (dateStr === tomorrow.toISOString().split('T')[0]) return 'ხვალ';
+    const tomorrowStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+    if (dateStr === tomorrowStr) return 'ხვალ';
     return getDayName(new Date(dateStr).getDay());
   };
 

@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
+// Fixed platform commission added on top of teacher's base price (GEL)
+const PLATFORM_COMMISSION = 5;
+
 export async function GET(request, { params }) {
   const { id } = params;
 
@@ -65,7 +68,13 @@ export async function GET(request, { params }) {
 }
 
 // Helper function to map user data to teacher format
+// IMPORTANT: Always use docId (Firestore document ID) as the canonical 'id'.
+// The doc ID is what Firestore uses for lookups (doc(db, 'users', id)),
+// so it MUST be the ID we pass around for bookings, slots, etc.
 function mapUserToTeacher(docId, data) {
+  if (data.uid && data.uid !== docId) {
+    console.warn(`Teacher ID mismatch: doc.id="${docId}" vs data.uid="${data.uid}". Using doc.id.`);
+  }
   return {
     name: data.name || data.displayName || data.Name || `${data.firstName || data.firstname || ''} ${data.lastName || data.lastname || ''}`.trim(),
     firstName: data.firstName || data.firstname,
@@ -78,7 +87,6 @@ function mapUserToTeacher(docId, data) {
     carType: data.carType || data.car || data.CarType || data.carModel,
     gears: data.gears || (data.CarType === 'Both' || data.carType === 'Both' ? ['manual', 'automatic'] : data.CarType === 'Automatic' || data.carType === 'Automatic' ? ['automatic'] : ['manual']),
     classTypes: data.classTypes || (data.teachingType === 'both' || data.TeachingType === 'ორივე' ? ['city', 'training'] : data.teachingType === 'city' || data.TeachingType === 'ქალაქი' ? ['city'] : ['city']),
-    price: data.price || data.CityPrice || data.cityPrice || 40,
     lessonDuration: data.lessonDuration || data.LessonDuration || data.duration || 45,
     duration: data.duration || data.LessonDuration || data.lessonDuration || 45,
     rating: data.rating || '5.0(0)',
@@ -87,8 +95,10 @@ function mapUserToTeacher(docId, data) {
     isAvailable: data.isAvailable !== false,
     // Keep original data for any other fields
     ...data,
-    // Use Auth UID as the primary id so bookings match the teacher's login uid
-    id: data.uid || docId,
-    uid: data.uid || docId,
+    // Canonical ID: always the Firestore document ID
+    id: docId,
+    uid: docId,
+    // Student-facing price includes platform commission
+    price: (data.price || data.CityPrice || data.cityPrice || 40) + PLATFORM_COMMISSION,
   };
 }

@@ -1,10 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { collection, addDoc, serverTimestamp, doc, runTransaction } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
+
+// Generate a unique key for this booking attempt to prevent duplicates on network retries
+function generateIdempotencyKey(studentId, teacherId, date, slots) {
+  return `${studentId}_${teacherId}_${date}_${slots.join('-')}_${Date.now()}`;
+}
 
 const INITIAL_CARDS = [
   { id: 'tbc-7064', label: 'TBC **** 7064', brand: 'mc' },
@@ -104,6 +107,8 @@ function AddCardModal({ onClose, onSubmit }) {
 }
 
 function DuePaymentModal({ amount, onClose, onConfirm, loading, error }) {
+  const bankFee = Math.round(amount * 0.02 * 100) / 100;
+
   return (
     <div className="student-payment-modal-overlay">
       <section className="student-payment-problem" role="dialog" aria-modal="true" aria-labelledby="payment-problem-title">
@@ -118,10 +123,22 @@ function DuePaymentModal({ amount, onClose, onConfirm, loading, error }) {
         <h2 id="payment-problem-title">
           გადახდის <span>დეტალები:</span>
         </h2>
-        <p className="student-payment-problem-amount">
-          ჯამში:
-          <span>{amount} GEL</span>
-        </p>
+
+        <div className="student-payment-breakdown">
+          <div className="student-payment-breakdown-row">
+            <span>პროდუქტი</span>
+            <span>{amount.toFixed(2)} ₾</span>
+          </div>
+          <div className="student-payment-breakdown-row student-payment-breakdown-fee">
+            <span>ბანკის სერვისის საკომისიო</span>
+            <span>{bankFee.toFixed(2)} ₾</span>
+          </div>
+          <div className="student-payment-breakdown-divider" />
+          <div className="student-payment-breakdown-row student-payment-breakdown-total">
+            <span>ჯამში</span>
+            <span>{amount.toFixed(2)} ₾</span>
+          </div>
+        </div>
 
         {error ? (
           <p className="student-payment-problem-error" style={{ color: '#e53e3e', fontSize: '0.9rem', marginTop: '0.5rem', textAlign: 'center' }}>
@@ -142,7 +159,7 @@ function DuePaymentModal({ amount, onClose, onConfirm, loading, error }) {
   );
 }
 
-export default function PaymentClient({ teacherId, slots, classType, gear, city, date }) {
+export default function PaymentClient({ teacherId, slots, classType, gear, city, date, bookings }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, userProfile } = useAuth();
@@ -150,14 +167,31 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
   const [teacher, setTeacher] = useState(null);
   const [teacherLoading, setTeacherLoading] = useState(true);
 
-  const normalizedSlots = (slots || '').split(',').filter(Boolean);
-  const count = normalizedSlots.length;
-  const commission = 5 * (count || 1); // Commission per slot
-  const teacherPrice = teacher?.cityPrice || teacher?.price || 40;
-  const lessonTotal = teacherPrice * (count || 1);
-  const studentTotal = lessonTotal + commission;
+  // Parse multi-day bookings map: { "2025-02-20": ["09:00-10:00", "11:00-12:00"], ... }
+  const bookingsMap = useMemo(() => {
+    if (bookings) {
+      try { return JSON.parse(bookings); } catch { return {}; }
+    }
+    // Fallback for single-date (backward compatibility)
+    const fallbackDate = date || searchParams.get('date') || '';
+    const fallbackSlots = slots || '';
+    if (fallbackDate && fallbackSlots) {
+      return { [fallbackDate]: fallbackSlots.split(',').filter(Boolean) };
+    }
+    return {};
+  }, [bookings, date, slots, searchParams]);
 
-  const bookingDate = date || searchParams.get('date') || new Date().toISOString().split('T')[0];
+  // Total slot count across all days
+  const count = useMemo(() => {
+    return Object.values(bookingsMap).reduce((sum, ranges) => sum + ranges.length, 0);
+  }, [bookingsMap]);
+
+  // Price from API already includes the 5 GEL platform commission
+  const pricePerSlot = teacher?.price || ((teacher?.cityPrice || 40) + 5);
+  const studentTotal = pricePerSlot * (count || 1);
+
+  // Build "back to schedule" URL preserving all booking context
+  const scheduleUrl = `/student/classes/schedule?teacherId=${encodeURIComponent(teacherId)}&classType=${encodeURIComponent(classType || 'city')}&gear=${encodeURIComponent(gear || 'manual')}&city=${encodeURIComponent(city || '')}`;
 
   const [cards, setCards] = useState(INITIAL_CARDS);
   const [selectedCard, setSelectedCard] = useState(INITIAL_CARDS[0].id);
@@ -165,6 +199,9 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
   const [dueModalOpen, setDueModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [bookingError, setBookingError] = useState('');
+  const [paymentFailed, setPaymentFailed] = useState(false);
+  const submittedRef = useRef(false); // Guards against double-submit across re-renders
+  const idempotencyKeyRef = useRef(null); // Unique key per booking attempt
 
   const selected = useMemo(() => cards.find((card) => card.id === selectedCard), [cards, selectedCard]);
 
@@ -195,7 +232,7 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
     return slotRanges.map((range) => range.split('-')[0]);
   };
 
-  // Create booking using a Firestore transaction to prevent double-booking
+  // Create bookings via the API — one booking per date
   const createBookingAndPayment = async () => {
     if (!user) {
       router.push('/login?role=student');
@@ -206,195 +243,126 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
       return { success: false, error: 'ინსტრუქტორის მონაცემები ვერ ჩაიტვირთა' };
     }
 
-    const times = extractTimes(normalizedSlots);
-    if (times.length === 0) {
+    const dates = Object.keys(bookingsMap);
+    if (dates.length === 0) {
       return { success: false, error: 'გთხოვთ აირჩიოთ მინიმუმ ერთი დრო' };
     }
 
-    // Validate booking date is at least tomorrow
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const minDate = tomorrow.toISOString().split('T')[0];
-    if (bookingDate < minDate) {
-      return { success: false, error: 'დაჯავშნა შესაძლებელია მხოლოდ ხვალიდან' };
+    const resolvedTeacherId = teacher?.id || teacherId;
+    const bookingIds = [];
+
+    // Generate idempotency key once per payment attempt (reuse on retry)
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current = generateIdempotencyKey(user.uid, resolvedTeacherId, Object.keys(bookingsMap).join(','), []);
     }
 
-    // Use the teacher's Auth UID to ensure bookings match the teacher's login
-    const resolvedTeacherId = teacher?.uid || teacherId;
-    const teacherName = teacher?.name || '';
-    const teacherPrice = teacher?.cityPrice || teacher?.price || 40;
-    const teacherCity = city || teacher?.city || '';
-    const slotCount = times.length;
-    const totalPrice = teacherPrice * slotCount;
+    // Create one booking per date
+    for (const bookingDate of dates) {
+      const slotRanges = bookingsMap[bookingDate];
+      const times = extractTimes(slotRanges);
 
-    try {
-      // Use a Firestore transaction to atomically check slot availability and create booking
-      const bookingRef = doc(collection(db, 'bookings'));
+      if (times.length === 0) continue;
 
-      await runTransaction(db, async (transaction) => {
-        // Step 1: Read all slot documents to check availability
-        const slotRefs = [];
-        for (const time of times) {
-          const slotId = `${resolvedTeacherId}_${bookingDate}_${time}`;
-          const slotRef = doc(db, 'slots', slotId);
-          const slotSnap = await transaction.get(slotRef);
-
-          if (slotSnap.exists() && slotSnap.data().status === 'booked') {
-            const err = new Error(`დრო ${time} უკვე დაკავებულია`);
-            err.code = 'SLOT_TAKEN';
-            throw err;
-          }
-          slotRefs.push({ ref: slotRef, time });
-        }
-
-        // Step 2: All slots are available — create booking document
-        const bookingData = {
-          studentId: user.uid,
-          studentName: userProfile?.name || user.displayName || 'Student',
-          teacherId: resolvedTeacherId,
-          teacherName: teacherName,
-          date: bookingDate,
-          times: times,
-          classType: classType || 'city',
-          gear: gear || 'manual',
-          city: teacherCity,
-          price: teacherPrice,
-          totalPrice: totalPrice,
-          status: 'confirmed',
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        };
-
-        transaction.set(bookingRef, bookingData);
-
-        // Step 3: Mark each slot as booked
-        for (const { ref, time } of slotRefs) {
-          transaction.set(ref, {
-            teacherId: resolvedTeacherId,
-            date: bookingDate,
-            time: time,
-            status: 'booked',
-            bookingId: bookingRef.id,
-            studentId: user.uid,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-        }
-      });
-
-      // Transaction succeeded — booking and slots are atomically committed.
-      // Create payment record (awaited to ensure consistency)
       try {
-        await addDoc(collection(db, 'payments'), {
-          studentId: user.uid,
-          teacherId: resolvedTeacherId,
-          bookingId: bookingRef.id,
-          amount: commission,
-          commission: commission,
-          teacherAmount: totalPrice - commission,
-          method: selected?.brand || 'card',
-          cardLastFour: selected?.label?.slice(-4) || '****',
-          status: 'completed',
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      } catch (err) {
-        console.error('Payment record error (booking still valid):', err);
-      }
-
-      // Create notification for teacher (non-blocking)
-      addDoc(collection(db, 'notifications'), {
-        userId: resolvedTeacherId,
-        type: 'booking_new',
-        title: 'ახალი დაჯავშნა',
-        message: `${userProfile?.name || 'Student'} - ${bookingDate}, ${times.join(', ')}`,
-        data: { bookingId: bookingRef.id },
-        read: false,
-        createdAt: serverTimestamp(),
-      }).catch((err) => console.error('Teacher notification error:', err));
-
-      // Create notification for student (non-blocking)
-      addDoc(collection(db, 'notifications'), {
-        userId: user.uid,
-        type: 'booking_confirmed',
-        title: 'დაჯავშნა დადასტურებულია',
-        message: `${teacherName} - ${bookingDate}, ${times.join(', ')}`,
-        data: { bookingId: bookingRef.id },
-        read: false,
-        createdAt: serverTimestamp(),
-      }).catch((err) => console.error('Student notification error:', err));
-
-      // Send confirmation email (non-blocking)
-      if (user.email || userProfile?.email) {
-        fetch('/api/notifications/email', {
+        const res = await fetch('/api/bookings', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            type: 'booking_confirmation',
-            to: user.email || userProfile?.email,
-            data: {
-              studentName: userProfile?.name || user.displayName || 'მოსწავლე',
-              teacherName: teacherName,
-              date: bookingDate,
-              times: times,
-              city: teacherCity,
-              classType: classType || 'city',
-              totalPrice: totalPrice,
-            },
+            idempotencyKey: `${idempotencyKeyRef.current}_${bookingDate}`,
+            studentId: user.uid,
+            studentName: userProfile?.name || user.displayName || 'Student',
+            teacherId: resolvedTeacherId,
+            teacherName: teacher?.name || '',
+            date: bookingDate,
+            times,
+            classType: classType || 'city',
+            gear: gear || 'manual',
+            city: city || teacher?.city || '',
+            price: pricePerSlot,
+            totalPrice: pricePerSlot * times.length,
+            paymentMethod: selected?.brand || 'card',
+            cardLastFour: selected?.label?.slice(-4) || '****',
           }),
-        }).catch((err) => console.error('Email error:', err));
+        });
+
+        const result = await res.json();
+
+        if (!result.success) {
+          return { ...result, error: result.error || `${bookingDate}: დაჯავშნა ვერ მოხერხდა` };
+        }
+
+        bookingIds.push(result.bookingId);
+      } catch (error) {
+        console.error('Error creating booking:', error);
+        return { success: false, error: `${bookingDate}: ${error.message || 'დაჯავშნა ვერ მოხერხდა'}` };
       }
-
-      return { success: true, bookingId: bookingRef.id };
-    } catch (error) {
-      console.error('Error creating booking:', error);
-
-      if (error.code === 'SLOT_TAKEN') {
-        return { success: false, error: error.message, slotTaken: true };
-      }
-
-      return { success: false, error: error.message || 'დაჯავშნა ვერ მოხერხდა' };
     }
+
+    return { success: true, bookingId: bookingIds[0], bookingIds };
   };
 
   const finalizePayment = async () => {
     if (!selected) return;
-    if (loading) return; // Prevent double-clicks
+    if (loading || submittedRef.current) return; // Prevent double-clicks and re-submits
 
+    submittedRef.current = true;
     setLoading(true);
     setBookingError('');
+    setPaymentFailed(false);
 
     try {
       // Simulate payment failure for BOG card
       if (selected.id === 'bog-1245') {
-        router.push(`/student/classes/payment/fail?amount=${commission}`);
+        submittedRef.current = false;
+        setPaymentFailed(true);
+        setBookingError('გადახდა უარყოფილია. სცადეთ სხვა ბარათით.');
+        setDueModalOpen(false);
         return;
       }
 
       const result = await createBookingAndPayment();
-      const resolvedTeacherId = teacher?.uid || teacherId;
+      const resolvedTeacherId = teacher?.id || teacherId;
 
       if (result.success) {
+        idempotencyKeyRef.current = null; // Reset for future bookings
         router.push(
-          `/student/classes/payment/success?amount=${commission}&teacherId=${encodeURIComponent(resolvedTeacherId)}&bookingId=${result.bookingId}`
+          `/student/classes/payment/success?amount=${studentTotal}&teacherId=${encodeURIComponent(resolvedTeacherId)}&bookingId=${result.bookingId}`
         );
       } else if (result.slotTaken) {
-        // Slot was taken by another student — show inline error, don't navigate away
+        // Slot was taken by another student — show inline error, allow retry with different slot
+        submittedRef.current = false;
+        idempotencyKeyRef.current = null; // Need fresh key for different slot selection
         setBookingError(result.error);
       } else {
-        router.push(`/student/classes/payment/fail?amount=${commission}&error=${encodeURIComponent(result.error || '')}`);
+        // Payment or booking failed — show inline error, allow retry
+        submittedRef.current = false;
+        idempotencyKeyRef.current = null;
+        setPaymentFailed(true);
+        setBookingError(result.error || 'გადახდა ვერ მოხერხდა. სცადეთ თავიდან.');
+        setDueModalOpen(false);
       }
     } catch (error) {
       console.error('Payment error:', error);
-      router.push(`/student/classes/payment/fail?amount=${commission}`);
+      submittedRef.current = false;
+      idempotencyKeyRef.current = null;
+      setPaymentFailed(true);
+      setBookingError('გადახდა ვერ მოხერხდა. სცადეთ თავიდან.');
+      setDueModalOpen(false);
     } finally {
       setLoading(false);
     }
   };
 
+  const backToSchedule = `/student/classes/schedule?teacherId=${encodeURIComponent(teacherId)}&classType=${encodeURIComponent(classType)}&gear=${encodeURIComponent(gear)}&city=${encodeURIComponent(city)}`;
+
   if (teacherLoading) {
     return (
       <main className="student-payment-page">
+        <button className="back-button" type="button" onClick={() => router.push(backToSchedule)} aria-label="უკან">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
         <section className="student-payment-panel">
           <div style={{ textAlign: 'center', padding: '3rem' }}>იტვირთება...</div>
         </section>
@@ -405,6 +373,11 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
   if (!teacher) {
     return (
       <main className="student-payment-page">
+        <button className="back-button" type="button" onClick={() => router.push(backToSchedule)} aria-label="უკან">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
         <section className="student-payment-panel">
           <div style={{ textAlign: 'center', padding: '3rem' }}>
             <p>ინსტრუქტორის მონაცემები ვერ ჩაიტვირთა</p>
@@ -417,8 +390,36 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
 
   return (
     <main className="student-payment-page">
+      <button className="back-button" type="button" onClick={() => router.push(backToSchedule)} aria-label="უკან">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+
       <section className="student-payment-panel">
         <h1>გადახდის მეთოდები:</h1>
+
+        {paymentFailed && (
+          <div style={{
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            borderRadius: '8px',
+            padding: '16px',
+            marginBottom: '16px',
+            textAlign: 'center',
+          }}>
+            <div style={{ fontSize: '32px', marginBottom: '8px' }}>×</div>
+            <p style={{ color: '#dc2626', fontWeight: 600, margin: '0 0 4px' }}>
+              გადახდა წარუმატებლად დასრულდა!
+            </p>
+            <p style={{ color: '#7f1d1d', fontSize: '14px', margin: '0 0 12px' }}>
+              {bookingError}
+            </p>
+            <p style={{ color: '#666', fontSize: '13px', margin: 0 }}>
+              აირჩიეთ სხვა ბარათი და სცადეთ თავიდან
+            </p>
+          </div>
+        )}
 
         <div className="student-payment-cards">
           {cards.map((card) => (
@@ -445,10 +446,24 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
           type="button"
           className="student-payment-submit"
           disabled={loading}
-          onClick={() => setDueModalOpen(true)}
+          onClick={() => { setPaymentFailed(false); setBookingError(''); setDueModalOpen(true); }}
         >
           {loading ? 'მუშავდება...' : 'გადახდა'}
         </button>
+
+        <a
+          href={scheduleUrl}
+          style={{
+            display: 'block',
+            textAlign: 'center',
+            marginTop: '12px',
+            color: '#666',
+            fontSize: '14px',
+            textDecoration: 'none',
+          }}
+        >
+          ← განრიგზე დაბრუნება
+        </a>
       </section>
 
       {addCardOpen ? (

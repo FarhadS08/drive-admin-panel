@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
+// Fixed platform commission added on top of teacher's base price (GEL)
+const PLATFORM_COMMISSION = 5;
+
 export const dynamic = 'force-dynamic';
 
 // GET search results
@@ -48,14 +51,14 @@ export async function GET(request) {
         // Check if query matches name, city, or car
         if (name.includes(q) || city.includes(q) || car.includes(q)) {
           results.teachers.push({
-            id: data.uid || doc.id,
+            id: doc.id,
             type: 'teacher',
             name: data.name || `${data.firstName || ''} ${data.lastName || ''}`.trim(),
             city: data.city || data.City || 'არ არის მითითებული',
             car: data.car || data.carType || data.carModel,
             photoURL: data.photoURL,
             rating: data.rating || '5.0(0)',
-            price: data.price || data.cityPrice || 40,
+            price: (data.price || data.cityPrice || 40) + PLATFORM_COMMISSION,
           });
         }
       });

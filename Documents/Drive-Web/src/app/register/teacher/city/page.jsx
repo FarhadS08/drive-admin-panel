@@ -212,6 +212,12 @@ export default function TeacherCityStep() {
 
   return (
     <main className="city-step-page">
+      <button className="back-button" type="button" onClick={() => router.push('/register/teacher')} aria-label="უკან">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+
       <section className="city-step-panel">
         <div className="city-step-fields">
           <button className="city-step-field" type="button" onClick={() => setCityModalOpen(true)}>

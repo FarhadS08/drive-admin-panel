@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, getDocs, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
 import TeacherDashboardHeader from "../components/TeacherDashboardHeader";
@@ -14,7 +14,7 @@ const ASSETS = {
 
 export default function TeacherProfilePage() {
   const { user, userProfile, loading: authLoading } = useAuth();
-  const [teacherData, setTeacherData] = useState(null);
+  const [teacherExtras, setTeacherExtras] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [isWorking, setIsWorking] = useState(true);
   const [statusSaving, setStatusSaving] = useState(false);
@@ -28,18 +28,17 @@ export default function TeacherProfilePage() {
       }
 
       try {
-        // Fetch teacher profile
-        const teacherQuery = query(
-          collection(db, 'teachers'),
-          where('uid', '==', user.uid)
-        );
-        const teacherSnapshot = await getDocs(teacherQuery);
+        // Fetch teacher-specific fields (gears, classTypes, about, etc.)
+        // that may not be in the users collection
+        const teacherDocRef = doc(db, 'teachers', user.uid);
+        const teacherSnap = await getDoc(teacherDocRef);
 
-        if (!teacherSnapshot.empty) {
-          const teacher = { id: teacherSnapshot.docs[0].id, ...teacherSnapshot.docs[0].data() };
-          setTeacherData(teacher);
-          setIsWorking(teacher.isAvailable !== false);
+        if (teacherSnap.exists()) {
+          setTeacherExtras(teacherSnap.data());
         }
+
+        // Set working status from userProfile (primary source)
+        setIsWorking(userProfile?.isAvailable !== false);
 
         // Fetch recent bookings
         const bookingsQuery = query(
@@ -49,9 +48,9 @@ export default function TeacherProfilePage() {
         );
         const bookingsSnapshot = await getDocs(bookingsQuery);
 
-        const fetchedBookings = bookingsSnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
+        const fetchedBookings = bookingsSnapshot.docs.map((docSnap) => ({
+          id: docSnap.id,
+          ...docSnap.data(),
         }));
         setBookings(fetchedBookings);
       } catch (error) {
@@ -64,7 +63,7 @@ export default function TeacherProfilePage() {
     if (!authLoading) {
       fetchData();
     }
-  }, [user, authLoading]);
+  }, [user, userProfile, authLoading]);
 
   const handleStatusToggle = async (newStatus) => {
     if (statusSaving || isWorking === newStatus) return;
@@ -109,13 +108,15 @@ export default function TeacherProfilePage() {
     );
   }
 
-  const displayName = teacherData?.name || userProfile?.name || user.displayName || 'ინსტრუქტორი';
-  const phone = teacherData?.phone || userProfile?.phone || user.phoneNumber || '';
-  const photoURL = teacherData?.photoURL || userProfile?.photoURL || ASSETS.avatar;
-  const rating = teacherData?.rating || '5.0(0)';
-  const city = teacherData?.city || 'არ არის მითითებული';
-  const car = teacherData?.car || teacherData?.carType || 'არ არის მითითებული';
-  const gears = teacherData?.gears || [];
+  // userProfile (from AuthContext/users collection) is the primary source.
+  // teacherExtras (from teachers collection) supplements teacher-specific fields.
+  const displayName = userProfile?.name || user.displayName || 'ინსტრუქტორი';
+  const phone = userProfile?.phone || user.phoneNumber || '';
+  const photoURL = userProfile?.photoURL || ASSETS.avatar;
+  const rating = teacherExtras?.rating || userProfile?.rating || '5.0(0)';
+  const city = userProfile?.city || teacherExtras?.city || 'არ არის მითითებული';
+  const car = teacherExtras?.carType || teacherExtras?.car || userProfile?.carType || 'არ არის მითითებული';
+  const gears = teacherExtras?.gears || userProfile?.gears || [];
   const gearType = gears.includes('automatic') && gears.includes('manual')
     ? 'ორივე'
     : gears.includes('automatic')
@@ -160,7 +161,7 @@ export default function TeacherProfilePage() {
               </li>
               <li>
                 <span>ფასი</span>
-                <strong>{teacherData?.price || 40} ლარი</strong>
+                <strong>{teacherExtras?.price || teacherExtras?.cityPrice || userProfile?.price || 40} ლარი</strong>
               </li>
             </ul>
           </article>
@@ -185,7 +186,7 @@ export default function TeacherProfilePage() {
                 ვისვენებ
               </button>
             </div>
-            <p>გაკვეთილის ხანგრძლივობა: {teacherData?.lessonDuration || 45} წუთი</p>
+            <p>გაკვეთილის ხანგრძლივობა: {teacherExtras?.lessonDuration || userProfile?.lessonDuration || 45} წუთი</p>
           </article>
         </div>
 

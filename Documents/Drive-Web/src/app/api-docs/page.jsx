@@ -52,7 +52,7 @@ export default function ApiDocsPage() {
     <div style={{ padding: '40px', fontFamily: 'system-ui', maxWidth: '1200px', margin: '0 auto' }}>
       <h1 style={{ marginBottom: '30px' }}>Firebase Collection Schemas API</h1>
 
-      <div style={{ marginBottom: '40px', padding: '20px', background: '#f5f5f5', borderRadius: '8px' }}>
+      <div style={{ marginBottom: '40px', padding: '20px', background: '#ffffff', borderRadius: '8px' }}>
         <h2>API Endpoints</h2>
 
         <div style={{ marginTop: '20px' }}>
@@ -171,7 +171,7 @@ export default function ApiDocsPage() {
       )}
 
       {!schemas && !specificSchema && !loading && (
-        <div style={{ marginTop: '40px', padding: '30px', background: '#f9f9f9', borderRadius: '8px' }}>
+        <div style={{ marginTop: '40px', padding: '30px', background: '#ffffff', borderRadius: '8px' }}>
           <h3>Usage Examples</h3>
 
           <div style={{ marginTop: '20px' }}>
