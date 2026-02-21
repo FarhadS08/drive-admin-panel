@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
+import CarAvatar from '@/components/CarAvatar';
 import StudentDashboardHeader from '../components/StudentDashboardHeader';
 
 const ASSETS = {
   avatar: '/registration/avatar-placeholder.svg',
+  cone: '/traffic-light.png',
+  traffic: '/cone.png',
 };
 
 function PinIcon() {
@@ -32,20 +33,14 @@ export default function StudentProfilePage() {
       }
 
       try {
-        const bookingsQuery = query(
-          collection(db, 'bookings'),
-          where('studentId', '==', user.uid),
-          orderBy('createdAt', 'desc')
-        );
-        const snapshot = await getDocs(bookingsQuery);
+        const response = await fetch(`/api/bookings?userId=${user.uid}&role=student&status=completed`);
+        const result = await response.json();
 
-        const fetchedBookings = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        setBookings(fetchedBookings);
-      } catch (error) {
-        console.error('Error fetching bookings:', error);
+        if (result.success) {
+          setBookings(result.bookings);
+        }
+      } catch (err) {
+        console.error('Error fetching bookings:', err);
       } finally {
         setLoading(false);
       }
@@ -105,33 +100,45 @@ export default function StudentProfilePage() {
 
           {bookings.length > 0 ? (
             <div className="student-profile-v2-history-grid">
-              {bookings.slice(0, 4).map((booking) => (
-                <article className="student-profile-v2-history-item" key={booking.id}>
+              {bookings.slice(0, 4).map((item) => (
+                <article className="student-profile-v2-history-item" key={item.id}>
                   <div className="student-profile-v2-history-avatar-wrap">
-                    <img src={ASSETS.avatar} alt={booking.teacherName} className="student-profile-v2-history-avatar" />
+                    {item.relatedUserPhoto ? (
+                      <img src={item.relatedUserPhoto} alt={item.relatedUserName} className="student-profile-v2-history-avatar" />
+                    ) : (
+                      <div className="student-profile-v2-history-avatar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#e0e7ff' }}>
+                        <CarAvatar id={item.teacherId || item.id} name={item.relatedUserName} size={50} />
+                      </div>
+                    )}
                   </div>
 
                   <div className="student-profile-v2-history-copy">
                     <div className="student-profile-v2-history-top">
-                      <h3>{booking.teacherName}</h3>
-                      <p>{booking.date}</p>
+                      <h3>{item.relatedUserName || item.teacherName || 'ინსტრუქტორი'}</h3>
+                      <p>{item.formattedDate || item.date}</p>
                     </div>
 
                     <div className="student-profile-v2-history-meta">
                       <p>
-                        {booking.city}
+                        {item.city || 'არ არის მითითებული'}
                         <PinIcon />
                       </p>
-                      <span>{booking.times?.map((t) => {
-                        const dur = booking.lessonDuration || 45;
-                        const sH = Number(t.slice(0, 2));
-                        const sM = Number(t.slice(3, 5));
-                        const total = sH * 60 + sM + dur;
-                        const eH = String(Math.floor(total / 60)).padStart(2, '0');
-                        const eM = String(total % 60).padStart(2, '0');
-                        return `${t}-${eH}:${eM}`;
-                      }).join(', ')}</span>
+                      <span>
+                        {item.times?.map((t) => {
+                          const dur = item.lessonDuration || 60;
+                          const sH = Number(t.slice(0, 2));
+                          const sM = Number(t.slice(3, 5));
+                          const total = sH * 60 + sM + dur;
+                          const eH = String(Math.floor(total / 60)).padStart(2, '0');
+                          const eM = String(total % 60).padStart(2, '0');
+                          return `${t}-${eH}:${eM}`;
+                        }).join(', ') || item.time || ''}
+                      </span>
                     </div>
+                  </div>
+
+                  <div className="student-profile-v2-history-type" aria-label={item.classType === 'training' ? 'მოედანი' : 'ქალაქი'}>
+                    <img src={item.classType === 'training' ? ASSETS.cone : ASSETS.traffic} alt="" aria-hidden="true" />
                   </div>
                 </article>
               ))}

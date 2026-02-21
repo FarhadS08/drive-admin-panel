@@ -42,7 +42,7 @@ img {
 .back-button {
   position: absolute;
   top: 48px;
-  right: 40px;
+  left: 40px;
   z-index: 10;
   display: flex;
   align-items: center;
@@ -3084,6 +3084,226 @@ img {
   cursor: pointer;
 }
 
+/* ── Student Payments (Card Management) Page ───────────────────── */
+.student-payments-page {
+  background: #ffffff;
+}
+
+.sp-content {
+  width: min(560px, calc(100vw - 48px));
+  margin: 32px auto 56px;
+}
+
+.sp-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111;
+  margin: 0 0 6px;
+}
+
+.sp-subtitle {
+  font-size: 14px;
+  color: #888;
+  margin: 0 0 28px;
+}
+
+.sp-loading,
+.sp-empty {
+  color: #aaa;
+  font-size: 15px;
+  padding: 16px 0;
+}
+
+/* Card list */
+.sp-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.sp-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 68px;
+  border-radius: 16px;
+  border: 2px solid #e5e7eb;
+  padding: 0 18px;
+  background: #fafafa;
+}
+
+.sp-card-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sp-card-label {
+  font-size: 15px;
+  font-weight: 500;
+  color: #222;
+}
+
+.sp-card-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: #c0392b;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.sp-card-remove:hover {
+  background: #fef2f2;
+}
+
+/* Card brand icons (reuse payment page style) */
+.sp-card-brand {
+  width: 34px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.sp-card-brand-mc {
+  position: relative;
+}
+
+.sp-card-brand-mc i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  position: absolute;
+}
+
+.sp-card-brand-mc i:first-child {
+  left: 6px;
+  background: #f85a36;
+}
+
+.sp-card-brand-mc i:last-child {
+  left: 14px;
+  background: #f7b01f;
+}
+
+.sp-card-brand-visa {
+  color: #1f3ea8;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* Add card button */
+.sp-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 2px dashed var(--brand);
+  background: transparent;
+  color: var(--brand);
+  font-size: 15px;
+  font-weight: 600;
+  font-family: "Poppins", "Noto Sans Georgian", sans-serif;
+  cursor: pointer;
+  transition: background 0.15s;
+  margin-top: 4px;
+}
+
+.sp-add-btn:hover {
+  background: #f5f6ff;
+}
+
+/* Add card form */
+.sp-add-form {
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 24px;
+  margin-top: 8px;
+  background: #fafafa;
+}
+
+.sp-add-form-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #111;
+  margin: 0 0 16px;
+}
+
+.sp-add-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.sp-add-form-input {
+  width: 100%;
+  height: 48px;
+  border-radius: 10px;
+  border: 1px solid #d8d8d8;
+  padding: 0 14px;
+  font-size: 15px;
+  font-family: "Poppins", "Noto Sans Georgian", sans-serif;
+  color: #222;
+  background: #fff;
+  margin-bottom: 12px;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.sp-add-form-input:focus {
+  border-color: var(--brand);
+}
+
+.sp-add-form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.sp-btn {
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: "Poppins", "Noto Sans Georgian", sans-serif;
+  cursor: pointer;
+  border: 0;
+  transition: opacity 0.15s;
+}
+
+.sp-btn-primary {
+  background: var(--brand);
+  color: #fff;
+}
+
+.sp-btn-primary.is-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sp-btn-ghost {
+  background: #eceef1;
+  color: #333;
+}
+
+.sp-btn-ghost:hover {
+  background: #e0e2e6;
+}
+
+/* ── end Student Payments ────────────────────────────────────────── */
+
 .student-class-mode-page {
   position: relative;
   min-height: 100vh;
@@ -4679,7 +4899,7 @@ img {
 
 .student-profile-v2-history-item {
   display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
+  grid-template-columns: 140px minmax(0, 1fr) 34px;
   align-items: center;
   gap: 16px;
   min-width: 0;
@@ -4761,6 +4981,20 @@ img {
   line-height: 1;
   font-weight: 500;
   white-space: nowrap;
+}
+
+.student-profile-v2-history-type {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.student-profile-v2-history-type img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .student-profile-edit-page {
@@ -5926,8 +6160,13 @@ img {
   }
 
   .student-profile-v2-history-item {
-    grid-template-columns: 112px 1fr;
+    grid-template-columns: 112px 1fr 30px;
     gap: 12px;
+  }
+
+  .student-profile-v2-history-type {
+    width: 30px;
+    height: 30px;
   }
 
   .student-profile-v2-history-avatar-wrap {
@@ -7513,8 +7752,13 @@ img {
   }
 
   .student-profile-v2-history-item {
-    grid-template-columns: 94px 1fr;
+    grid-template-columns: 94px 1fr 26px;
     gap: 10px;
+  }
+
+  .student-profile-v2-history-type {
+    width: 26px;
+    height: 26px;
   }
 
   .student-profile-v2-history-avatar-wrap {

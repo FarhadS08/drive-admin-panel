@@ -69,7 +69,12 @@ export default function ClassModeSelection({ typeLabel, classType }) {
 
   return (
     <main className="student-class-mode-page">
-      <button className="back-button" type="button" onClick={() => router.push('/student/home')} aria-label="უკან">
+      <button
+        className="back-button"
+        type="button"
+        onClick={() => router.back()}
+        aria-label="უკან"
+      >
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
           <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>

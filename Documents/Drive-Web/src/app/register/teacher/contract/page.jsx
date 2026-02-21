@@ -11,8 +11,15 @@ const ASSETS = {};
 const SOFT_BYPASS_ENABLED = process.env.NEXT_PUBLIC_SOFT_BYPASS === "true";
 
 const getIntro = (data) => {
-  const fullName = data ? `${data.firstName || ''} ${data.lastName || ''}`.trim() : '---------------------------';
+  // Try multiple field name variations to ensure we get the name
+  const firstName = data?.firstName || data?.firstname || '';
+  const lastName = data?.lastName || data?.lastname || '';
+  const fullName = (firstName && lastName)
+    ? `${firstName} ${lastName}`.trim()
+    : (firstName || lastName || '---------------------------');
+
   const personalId = data?.personalId || '---------------------------';
+
   return [
     "ხელშეკრულება მომსახურების გაწევის შესახებ",
     "\u10D4\u10E0\u10D7\u10D8\u10E1 \u10DB\u10EE\u10E0\u10D8\u10D5 \u10E8\u10DE\u10E1 \u201E\u10D3\u10E0\u10D0\u10D8\u10D5\u10DC\u10D4\u10D7\u10D8\u201C (\u10E8\u10D4\u10DB\u10D3\u10D2\u10DD\u10DB\u10E8\u10D8 \u201E\u10D3\u10E0\u10D0\u10D8\u10D5\u10D8\u201C) \u10EC\u10D0\u10E0\u10DB\u10DD\u10D3\u10D2\u10D4\u10DC\u10D8\u10DA\u10D8 \u10DB\u10D8\u10E1\u10D8 \u10D3\u10D8\u10E0\u10D4\u10E5\u10E2\u10DD\u10E0\u10D8\u10E1 \u10D3\u10D0\u10E9\u10D8 \u10DA\u10D8\u10DE\u10D0\u10E0\u10E2\u10D4\u10DA\u10D8\u10D0\u10DC\u10D8\u10E1 \u10E1\u10D0\u10EE\u10D8\u10D7",
@@ -72,6 +79,13 @@ export default function TeacherContractPage() {
       if (carMode) {
         data.carMode = carMode;
       }
+
+      // Log data for debugging (can be removed in production)
+      console.log('Registration data loaded:', {
+        firstName: data.firstName,
+        lastName: data.lastName,
+        personalId: data.personalId
+      });
 
       setRegistrationData(data);
     } else {
@@ -148,6 +162,19 @@ export default function TeacherContractPage() {
       setLoading(false);
     }
   };
+
+  // Show loading state while data is being fetched
+  if (!registrationData) {
+    return (
+      <main className="contract-page">
+        <section className="contract-panel">
+          <div style={{ textAlign: 'center', padding: '3rem' }}>
+            <p>იტვირთება...</p>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="contract-page">

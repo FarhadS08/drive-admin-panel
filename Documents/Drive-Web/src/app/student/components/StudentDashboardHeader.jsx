@@ -24,7 +24,7 @@ const MENU_ITEMS = [
 
 const ACTION_ITEMS = [
   { label: 'შეტყობინებები', href: '/student/notifications', icon: null },
-  { label: 'გადახდები', href: '/student/plans', icon: CartIcon },
+  { label: 'გადახდები', href: '/student/payments', icon: CartIcon },
   { label: 'პროფილი', href: '/student/profile', icon: UserIcon },
 ];
 
@@ -54,7 +54,7 @@ export default function StudentDashboardHeader({ activePage }) {
 
         <nav className="student-home-actions desktop-only" aria-label="User actions">
           <NotificationBell notificationsHref="/student/notifications" />
-          <a href="/student/plans" className="student-home-action-link">
+          <a href="/student/payments" className="student-home-action-link">
             <CartIcon />
             <span>გადახდები</span>
           </a>
