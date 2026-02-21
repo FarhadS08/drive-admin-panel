@@ -1292,7 +1292,7 @@ img {
   height: 64px;
   background: #ffffff;
   display: grid;
-  grid-template-columns: 190px minmax(420px, 1fr) auto;
+  grid-template-columns: 190px minmax(200px, 1fr) auto;
   align-items: center;
   gap: 30px;
   padding: 0 28px;
@@ -2575,7 +2575,7 @@ img {
   height: 64px;
   background: #ffffff;
   display: grid;
-  grid-template-columns: 190px minmax(420px, 1fr) auto;
+  grid-template-columns: 190px minmax(200px, 1fr) auto;
   align-items: center;
   gap: 30px;
   padding: 0 28px;
@@ -5123,6 +5123,7 @@ img {
     padding: 12px;
     gap: 10px;
     height: auto;
+    overflow: visible;
   }
 
   .student-home-topbar .burger-btn,
@@ -5131,6 +5132,13 @@ img {
     grid-row: 1;
     justify-self: start;
     align-self: center;
+  }
+
+  /* Prevent the burger drawer from occupying a grid cell and pushing other items */
+  .student-home-topbar .burger-drawer,
+  .teacher-dashboard-topbar .burger-drawer {
+    grid-column: 1;
+    grid-row: 1;
   }
 
   .student-home-logo,
