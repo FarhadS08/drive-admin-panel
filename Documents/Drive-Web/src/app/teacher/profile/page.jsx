@@ -205,7 +205,15 @@ export default function TeacherProfilePage() {
                   </div>
                   <div className="teacher-history-text">
                     <h4>{booking.studentName}</h4>
-                    <p>{booking.date}; {booking.times?.join(', ')}</p>
+                    <p>{booking.date}; {booking.times?.map((t) => {
+                      const dur = booking.lessonDuration || 45;
+                      const sH = Number(t.slice(0, 2));
+                      const sM = Number(t.slice(3, 5));
+                      const total = sH * 60 + sM + dur;
+                      const eH = String(Math.floor(total / 60)).padStart(2, '0');
+                      const eM = String(total % 60).padStart(2, '0');
+                      return `${t}-${eH}:${eM}`;
+                    }).join(', ')}</p>
                   </div>
                   <span className={`teacher-history-price ${booking.classType === 'training' ? 'is-green' : 'is-blue'}`}>
                     {booking.totalPrice || booking.price} GEL

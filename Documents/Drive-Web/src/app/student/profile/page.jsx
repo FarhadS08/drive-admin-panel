@@ -122,7 +122,15 @@ export default function StudentProfilePage() {
                         {booking.city}
                         <PinIcon />
                       </p>
-                      <span>{booking.times?.join(', ')}</span>
+                      <span>{booking.times?.map((t) => {
+                        const dur = booking.lessonDuration || 45;
+                        const sH = Number(t.slice(0, 2));
+                        const sM = Number(t.slice(3, 5));
+                        const total = sH * 60 + sM + dur;
+                        const eH = String(Math.floor(total / 60)).padStart(2, '0');
+                        const eM = String(total % 60).padStart(2, '0');
+                        return `${t}-${eH}:${eM}`;
+                      }).join(', ')}</span>
                     </div>
                   </div>
                 </article>

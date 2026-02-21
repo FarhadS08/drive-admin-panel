@@ -361,7 +361,7 @@ export default function StudentPlansPage() {
     .filter((b) => b.date === selectedDay.date)
     .forEach((booking) => {
       booking.times?.forEach((time) => {
-        const duration = booking.lessonDuration || 60;
+        const duration = booking.lessonDuration || 45;
         const startH = Number(time.slice(0, 2));
         const startM = Number(time.slice(3, 5));
         const totalMin = startH * 60 + startM + duration;

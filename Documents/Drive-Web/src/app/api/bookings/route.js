@@ -244,15 +244,17 @@ export async function POST(request) {
       }
     }
 
-    // Fetch teacher info (needed for price resolution and teacher name)
+    // Fetch teacher info (needed for price resolution, teacher name, and lesson duration)
     let resolvedTeacherName = teacherName;
     let resolvedPrice = price;
+    let resolvedLessonDuration = 45;
     const teacherDoc = await getDoc(doc(db, 'users', teacherId));
     if (teacherDoc.exists()) {
       const teacherData = teacherDoc.data();
       resolvedTeacherName = resolvedTeacherName || teacherData.name || teacherData.Name || `${teacherData.firstName || ''} ${teacherData.lastName || ''}`.trim();
       // parseFloat to prevent string concatenation; cap at 50 GEL base + 5 commission = 55 max
       resolvedPrice = parseFloat(resolvedPrice) || parseFloat(teacherData.cityPrice) || parseFloat(teacherData.CityPrice) || parseFloat(teacherData.price) || 40;
+      resolvedLessonDuration = parseInt(teacherData.lessonDuration || teacherData.LessonDuration || teacherData.duration) || 45;
     }
 
     const perSlotPrice = resolvedPrice || 40;
@@ -313,6 +315,7 @@ export async function POST(request) {
             teacherName: resolvedTeacherName || 'Teacher',
             date: slotDate,
             times: [time],
+            lessonDuration: resolvedLessonDuration,
             classType: classType || 'city',
             gear: gear || 'manual',
             city: city || '',

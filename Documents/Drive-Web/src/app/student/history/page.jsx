@@ -147,7 +147,7 @@ export default function StudentHistoryPage() {
                     </p>
                     <p className="student-history-time">
                       {item.times?.map((t) => {
-                        const dur = item.lessonDuration || 60;
+                        const dur = item.lessonDuration || 45;
                         const sH = Number(t.slice(0, 2));
                         const sM = Number(t.slice(3, 5));
                         const total = sH * 60 + sM + dur;

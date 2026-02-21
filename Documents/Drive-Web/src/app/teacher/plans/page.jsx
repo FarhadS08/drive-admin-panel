@@ -38,7 +38,7 @@ function toLocalDateString(date) {
 }
 
 function formatTimeRange(time, lessonDuration) {
-  const duration = lessonDuration || 60;
+  const duration = lessonDuration || 45;
   const startH = Number(time.slice(0, 2));
   const startM = Number(time.slice(3, 5));
   const totalMin = startH * 60 + startM + duration;
