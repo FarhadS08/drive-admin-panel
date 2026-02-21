@@ -57,6 +57,9 @@ export default function TeacherRegistration() {
     const file = e.target.files?.[0];
     if (file) {
       setPhoto(file);
+      if (errors.photo) {
+        setErrors(prev => ({ ...prev, photo: null }));
+      }
       const reader = new FileReader();
       reader.onloadend = () => {
         setPhotoPreview(reader.result);
@@ -90,6 +93,9 @@ export default function TeacherRegistration() {
 
   const validateForm = () => {
     const newErrors = {};
+
+    // Photo required
+    if (!photo) newErrors.photo = "ფოტო აუცილებელია";
 
     // Required text fields
     if (!formData.firstName?.trim()) newErrors.firstName = "სახელი აუცილებელია";
@@ -196,7 +202,7 @@ export default function TeacherRegistration() {
         </h1>
 
         <div className="teacher-avatar-wrap">
-          <div className="teacher-avatar-main">
+          <div className="teacher-avatar-main" style={{ borderColor: errors.photo ? '#ff4444' : undefined, borderWidth: errors.photo ? '2px' : undefined, borderStyle: errors.photo ? 'solid' : undefined }}>
             <img src={photoPreview} alt="" aria-hidden="true" />
           </div>
           <label className="teacher-avatar-camera" htmlFor="photo-upload">
@@ -209,6 +215,11 @@ export default function TeacherRegistration() {
               style={{ display: 'none' }}
             />
           </label>
+          {errors.photo && (
+            <span style={{ color: '#ff4444', fontSize: '12px', marginTop: '4px', textAlign: 'center', display: 'block' }}>
+              {errors.photo}
+            </span>
+          )}
         </div>
 
         <form className="teacher-register-form" onSubmit={handleSubmit}>
