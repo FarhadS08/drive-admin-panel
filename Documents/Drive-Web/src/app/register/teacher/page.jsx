@@ -22,7 +22,6 @@ const FIELDS = [
   { id: "firstName", label: "სახელი", icon: ASSETS.user, autoComplete: "given-name" },
   { id: "lastName", label: "გვარი", icon: ASSETS.edit, autoComplete: "family-name" },
   { id: "phone", label: "მობილურის ნომერი", icon: ASSETS.phone, type: "tel", autoComplete: "tel" },
-  { id: "email", label: "ელფოსტა", icon: ASSETS.edit, type: "email", autoComplete: "email" },
   { id: "personalId", label: "პირადი ნომერი", icon: ASSETS.id, autoComplete: "off", inputMode: "numeric", maxLength: 11 },
   { id: "streetAddress", label: "მისამართი", icon: ASSETS.city, autoComplete: "street-address" },
   { id: "carBrand", label: "მანქანის მარკა", icon: ASSETS.car, autoComplete: "off", placeholder: "მაგ: Toyota" },
@@ -96,7 +95,6 @@ export default function TeacherRegistration() {
     if (!formData.firstName?.trim()) newErrors.firstName = "სახელი აუცილებელია";
     if (!formData.lastName?.trim()) newErrors.lastName = "გვარი აუცილებელია";
     if (!formData.phone?.trim()) newErrors.phone = "ტელეფონის ნომერი აუცილებელია";
-    if (!formData.email?.trim()) newErrors.email = "ელფოსტა აუცილებელია";
     if (!formData.personalId?.trim()) newErrors.personalId = "პირადი ნომერი აუცილებელია";
     if (!formData.streetAddress?.trim()) newErrors.streetAddress = "მისამართი აუცილებელია";
     if (!formData.birthDate?.trim()) newErrors.birthDate = "დაბადების თარიღი აუცილებელია";
@@ -135,11 +133,6 @@ export default function TeacherRegistration() {
     // Phone validation (Georgian format - 9 digits)
     if (formData.phone && !/^[0-9]{9}$/.test(formData.phone.replace(/\s/g, ''))) {
       newErrors.phone = "\u10D0\u10E0\u10D0\u10E1\u10EC\u10DD\u10E0\u10D8 \u10E4\u10DD\u10E0\u10DB\u10D0\u10E2\u10D8 (\u10DB\u10D0\u10D2: 598932627)";
-    }
-
-    // Email validation
-    if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = "\u10D0\u10E0\u10D0\u10E1\u10EC\u10DD\u10E0\u10D8 \u10D4\u10DA\u10E4\u10DD\u10E1\u10E2\u10D0";
     }
 
     // Personal ID validation (exactly 11 digits, numeric only)
