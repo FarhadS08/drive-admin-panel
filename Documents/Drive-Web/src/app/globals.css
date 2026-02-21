@@ -5446,6 +5446,21 @@ img {
   }
 }
 
+/* Tablet-only: adjust topbar for screens between 769px and 900px */
+@media (min-width: 769px) and (max-width: 900px) {
+  .teacher-dashboard-topbar {
+    grid-template-columns: 150px minmax(220px, 1fr) auto;
+    padding: 0 18px;
+    gap: 14px;
+  }
+
+  .student-home-topbar {
+    grid-template-columns: 150px minmax(220px, 1fr) auto;
+    padding: 0 18px;
+    gap: 14px;
+  }
+}
+
 @media (max-width: 900px) {
   .auth-header {
     padding: 12px 16px 0;
@@ -5503,12 +5518,6 @@ img {
 
   .teacher-register-title {
     font-size: 34px;
-  }
-
-  .teacher-dashboard-topbar {
-    grid-template-columns: 150px minmax(220px, 1fr) auto;
-    padding: 0 18px;
-    gap: 14px;
   }
 
   .teacher-dashboard-logo img {
@@ -5665,12 +5674,6 @@ img {
 
   .verify-page {
     padding: 60px 24px 80px;
-  }
-
-  .student-home-topbar {
-    grid-template-columns: 150px minmax(220px, 1fr) auto;
-    padding: 0 18px;
-    gap: 14px;
   }
 
   .student-home-logo img {
