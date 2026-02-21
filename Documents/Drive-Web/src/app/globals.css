@@ -73,6 +73,34 @@ img {
   height: auto;
 }
 
+/* Auth header: proper layout for back-button + logo on auth pages */
+.auth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 40px 0;
+  position: relative;
+  z-index: 10;
+}
+
+.auth-header .back-button {
+  position: static;
+  flex-shrink: 0;
+}
+
+.auth-header .logo {
+  position: static;
+  width: 120px;
+  height: auto;
+  top: auto;
+  left: auto;
+}
+
+.auth-header-spacer {
+  width: 40px;
+  flex-shrink: 0;
+}
+
 .orb {
   position: absolute;
   top: -195px;
@@ -5397,12 +5425,30 @@ img {
     grid-row: 2;
   }
 
+  .search-bar-input {
+    height: 38px;
+    border-radius: 20px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  }
+
+  .search-bar-input input {
+    font-size: 13px;
+  }
+
   .burger-overlay {
     display: block;
   }
 }
 
 @media (max-width: 900px) {
+  .auth-header {
+    padding: 12px 16px 0;
+  }
+
+  .auth-header .logo {
+    width: 100px;
+  }
+
   .login-page {
     padding: 40px 24px 72px;
   }
