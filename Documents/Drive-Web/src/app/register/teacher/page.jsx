@@ -65,6 +65,9 @@ export default function TeacherRegistration() {
         setPhotoPreview(reader.result);
       };
       reader.readAsDataURL(file);
+      if (errors.photo) {
+        setErrors(prev => ({ ...prev, photo: null }));
+      }
     }
   };
 
@@ -94,8 +97,8 @@ export default function TeacherRegistration() {
   const validateForm = () => {
     const newErrors = {};
 
-    // Photo required
-    if (!photo) newErrors.photo = "ფოტო აუცილებელია";
+    // Photo is required
+    if (!photo) newErrors.photo = "ფოტოს ატვირთვა აუცილებელია";
 
     // Required text fields
     if (!formData.firstName?.trim()) newErrors.firstName = "სახელი აუცილებელია";
@@ -202,7 +205,7 @@ export default function TeacherRegistration() {
         </h1>
 
         <div className="teacher-avatar-wrap">
-          <div className="teacher-avatar-main" style={{ borderColor: errors.photo ? '#ff4444' : undefined, borderWidth: errors.photo ? '2px' : undefined, borderStyle: errors.photo ? 'solid' : undefined }}>
+          <div className="teacher-avatar-main" style={{ border: errors.photo ? '2px solid #ff4444' : undefined }}>
             <img src={photoPreview} alt="" aria-hidden="true" />
           </div>
           <label className="teacher-avatar-camera" htmlFor="photo-upload">
