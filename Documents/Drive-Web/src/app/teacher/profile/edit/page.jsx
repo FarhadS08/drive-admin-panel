@@ -150,6 +150,11 @@ export default function TeacherProfileEditPage() {
       return;
     }
 
+    if ((parseFloat(formData.cityPrice) || 0) > 50 || (parseFloat(formData.morningPrice) || 0) > 50) {
+      setError('მაქსიმალური ფასი არის 50 ლარი');
+      return;
+    }
+
     setSaving(true);
     setError('');
     setSuccess('');
@@ -355,6 +360,7 @@ export default function TeacherProfileEditPage() {
               value={formData.cityPrice}
               onChange={handleChange}
               min="0"
+              max="50"
               placeholder="0"
             />
           </label>
@@ -367,6 +373,7 @@ export default function TeacherProfileEditPage() {
               value={formData.morningPrice}
               onChange={handleChange}
               min="0"
+              max="50"
               placeholder="0"
             />
           </label>

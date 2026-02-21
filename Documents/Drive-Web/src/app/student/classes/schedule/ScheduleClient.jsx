@@ -155,12 +155,20 @@ export default function ScheduleClient({ teacherId, classType, gear, city }) {
     const resolvedTeacherId = teacher?.id || teacherId;
     const resolvedCity = city || teacher?.city || '';
 
-    // Build bookings data: { date: ["09:00-10:00", "11:00-12:00"], ... }
+    // Build bookings data: { date: ["09:00-09:45", "11:00-11:45"], ... }
+    const duration = teacher?.lessonDuration || 45;
     const bookingsData = {};
     for (const [date, times] of Object.entries(selectedSlots)) {
       bookingsData[date] = [...times]
         .sort()
-        .map((time) => `${time}-${String(Number(time.slice(0, 2)) + 1).padStart(2, '0')}:00`);
+        .map((time) => {
+          const startH = Number(time.slice(0, 2));
+          const startM = Number(time.slice(3, 5));
+          const totalMin = startH * 60 + startM + duration;
+          const endH = String(Math.floor(totalMin / 60)).padStart(2, '0');
+          const endM = String(totalMin % 60).padStart(2, '0');
+          return `${time}-${endH}:${endM}`;
+        });
     }
 
     router.push(

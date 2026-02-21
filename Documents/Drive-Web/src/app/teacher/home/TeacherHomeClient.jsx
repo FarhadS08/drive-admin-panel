@@ -115,7 +115,7 @@ function RecentBookings({ bookings }) {
             <p>
               {booking.date}; {(() => {
                 const t = booking.times?.[0] || booking.time || '00:00';
-                const dur = booking.lessonDuration || 60;
+                const dur = booking.lessonDuration || 45;
                 const sH = Number(t.slice(0, 2));
                 const sM = Number(t.slice(3, 5));
                 const total = sH * 60 + sM + dur;

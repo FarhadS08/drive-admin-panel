@@ -22,7 +22,6 @@ const FIELDS = [
   { id: "firstName", label: "სახელი", icon: ASSETS.user, autoComplete: "given-name" },
   { id: "lastName", label: "გვარი", icon: ASSETS.edit, autoComplete: "family-name" },
   { id: "phone", label: "მობილურის ნომერი", icon: ASSETS.phone, type: "tel", autoComplete: "tel" },
-  { id: "email", label: "ელფოსტა", icon: ASSETS.edit, type: "email", autoComplete: "email" },
   { id: "personalId", label: "პირადი ნომერი", icon: ASSETS.id, autoComplete: "off", inputMode: "numeric", maxLength: 11 },
   { id: "streetAddress", label: "მისამართი", icon: ASSETS.city, autoComplete: "street-address" },
   { id: "carBrand", label: "მანქანის მარკა", icon: ASSETS.car, autoComplete: "off", placeholder: "მაგ: Toyota" },
@@ -58,6 +57,9 @@ export default function TeacherRegistration() {
     const file = e.target.files?.[0];
     if (file) {
       setPhoto(file);
+      if (errors.photo) {
+        setErrors(prev => ({ ...prev, photo: null }));
+      }
       const reader = new FileReader();
       reader.onloadend = () => {
         setPhotoPreview(reader.result);
@@ -92,11 +94,13 @@ export default function TeacherRegistration() {
   const validateForm = () => {
     const newErrors = {};
 
+    // Photo required
+    if (!photo) newErrors.photo = "ფოტო აუცილებელია";
+
     // Required text fields
     if (!formData.firstName?.trim()) newErrors.firstName = "სახელი აუცილებელია";
     if (!formData.lastName?.trim()) newErrors.lastName = "გვარი აუცილებელია";
     if (!formData.phone?.trim()) newErrors.phone = "ტელეფონის ნომერი აუცილებელია";
-    if (!formData.email?.trim()) newErrors.email = "ელფოსტა აუცილებელია";
     if (!formData.personalId?.trim()) newErrors.personalId = "პირადი ნომერი აუცილებელია";
     if (!formData.streetAddress?.trim()) newErrors.streetAddress = "მისამართი აუცილებელია";
     if (!formData.birthDate?.trim()) newErrors.birthDate = "დაბადების თარიღი აუცილებელია";
@@ -107,9 +111,16 @@ export default function TeacherRegistration() {
     if (!formData.teachingType) newErrors.teachingType = "სწავლების ტიპი აუცილებელია";
     if (!formData.carType) newErrors.carType = "მანქანის ტიპი აუცილებელია";
 
-    // Price validation - at least one required
+    // Price validation - at least one required, max 50 GEL
     if (!formData.fieldPrice?.trim() && !formData.cityPrice?.trim()) {
       newErrors.fieldPrice = "მინიმუმ ერთი ფასი აუცილებელია";
+    } else {
+      if (formData.fieldPrice?.trim() && parseInt(formData.fieldPrice) > 50) {
+        newErrors.fieldPrice = "მაქსიმალური ფასი არის 50 ლარი";
+      }
+      if (formData.cityPrice?.trim() && parseInt(formData.cityPrice) > 50) {
+        newErrors.cityPrice = "მაქსიმალური ფასი არის 50 ლარი";
+      }
     }
 
     // Password validation
@@ -128,11 +139,6 @@ export default function TeacherRegistration() {
     // Phone validation (Georgian format - 9 digits)
     if (formData.phone && !/^[0-9]{9}$/.test(formData.phone.replace(/\s/g, ''))) {
       newErrors.phone = "\u10D0\u10E0\u10D0\u10E1\u10EC\u10DD\u10E0\u10D8 \u10E4\u10DD\u10E0\u10DB\u10D0\u10E2\u10D8 (\u10DB\u10D0\u10D2: 598932627)";
-    }
-
-    // Email validation
-    if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = "\u10D0\u10E0\u10D0\u10E1\u10EC\u10DD\u10E0\u10D8 \u10D4\u10DA\u10E4\u10DD\u10E1\u10E2\u10D0";
     }
 
     // Personal ID validation (exactly 11 digits, numeric only)
@@ -196,7 +202,7 @@ export default function TeacherRegistration() {
         </h1>
 
         <div className="teacher-avatar-wrap">
-          <div className="teacher-avatar-main">
+          <div className="teacher-avatar-main" style={{ borderColor: errors.photo ? '#ff4444' : undefined, borderWidth: errors.photo ? '2px' : undefined, borderStyle: errors.photo ? 'solid' : undefined }}>
             <img src={photoPreview} alt="" aria-hidden="true" />
           </div>
           <label className="teacher-avatar-camera" htmlFor="photo-upload">
@@ -209,6 +215,11 @@ export default function TeacherRegistration() {
               style={{ display: 'none' }}
             />
           </label>
+          {errors.photo && (
+            <span style={{ color: '#ff4444', fontSize: '12px', marginTop: '4px', textAlign: 'center', display: 'block' }}>
+              {errors.photo}
+            </span>
+          )}
         </div>
 
         <form className="teacher-register-form" onSubmit={handleSubmit}>
