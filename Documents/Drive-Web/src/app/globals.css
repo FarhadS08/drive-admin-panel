@@ -79,7 +79,10 @@ img {
   align-items: center;
   justify-content: space-between;
   padding: 16px 40px 0;
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 10;
 }
 
@@ -5380,7 +5383,7 @@ img {
   .student-home-topbar,
   .teacher-dashboard-topbar {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 48px 1fr 48px;
     grid-template-rows: auto auto;
     padding: 12px;
     gap: 10px;
@@ -5396,11 +5399,14 @@ img {
     align-self: center;
   }
 
-  /* Prevent the burger drawer from occupying a grid cell and pushing other items */
+  /* Take burger drawer and overlay completely out of grid layout */
   .student-home-topbar .burger-drawer,
-  .teacher-dashboard-topbar .burger-drawer {
-    grid-column: 1;
-    grid-row: 1;
+  .teacher-dashboard-topbar .burger-drawer,
+  .student-home-topbar .burger-overlay,
+  .teacher-dashboard-topbar .burger-overlay {
+    position: fixed;
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
   }
 
   .student-home-logo,
