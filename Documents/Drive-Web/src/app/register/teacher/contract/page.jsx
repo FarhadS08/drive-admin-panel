@@ -157,7 +157,11 @@ export default function TeacherContractPage() {
       router.push('/teacher/pending');
     } catch (err) {
       console.error('Registration error:', err);
-      setError(err.message || 'რეგისტრაცია ვერ მოხერხდა. სცადეთ თავიდან.');
+      if (err.code === 'auth/network-request-failed') {
+        setError('ინტერნეტთან კავშირი ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.');
+      } else {
+        setError(err.message || 'რეგისტრაცია ვერ მოხერხდა. სცადეთ თავიდან.');
+      }
     } finally {
       setLoading(false);
     }

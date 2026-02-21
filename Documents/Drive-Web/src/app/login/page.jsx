@@ -105,8 +105,10 @@ function LoginContent() {
         setError(isTeacherLogin ? 'არასწორი ტელეფონის ნომრის ფორმატი' : 'არასწორი ელფოსტის ფორმატი');
       } else if (error.code === 'auth/too-many-requests') {
         setError('ძალიან ბევრი მცდელობა. სცადეთ მოგვიანებით.');
+      } else if (error.code === 'auth/network-request-failed') {
+        setError('ინტერნეტთან კავშირი ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.');
       } else {
-        setError(error.message || 'შესვლა ვერ მოხერხდა. სცადეთ თავიდან.');
+        setError('შესვლა ვერ მოხერხდა. სცადეთ თავიდან.');
       }
     } finally {
       setLoading(false);
