@@ -178,14 +178,17 @@ export default function StudentRegistration() {
 
   return (
     <main className="student-register-page">
-      <img className="logo" src={ASSETS.logo} alt="Drive" />
       <img className="orb" src={ASSETS.orb} alt="" aria-hidden="true" />
 
-      <button className="back-button" type="button" onClick={() => router.push('/')} aria-label="უკან">
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-          <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      </button>
+      <div className="auth-header">
+        <button className="back-button" type="button" onClick={() => router.push('/')} aria-label="უკან">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+        <img className="logo" src={ASSETS.logo} alt="Drive" />
+        <div className="auth-header-spacer" />
+      </div>
 
       <section className="student-register-panel">
         <h1 className="title student-register-title">
