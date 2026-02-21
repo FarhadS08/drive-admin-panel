@@ -68,6 +68,8 @@ export default function PasswordRecovery() {
         setError("ამ ელფოსტაზე ანგარიში არ მოიძებნა");
       } else if (err.code === "auth/invalid-email") {
         setError("არასწორი ელფოსტის ფორმატი");
+      } else if (err.code === "auth/network-request-failed") {
+        setError("ინტერნეტთან კავშირი ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.");
       } else {
         setError("აღდგენა ვერ მოხერხდა. სცადეთ თავიდან.");
       }

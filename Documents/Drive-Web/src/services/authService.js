@@ -162,6 +162,8 @@ export async function registerTeacher(data) {
       throw new Error('ეს ტელეფონის ნომერი უკვე რეგისტრირებულია');
     } else if (error.code === 'auth/weak-password') {
       throw new Error('პაროლი უნდა შეიცავდეს მინიმუმ 6 სიმბოლოს');
+    } else if (error.code === 'auth/network-request-failed') {
+      throw new Error('ინტერნეტთან კავშირი ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.');
     } else {
       throw new Error('რეგისტრაცია ვერ მოხერხდა. სცადეთ თავიდან.');
     }
@@ -192,6 +194,8 @@ export async function signInTeacher(phone, password) {
       throw new Error('არასწორი ტელეფონის ნომერი ან პაროლი');
     } else if (error.code === 'auth/too-many-requests') {
       throw new Error('ძალიან ბევრი მცდელობა. სცადეთ მოგვიანებით.');
+    } else if (error.code === 'auth/network-request-failed') {
+      throw new Error('ინტერნეტთან კავშირი ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.');
     } else {
       throw new Error(error.message || 'შესვლა ვერ მოხერხდა');
     }

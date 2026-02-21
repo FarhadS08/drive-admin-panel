@@ -162,6 +162,8 @@ export default function StudentRegistration() {
         setGeneralError('ეს ელფოსტა უკვე რეგისტრირებულია');
       } else if (error.code === 'auth/weak-password') {
         setGeneralError('პაროლი ძალიან სუსტია');
+      } else if (error.code === 'auth/network-request-failed') {
+        setGeneralError('ინტერნეტთან კავშირი ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.');
       } else {
         setGeneralError('რეგისტრაცია ვერ მოხერხდა. სცადეთ თავიდან.');
       }
