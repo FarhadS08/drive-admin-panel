@@ -188,7 +188,8 @@ export default function PaymentClient({ teacherId, slots, classType, gear, city,
   }, [bookingsMap]);
 
   // Price from API already includes the 5 GEL platform commission
-  const pricePerSlot = teacher?.price || ((teacher?.cityPrice || 40) + 5);
+  // parseFloat to guard against string concatenation if data arrives as strings
+  const pricePerSlot = parseFloat(teacher?.price) || ((parseFloat(teacher?.cityPrice) || 40) + 5);
   const studentTotal = pricePerSlot * (count || 1);
 
   // Build "back to schedule" URL preserving all booking context

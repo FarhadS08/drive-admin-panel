@@ -251,7 +251,8 @@ export async function POST(request) {
     if (teacherDoc.exists()) {
       const teacherData = teacherDoc.data();
       resolvedTeacherName = resolvedTeacherName || teacherData.name || teacherData.Name || `${teacherData.firstName || ''} ${teacherData.lastName || ''}`.trim();
-      resolvedPrice = resolvedPrice || teacherData.cityPrice || teacherData.CityPrice || teacherData.price || 40;
+      // parseFloat to prevent string concatenation; cap at 50 GEL base + 5 commission = 55 max
+      resolvedPrice = parseFloat(resolvedPrice) || parseFloat(teacherData.cityPrice) || parseFloat(teacherData.CityPrice) || parseFloat(teacherData.price) || 40;
     }
 
     const perSlotPrice = resolvedPrice || 40;

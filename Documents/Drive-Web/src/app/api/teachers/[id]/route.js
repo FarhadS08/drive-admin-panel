@@ -99,6 +99,7 @@ function mapUserToTeacher(docId, data) {
     id: docId,
     uid: docId,
     // Student-facing price includes platform commission
-    price: (data.price || data.CityPrice || data.cityPrice || 40) + PLATFORM_COMMISSION,
+    // parseFloat to prevent string concatenation ("45" + 5 = "455" bug)
+    price: Math.min(parseFloat(data.price || data.CityPrice || data.cityPrice) || 40, 50) + PLATFORM_COMMISSION,
   };
 }
