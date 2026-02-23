@@ -3,6 +3,7 @@ import { collection, query, where, getDocs, doc, getDoc, updateDoc, addDoc, serv
 import { db } from '@/lib/firebase';
 import { verifyAuthToken } from '@/lib/authVerify';
 import { DEFAULT_TIMES, toLocalDateString } from '@/lib/constants';
+import { sendPushNotification } from '@/lib/sendPushNotification';
 
 export const dynamic = 'force-dynamic';
 
@@ -352,6 +353,9 @@ export async function POST(request) {
             price: perSlotPrice,
             totalPrice: perSlotPrice,
             status: 'confirmed',
+            // ISO datetime of lesson start — used by reminder cron
+            lessonDateTime: new Date(`${slotDate}T${time}:00`).toISOString(),
+            reminderSent: false,
             ...(idempotencyKey ? { idempotencyKey } : {}),
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
@@ -421,6 +425,20 @@ export async function POST(request) {
         read: false,
         createdAt: serverTimestamp(),
       });
+
+      // Send FCM push notifications to both parties in parallel
+      await Promise.all([
+        sendPushNotification(teacherId, {
+          title: 'ახალი დაჯავშნა',
+          body: `${studentName || 'Student'} - ${dateSummary}`,
+          data: { bookingId: allBookingIds[0], url: '/teacher/plans' },
+        }),
+        sendPushNotification(studentId, {
+          title: 'დაჯავშნა დადასტურებულია',
+          body: `${resolvedTeacherName || 'Teacher'} - ${dateSummary}`,
+          data: { bookingId: allBookingIds[0], url: '/student/plans' },
+        }),
+      ]);
     } catch (notifyErr) {
       console.error('Notification error (booking still valid):', notifyErr);
     }

@@ -1,5 +1,6 @@
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { getMessaging } from 'firebase-admin/messaging';
 
 function initAdmin() {
   if (getApps().length > 0) {
@@ -22,3 +23,4 @@ function initAdmin() {
 
 const app = initAdmin();
 export const adminAuth = getAuth(app);
+export const adminMessaging = getMessaging(app);
