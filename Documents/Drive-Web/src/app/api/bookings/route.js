@@ -244,20 +244,50 @@ export async function POST(request) {
       }
     }
 
+    // Validate all requested times against allowed time slots
+    const validTimesSet = new Set(DEFAULT_TIMES);
+    for (const bookingDate of allDates) {
+      for (const time of dateTimesMap[bookingDate]) {
+        if (!validTimesSet.has(time)) {
+          return NextResponse.json(
+            { success: false, error: `Invalid time slot: ${time}` },
+            { status: 400 }
+          );
+        }
+      }
+    }
+
     // Fetch teacher info (needed for price resolution, teacher name, and lesson duration)
     let resolvedTeacherName = teacherName;
-    let resolvedPrice = price;
     let resolvedLessonDuration = 45;
     const teacherDoc = await getDoc(doc(db, 'users', teacherId));
     if (teacherDoc.exists()) {
       const teacherData = teacherDoc.data();
+
+      // Verify teacher is approved and active
+      const teacherStatus = teacherData.approvalStatus || (teacherData.isApproved === true ? 'approved' : 'pending');
+      if (teacherStatus !== 'approved' || teacherData.isAvailable === false || teacherData.isWorking === false) {
+        return NextResponse.json(
+          { success: false, error: 'Teacher is not available for bookings' },
+          { status: 403 }
+        );
+      }
+
       resolvedTeacherName = resolvedTeacherName || teacherData.name || teacherData.Name || `${teacherData.firstName || ''} ${teacherData.lastName || ''}`.trim();
-      // parseFloat to prevent string concatenation; cap at 50 GEL base + 5 commission = 55 max
-      resolvedPrice = parseFloat(resolvedPrice) || parseFloat(teacherData.cityPrice) || parseFloat(teacherData.CityPrice) || parseFloat(teacherData.price) || 40;
       resolvedLessonDuration = parseInt(teacherData.lessonDuration || teacherData.LessonDuration || teacherData.duration) || 45;
+    } else {
+      return NextResponse.json(
+        { success: false, error: 'Teacher not found' },
+        { status: 404 }
+      );
     }
 
-    const perSlotPrice = resolvedPrice || 40;
+    // Enforce 50 GEL base price cap + 5 GEL commission = 55 max
+    const basePrice = Math.min(
+      parseFloat(price) || parseFloat(teacherDoc.data().cityPrice) || parseFloat(teacherDoc.data().CityPrice) || parseFloat(teacherDoc.data().price) || 40,
+      50
+    );
+    const perSlotPrice = basePrice + 5;
 
     // Verify teacher availability for every date before attempting the transaction
     for (const bookingDate of allDates) {
