@@ -7,6 +7,7 @@
 
 | ID | Time | T | Title | Read |
 |----|------|---|-------|------|
+| #1860 | 11:55 AM | 🟣 | Committed Bulk Teacher Registration Feature and Visibility Fixes | ~449 |
 | #1837 | 11:41 AM | 🔵 | Admin Migration API Pattern for Bulk Teacher Updates | ~350 |
 | #1833 | 11:40 AM | 🔵 | Instructor Data Schema Review for Firebase Registration | ~385 |
 </claude-mem-context>

@@ -5,6 +5,7 @@ import { collection, query, where, limit, onSnapshot } from 'firebase/firestore'
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
 import { markAsRead, markAllAsRead } from '@/lib/services/notifications';
+import RatingModal from './RatingModal';
 
 function BellIcon() {
   return (
@@ -70,6 +71,7 @@ export default function NotificationBell({ notificationsHref }) {
   const [notifications, setNotifications] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [ratingNotification, setRatingNotification] = useState(null);
   const dropdownRef = useRef(null);
 
   // Real-time listener: updates bell badge and dropdown instantly
@@ -138,11 +140,26 @@ export default function NotificationBell({ notificationsHref }) {
         console.error('Error marking notification as read:', err);
       }
     }
+
+    if (notification.type === 'lesson_completed' && notification.data?.bookingId) {
+      setIsOpen(false);
+      setRatingNotification(notification);
+    }
   };
 
   if (!user) return null;
 
   return (
+    <>
+    {ratingNotification && (
+      <RatingModal
+        bookingId={ratingNotification.data.bookingId}
+        teacherId={ratingNotification.data.teacherId}
+        teacherName={ratingNotification.data.teacherName}
+        onClose={() => setRatingNotification(null)}
+        onSubmitted={() => setRatingNotification(null)}
+      />
+    )}
     <div className="notification-bell-wrapper" ref={dropdownRef} style={{ position: 'relative' }}>
       <button
         type="button"
@@ -305,5 +322,6 @@ export default function NotificationBell({ notificationsHref }) {
         </div>
       )}
     </div>
+    </>
   );
 }

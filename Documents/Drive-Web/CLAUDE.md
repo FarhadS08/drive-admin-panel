@@ -15,4 +15,13 @@
 | ID | Time | T | Title | Read |
 |----|------|---|-------|------|
 | #1592 | 7:46 AM | 🔵 | Firebase packages declared in package.json dependencies | ~263 |
+
+### Feb 23, 2026
+
+| ID | Time | T | Title | Read |
+|----|------|---|-------|------|
+| #1850 | 11:45 AM | 🔵 | Firebase Admin Credentials Not Configured | ~311 |
+| #1835 | 11:41 AM | 🔵 | CSV Credentials Data Re-examined for Firebase Schema Mapping | ~366 |
+| #1834 | 11:40 AM | 🔵 | Instructor Data Markdown Structure Analyzed | ~392 |
+| #1833 | " | 🔵 | Instructor Data Schema Review for Firebase Registration | ~385 |
 </claude-mem-context>

@@ -9,6 +9,7 @@ import {
   markAllAsRead,
   deleteNotification,
 } from '@/lib/services/notifications';
+import RatingModal from '@/components/RatingModal';
 
 function formatTime(timestamp) {
   if (!timestamp) return '';
@@ -42,6 +43,7 @@ export default function StudentNotificationsPage() {
   const { user, loading: authLoading } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [ratingNotification, setRatingNotification] = useState(null);
 
   useEffect(() => {
     if (!user?.uid) {
@@ -84,6 +86,15 @@ export default function StudentNotificationsPage() {
     }
   };
 
+  const handleNotificationClick = async (n) => {
+    if (!n.read) {
+      await handleMarkRead(n.id);
+    }
+    if (n.type === 'lesson_completed' && n.data?.bookingId) {
+      setRatingNotification(n);
+    }
+  };
+
   const handleDelete = async (id) => {
     try {
       await deleteNotification(id);
@@ -97,6 +108,15 @@ export default function StudentNotificationsPage() {
 
   return (
     <main className="student-home-page">
+      {ratingNotification && (
+        <RatingModal
+          bookingId={ratingNotification.data.bookingId}
+          teacherId={ratingNotification.data.teacherId}
+          teacherName={ratingNotification.data.teacherName}
+          onClose={() => setRatingNotification(null)}
+          onSubmitted={() => setRatingNotification(null)}
+        />
+      )}
       <StudentDashboardHeader activePage="notifications" />
 
       <section style={{ maxWidth: '700px', margin: '0 auto', padding: '24px 16px' }}>
@@ -134,14 +154,16 @@ export default function StudentNotificationsPage() {
             {notifications.map((n) => (
               <div
                 key={n.id}
+                onClick={() => handleNotificationClick(n)}
                 style={{
                   display: 'flex',
                   gap: '12px',
                   padding: '14px 16px',
                   background: n.read ? '#fff' : '#f0f4ff',
                   borderRadius: '12px',
-                  border: '1px solid #eee',
+                  border: n.type === 'lesson_completed' ? '1px solid #fbbf24' : '1px solid #eee',
                   alignItems: 'flex-start',
+                  cursor: n.type === 'lesson_completed' ? 'pointer' : 'default',
                 }}
               >
                 <span style={{ fontSize: '24px', flexShrink: 0 }}>
@@ -150,9 +172,14 @@ export default function StudentNotificationsPage() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: '14px', fontWeight: n.read ? 400 : 600 }}>{n.title}</div>
                   <div style={{ fontSize: '13px', color: '#555', marginTop: '2px' }}>{n.message}</div>
+                  {n.type === 'lesson_completed' && (
+                    <div style={{ fontSize: '12px', color: '#d97706', marginTop: '4px', fontWeight: 500 }}>
+                      შეფასებისთვის დააჭირეთ →
+                    </div>
+                  )}
                   <div style={{ fontSize: '12px', color: '#999', marginTop: '4px' }}>{formatTime(n.createdAt)}</div>
                 </div>
-                <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
                   {!n.read && (
                     <button
                       type="button"

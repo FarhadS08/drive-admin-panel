@@ -659,9 +659,9 @@ export async function PUT(request) {
         await addDoc(collection(db, 'notifications'), {
           userId: booking.studentId,
           type: 'lesson_completed',
-          title: 'გაკვეთილი დასრულდა',
-          message: `გაკვეთილი ${booking.teacherName}-თან დასრულდა. დატოვეთ შეფასება!`,
-          data: { bookingId, teacherId: booking.teacherId },
+          title: 'გაკვეთილი დასრულდა 🎓',
+          message: `გილოცავთ! გაკვეთილი ${booking.teacherName}-თან დასრულდა. შეაფასეთ გაკვეთილი!`,
+          data: { bookingId, teacherId: booking.teacherId, teacherName: booking.teacherName },
           read: false,
           createdAt: serverTimestamp(),
         });
