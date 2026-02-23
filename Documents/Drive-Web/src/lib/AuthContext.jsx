@@ -9,7 +9,8 @@ import {
   sendPasswordResetEmail,
   updateProfile,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { getMessaging, getToken, isSupported } from 'firebase/messaging';
 import { auth, db } from './firebase';
 
 const AuthContext = createContext({});
@@ -42,6 +43,29 @@ function normalizeUserDoc(raw, firebaseUser) {
   };
 }
 
+async function registerFcmToken(userId) {
+  try {
+    const supported = await isSupported();
+    if (!supported) return;
+
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') return;
+
+    const messaging = getMessaging();
+    const token = await getToken(messaging, {
+      vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
+    });
+    if (!token) return;
+
+    await updateDoc(doc(db, 'users', userId), {
+      fcmToken: token,
+      fcmTokenUpdatedAt: new Date().toISOString(),
+    });
+  } catch {
+    // Non-fatal — push notifications simply won't work for this session
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
@@ -59,6 +83,9 @@ export function AuthProvider({ children }) {
         // If doc doesn't exist yet (e.g. during registration), userProfile
         // stays null. The contract page calls refreshProfile() after writing
         // the Firestore docs to resolve this.
+
+        // Request notification permission and save FCM token
+        registerFcmToken(firebaseUser.uid);
       } else {
         setUser(null);
         setUserProfile(null);

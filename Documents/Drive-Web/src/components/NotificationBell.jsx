@@ -1,13 +1,10 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
-import {
-  getUserNotifications,
-  getUnreadCount,
-  markAsRead,
-  markAllAsRead,
-} from '@/lib/services/notifications';
+import { markAsRead, markAllAsRead } from '@/lib/services/notifications';
 
 function BellIcon() {
   return (
@@ -75,48 +72,29 @@ export default function NotificationBell({ notificationsHref }) {
   const [loading, setLoading] = useState(false);
   const dropdownRef = useRef(null);
 
-  // Fetch unread count periodically
+  // Real-time listener: updates bell badge and dropdown instantly
   useEffect(() => {
     if (!user?.uid) return;
 
-    let mounted = true;
+    const q = query(
+      collection(db, 'notifications'),
+      where('userId', '==', user.uid),
+      orderBy('createdAt', 'desc'),
+      limit(20)
+    );
 
-    async function fetchCount() {
-      try {
-        const count = await getUnreadCount(user.uid);
-        if (mounted) setUnreadCount(count);
-      } catch (err) {
-        console.error('Error fetching notification count:', err);
-      }
-    }
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const items = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      setNotifications(items);
+      setUnreadCount(items.filter((n) => !n.read).length);
+      setLoading(false);
+    }, (err) => {
+      console.error('Notification listener error:', err);
+      setLoading(false);
+    });
 
-    fetchCount();
-    const interval = setInterval(fetchCount, 30000); // Poll every 30s
-
-    return () => {
-      mounted = false;
-      clearInterval(interval);
-    };
-  }, [user]);
-
-  // Fetch notifications when dropdown opens
-  useEffect(() => {
-    if (!isOpen || !user?.uid) return;
-
-    async function fetchNotifications() {
-      setLoading(true);
-      try {
-        const items = await getUserNotifications(user.uid, 10);
-        setNotifications(items);
-      } catch (err) {
-        console.error('Error fetching notifications:', err);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchNotifications();
-  }, [isOpen, user]);
+    return () => unsubscribe();
+  }, [user?.uid]);
 
   // Close dropdown on outside click
   useEffect(() => {
