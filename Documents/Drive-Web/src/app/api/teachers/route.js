@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
+export const dynamic = 'force-dynamic';
+
 // Fixed platform commission added on top of teacher's base price (GEL)
 const PLATFORM_COMMISSION = 5;
 
@@ -31,8 +33,8 @@ export async function GET() {
             photoURL: data.photoURL,
             car: data.car || data.carType || data.CarType || data.carModel || data.vehicleModel,
             carType: data.carType || data.car || data.CarType || data.carModel,
-            gears: data.gears || (data.CarType === 'Both' || data.carType === 'Both' ? ['manual', 'automatic'] : data.CarType === 'Automatic' || data.carType === 'Automatic' ? ['automatic'] : ['manual']),
-            classTypes: data.classTypes || (data.teachingType === 'both' || data.TeachingType === 'ორივე' ? ['city', 'training'] : data.teachingType === 'city' || data.TeachingType === 'ქალაქი' ? ['city'] : ['city']),
+            gears: data.gears || ((['Both', 'ორივე'].includes(data.carType) || ['Both', 'ორივე'].includes(data.CarType)) ? ['manual', 'automatic'] : (['Automatic', 'ავტომატიკა'].includes(data.carType) || ['Automatic', 'ავტომატიკა'].includes(data.CarType)) ? ['automatic'] : ['manual']),
+            classTypes: data.classTypes || (['both', 'ორივე'].includes(data.teachingType) || ['both', 'ორივე'].includes(data.TeachingType) ? ['city', 'training'] : ['city', 'ქალაქი'].includes(data.teachingType) || ['city', 'ქალაქი'].includes(data.TeachingType) ? ['city'] : ['field', 'მოედანი'].includes(data.teachingType) ? ['training'] : ['city', 'training']),
             lessonDuration: data.lessonDuration || data.LessonDuration || data.duration || 45,
             duration: data.duration || data.LessonDuration || data.lessonDuration || 45,
             rating: data.rating || '5.0(0)',

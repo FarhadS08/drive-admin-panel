@@ -44,7 +44,7 @@ export async function GET(request) {
         // Exclude resting teachers (isAvailable or isWorking explicitly false)
         if (data.isAvailable === false || data.isWorking === false) return;
 
-        const name = (data.name || `${data.firstName || ''} ${data.lastName || ''}`.trim()).toLowerCase();
+        const name = (data.name || `${data.firstName || data.firstname || ''} ${data.lastName || data.lastname || ''}`.trim()).toLowerCase();
         const city = (data.city || data.City || '').toLowerCase();
         const car = (data.car || data.carType || data.carModel || '').toLowerCase();
 
