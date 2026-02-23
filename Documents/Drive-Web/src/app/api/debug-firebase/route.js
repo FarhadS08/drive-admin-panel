@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 export async function GET() {
@@ -56,6 +56,21 @@ export async function GET() {
     debug.needsSeeding = debug.teachersCollection?.empty === true;
   } catch (error) {
     debug.seedError = error.message;
+  }
+
+  // Test writing a notification directly
+  try {
+    const ref = await addDoc(collection(db, 'notifications'), {
+      userId: 'debug-test',
+      type: 'system',
+      title: 'Debug test',
+      message: 'Written from API route at ' + new Date().toISOString(),
+      read: false,
+      createdAt: serverTimestamp(),
+    });
+    debug.notificationWrite = { success: true, id: ref.id };
+  } catch (error) {
+    debug.notificationWrite = { success: false, error: error.message, code: error.code };
   }
 
   return NextResponse.json(debug, { status: 200 });

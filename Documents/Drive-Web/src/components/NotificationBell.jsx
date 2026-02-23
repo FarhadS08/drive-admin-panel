@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
 import { markAsRead, markAllAsRead } from '@/lib/services/notifications';
@@ -79,12 +79,17 @@ export default function NotificationBell({ notificationsHref }) {
     const q = query(
       collection(db, 'notifications'),
       where('userId', '==', user.uid),
-      orderBy('createdAt', 'desc'),
       limit(20)
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const items = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const items = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => {
+          const ta = a.createdAt?.toMillis?.() ?? a.createdAt?.seconds ?? 0;
+          const tb = b.createdAt?.toMillis?.() ?? b.createdAt?.seconds ?? 0;
+          return tb - ta;
+        });
       setNotifications(items);
       setUnreadCount(items.filter((n) => !n.read).length);
       setLoading(false);

@@ -45,15 +45,17 @@ export async function getUserNotifications(userId, limitCount = 50) {
   const q = query(
     collection(db, COLLECTION),
     where('userId', '==', userId),
-    orderBy('createdAt', 'desc'),
     limit(limitCount)
   );
   const snapshot = await getDocs(q);
 
-  return snapshot.docs.map((doc) => ({
-    id: doc.id,
-    ...doc.data(),
-  }));
+  return snapshot.docs
+    .map((doc) => ({ id: doc.id, ...doc.data() }))
+    .sort((a, b) => {
+      const ta = a.createdAt?.toMillis?.() ?? a.createdAt?.seconds ?? 0;
+      const tb = b.createdAt?.toMillis?.() ?? b.createdAt?.seconds ?? 0;
+      return tb - ta;
+    });
 }
 
 // Get unread notifications for a user
@@ -61,8 +63,7 @@ export async function getUnreadNotifications(userId) {
   const q = query(
     collection(db, COLLECTION),
     where('userId', '==', userId),
-    where('read', '==', false),
-    orderBy('createdAt', 'desc')
+    where('read', '==', false)
   );
   const snapshot = await getDocs(q);
 
