@@ -212,13 +212,14 @@ export function AuthProvider({ children }) {
 
   // Sign in with phone (converts phone to synthetic email, then signs in)
   const signInWithPhone = async (phone, password) => {
-    // Normalize phone: strip non-digits and remove +995 prefix
+    // Normalize: strip non-digits and remove +995 prefix
     let digits = phone.replace(/\D/g, '');
     if (digits.length === 12 && digits.startsWith('995')) {
       digits = digits.slice(3);
     }
-    if (digits.length !== 9) {
-      throw new Error('ტელეფონის ნომერი უნდა შეიცავდეს 9 ციფრს');
+    // Accept 9-digit phone numbers OR 11-digit personal IDs (used for bulk-registered teachers)
+    if (digits.length !== 9 && digits.length !== 11) {
+      throw new Error('შეიყვანეთ ტელეფონის ნომერი ან პირადი ნომერი');
     }
     const emailFromPhone = `${digits}@drivenet.ge`;
     return signIn(emailFromPhone, password);

@@ -151,16 +151,16 @@ function LoginContent() {
         <form className="login-form" onSubmit={handleSubmit}>
           <div className="field">
             <label className="label" htmlFor="email">
-              {isTeacherLogin ? 'ტელეფონის ნომერი' : 'ელფოსტა'}
+              {isTeacherLogin ? 'ტელეფონი / პირადი ნომერი' : 'ელფოსტა'}
             </label>
             <div className={`input-wrapper ${formData.email ? 'is-active' : ''}`}>
               <img className="icon" src={ASSETS.call} alt="" aria-hidden="true" />
               <input
                 id="email"
                 name="email"
-                type={isTeacherLogin ? 'tel' : 'email'}
-                placeholder={isTeacherLogin ? 'მაგ: 598932627' : 'ელფოსტა'}
-                autoComplete={isTeacherLogin ? 'tel' : 'email'}
+                type={isTeacherLogin ? 'text' : 'email'}
+                placeholder={isTeacherLogin ? 'მაგ: 598932627 ან 33001064976' : 'ელფოსტა'}
+                autoComplete={isTeacherLogin ? 'username' : 'email'}
                 value={formData.email}
                 onChange={handleChange}
               />
