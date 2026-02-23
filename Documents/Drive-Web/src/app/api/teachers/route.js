@@ -22,30 +22,23 @@ export async function GET() {
         // Only include approved and active teachers
         if (status === 'approved' && data.isAvailable !== false && data.isWorking !== false) {
           allTeachers.push({
+            // Canonical ID: always the Firestore document ID (used for all lookups)
+            id: doc.id,
+            uid: doc.id,
             source: 'users',
-            // Map user fields to teacher fields with proper fallbacks
+            // Only expose student-safe fields — never spread raw data
             name: data.name || data.displayName || data.Name || `${data.firstName || data.firstname || ''} ${data.lastName || data.lastname || ''}`.trim(),
-            firstName: data.firstName || data.firstname,
-            lastName: data.lastName || data.lastname,
-            phone: data.phone || data.phoneNumber || data.Phone,
-            email: data.email || data.Email,
             city: data.city || data.City || 'არ არის მითითებული',
-            photoURL: data.photoURL,
-            car: data.car || data.carType || data.CarType || data.carModel || data.vehicleModel,
-            carType: data.carType || data.car || data.CarType || data.carModel,
+            streetAddress: data.streetAddress || '',
+            photoURL: data.photoURL || '',
+            car: data.car || data.carType || data.CarType || data.carModel || data.vehicleModel || '',
+            carType: data.carType || data.car || data.CarType || data.carModel || '',
             gears: data.gears || ((['Both', 'ორივე'].includes(data.carType) || ['Both', 'ორივე'].includes(data.CarType)) ? ['manual', 'automatic'] : (['Automatic', 'ავტომატიკა'].includes(data.carType) || ['Automatic', 'ავტომატიკა'].includes(data.CarType)) ? ['automatic'] : ['manual']),
             classTypes: data.classTypes || (['both', 'ორივე'].includes(data.teachingType) || ['both', 'ორივე'].includes(data.TeachingType) ? ['city', 'training'] : ['city', 'ქალაქი'].includes(data.teachingType) || ['city', 'ქალაქი'].includes(data.TeachingType) ? ['city'] : ['field', 'მოედანი'].includes(data.teachingType) ? ['training'] : ['city', 'training']),
             lessonDuration: data.lessonDuration || data.LessonDuration || data.duration || 45,
             duration: data.duration || data.LessonDuration || data.lessonDuration || 45,
             rating: data.rating || '5.0(0)',
             about: data.about || data.bio || '',
-            isApproved: data.isApproved !== false,
-            isAvailable: data.isAvailable !== false,
-            // Keep original data for any other fields
-            ...data,
-            // Canonical ID: always the Firestore document ID (used for all lookups)
-            id: doc.id,
-            uid: doc.id,
             // Student-facing price includes platform commission
             // parseFloat to prevent string concatenation ("45" + 5 = "455" bug)
             price: Math.min(parseFloat(data.price || data.CityPrice || data.cityPrice) || 40, 50) + PLATFORM_COMMISSION,

@@ -100,7 +100,6 @@ export async function registerTeacher(data) {
       isWorking: true,
       isAvailable: true,
       approvalStatus: 'pending',
-      educationLevel: data.educationLevel || '',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
