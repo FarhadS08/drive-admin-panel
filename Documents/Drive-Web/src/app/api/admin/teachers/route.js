@@ -79,6 +79,7 @@ export async function PATCH(request) {
     const updates = {
       approvalStatus: newStatus,
       isApproved: isApproved,
+      isWorking: isApproved,
       updatedAt: serverTimestamp(),
     };
 
