@@ -121,7 +121,7 @@ export async function registerTeacher(data) {
       birthDate: data.dateOfBirth,
       carBrand: data.carBrand,
       carModel: data.carModel,
-      carType: data.carType,
+      carType: data.carType || '',
       teachingType: data.teachingType || 'field',
       streetAddress: data.streetAddress || '',
       city: data.city,
@@ -130,7 +130,7 @@ export async function registerTeacher(data) {
       about: '',
       gears: data.gears || ['manual', 'automatic'],
       classTypes: ['city', 'training'],
-      lessonDuration: 45,
+      lessonDuration: parseInt(data.lessonDuration) || 45,
       fieldPrice: Math.min(parseFloat(data.fieldPrice) || 0, 50),
       cityPrice: Math.min(parseFloat(data.cityPrice) || 0, 50),
       morningPrice: Math.min(parseFloat(data.fieldPrice) || 0, 50),
@@ -168,6 +168,8 @@ export async function registerTeacher(data) {
       throw new Error('ეს ტელეფონის ნომერი უკვე რეგისტრირებულია');
     } else if (error.code === 'auth/weak-password') {
       throw new Error('პაროლი უნდა შეიცავდეს მინიმუმ 6 სიმბოლოს');
+    } else if (error.code === 'auth/network-request-failed') {
+      throw new Error('ინტერნეტთან კავშირი ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.');
     } else {
       throw new Error('რეგისტრაცია ვერ მოხერხდა. სცადეთ თავიდან.');
     }
@@ -198,6 +200,8 @@ export async function signInTeacher(phone, password) {
       throw new Error('არასწორი ტელეფონის ნომერი ან პაროლი');
     } else if (error.code === 'auth/too-many-requests') {
       throw new Error('ძალიან ბევრი მცდელობა. სცადეთ მოგვიანებით.');
+    } else if (error.code === 'auth/network-request-failed') {
+      throw new Error('ინტერნეტთან კავშირი ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.');
     } else {
       throw new Error(error.message || 'შესვლა ვერ მოხერხდა');
     }

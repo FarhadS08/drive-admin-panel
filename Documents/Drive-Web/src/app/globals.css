@@ -73,6 +73,37 @@ img {
   height: auto;
 }
 
+/* Auth header: proper layout for back-button + logo on auth pages */
+.auth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 40px 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+}
+
+.auth-header .back-button {
+  position: static;
+  flex-shrink: 0;
+}
+
+.auth-header .logo {
+  position: static;
+  width: 120px;
+  height: auto;
+  top: auto;
+  left: auto;
+}
+
+.auth-header-spacer {
+  width: 40px;
+  flex-shrink: 0;
+}
+
 .orb {
   position: absolute;
   top: -195px;
@@ -5352,7 +5383,7 @@ img {
   .student-home-topbar,
   .teacher-dashboard-topbar {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 48px 1fr 48px;
     grid-template-rows: auto auto;
     padding: 12px;
     gap: 10px;
@@ -5368,11 +5399,14 @@ img {
     align-self: center;
   }
 
-  /* Prevent the burger drawer from occupying a grid cell and pushing other items */
+  /* Take burger drawer and overlay completely out of grid layout */
   .student-home-topbar .burger-drawer,
-  .teacher-dashboard-topbar .burger-drawer {
-    grid-column: 1;
-    grid-row: 1;
+  .teacher-dashboard-topbar .burger-drawer,
+  .student-home-topbar .burger-overlay,
+  .teacher-dashboard-topbar .burger-overlay {
+    position: fixed;
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
   }
 
   .student-home-logo,
@@ -5397,12 +5431,45 @@ img {
     grid-row: 2;
   }
 
+  .search-bar-input {
+    height: 38px;
+    border-radius: 20px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  }
+
+  .search-bar-input input {
+    font-size: 13px;
+  }
+
   .burger-overlay {
     display: block;
   }
 }
 
+/* Tablet-only: adjust topbar for screens between 769px and 900px */
+@media (min-width: 769px) and (max-width: 900px) {
+  .teacher-dashboard-topbar {
+    grid-template-columns: 150px minmax(220px, 1fr) auto;
+    padding: 0 18px;
+    gap: 14px;
+  }
+
+  .student-home-topbar {
+    grid-template-columns: 150px minmax(220px, 1fr) auto;
+    padding: 0 18px;
+    gap: 14px;
+  }
+}
+
 @media (max-width: 900px) {
+  .auth-header {
+    padding: 12px 16px 0;
+  }
+
+  .auth-header .logo {
+    width: 100px;
+  }
+
   .login-page {
     padding: 40px 24px 72px;
   }
@@ -5451,12 +5518,6 @@ img {
 
   .teacher-register-title {
     font-size: 34px;
-  }
-
-  .teacher-dashboard-topbar {
-    grid-template-columns: 150px minmax(220px, 1fr) auto;
-    padding: 0 18px;
-    gap: 14px;
   }
 
   .teacher-dashboard-logo img {
@@ -5613,12 +5674,6 @@ img {
 
   .verify-page {
     padding: 60px 24px 80px;
-  }
-
-  .student-home-topbar {
-    grid-template-columns: 150px minmax(220px, 1fr) auto;
-    padding: 0 18px;
-    gap: 14px;
   }
 
   .student-home-logo img {

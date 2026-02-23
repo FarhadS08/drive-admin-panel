@@ -65,6 +65,9 @@ export default function TeacherRegistration() {
         setPhotoPreview(reader.result);
       };
       reader.readAsDataURL(file);
+      if (errors.photo) {
+        setErrors(prev => ({ ...prev, photo: null }));
+      }
     }
   };
 
@@ -94,8 +97,8 @@ export default function TeacherRegistration() {
   const validateForm = () => {
     const newErrors = {};
 
-    // Photo required
-    if (!photo) newErrors.photo = "ფოტო აუცილებელია";
+    // Photo is required
+    if (!photo) newErrors.photo = "ფოტოს ატვირთვა აუცილებელია";
 
     // Required text fields
     if (!formData.firstName?.trim()) newErrors.firstName = "სახელი აუცილებელია";
@@ -189,11 +192,15 @@ export default function TeacherRegistration() {
 
   return (
     <main className="teacher-register-page">
-      <button className="back-button" type="button" onClick={() => router.push('/')} aria-label="უკან">
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-          <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      </button>
+      <div className="auth-header">
+        <button className="back-button" type="button" onClick={() => router.push('/')} aria-label="უკან">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+        <img className="logo" src="/logo.png" alt="Drive" />
+        <div className="auth-header-spacer" />
+      </div>
 
       <section className="teacher-register-panel">
         <h1 className="teacher-register-title">
@@ -202,7 +209,7 @@ export default function TeacherRegistration() {
         </h1>
 
         <div className="teacher-avatar-wrap">
-          <div className="teacher-avatar-main" style={{ borderColor: errors.photo ? '#ff4444' : undefined, borderWidth: errors.photo ? '2px' : undefined, borderStyle: errors.photo ? 'solid' : undefined }}>
+          <div className="teacher-avatar-main" style={{ border: errors.photo ? '2px solid #ff4444' : undefined }}>
             <img src={photoPreview} alt="" aria-hidden="true" />
           </div>
           <label className="teacher-avatar-camera" htmlFor="photo-upload">

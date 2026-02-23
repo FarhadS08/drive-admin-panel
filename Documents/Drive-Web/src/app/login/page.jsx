@@ -105,8 +105,10 @@ function LoginContent() {
         setError(isTeacherLogin ? 'არასწორი ტელეფონის ნომრის ფორმატი' : 'არასწორი ელფოსტის ფორმატი');
       } else if (error.code === 'auth/too-many-requests') {
         setError('ძალიან ბევრი მცდელობა. სცადეთ მოგვიანებით.');
+      } else if (error.code === 'auth/network-request-failed') {
+        setError('ინტერნეტთან კავშირი ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.');
       } else {
-        setError(error.message || 'შესვლა ვერ მოხერხდა. სცადეთ თავიდან.');
+        setError('შესვლა ვერ მოხერხდა. სცადეთ თავიდან.');
       }
     } finally {
       setLoading(false);
@@ -115,19 +117,22 @@ function LoginContent() {
 
   return (
     <main className="login-page">
-      <img className="logo" src={ASSETS.logo} alt="Drive" />
       <img className="orb" src={ASSETS.orb} alt="" aria-hidden="true" />
 
-      <button
-        className="back-button"
-        type="button"
-        onClick={() => router.push('/')}
-        aria-label="უკან"
-      >
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-          <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      </button>
+      <div className="auth-header">
+        <button
+          className="back-button"
+          type="button"
+          onClick={() => router.push('/')}
+          aria-label="უკან"
+        >
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+        <img className="logo" src={ASSETS.logo} alt="Drive" />
+        <div className="auth-header-spacer" />
+      </div>
 
       <section className="login-panel">
         {roleLabel ? <div className="role-badge">როლი: {roleLabel}</div> : null}

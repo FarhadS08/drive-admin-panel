@@ -68,6 +68,8 @@ export default function PasswordRecovery() {
         setError("ამ ელფოსტაზე ანგარიში არ მოიძებნა");
       } else if (err.code === "auth/invalid-email") {
         setError("არასწორი ელფოსტის ფორმატი");
+      } else if (err.code === "auth/network-request-failed") {
+        setError("ინტერნეტთან კავშირი ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.");
       } else {
         setError("აღდგენა ვერ მოხერხდა. სცადეთ თავიდან.");
       }
@@ -81,11 +83,15 @@ export default function PasswordRecovery() {
       <main className="recovery-page">
         <img className="orb" src={ASSETS.orb} alt="" aria-hidden="true" />
 
-        <button className="back-button" type="button" onClick={() => router.push(`/login?role=${role}`)} aria-label="უკან">
-          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-            <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </button>
+        <div className="auth-header">
+          <button className="back-button" type="button" onClick={() => router.push(`/login?role=${role}`)} aria-label="უკან">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </button>
+          <img className="logo" src="/logo.png" alt="Drive" />
+          <div className="auth-header-spacer" />
+        </div>
 
         <section className="recovery-panel">
           <h1 className="title">
@@ -119,11 +125,15 @@ export default function PasswordRecovery() {
     <main className="recovery-page">
       <img className="orb" src={ASSETS.orb} alt="" aria-hidden="true" />
 
-      <button className="back-button" type="button" onClick={() => router.push(`/login?role=${role}`)} aria-label="უკან">
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-          <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      </button>
+      <div className="auth-header">
+        <button className="back-button" type="button" onClick={() => router.push(`/login?role=${role}`)} aria-label="უკან">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+        <img className="logo" src="/logo.png" alt="Drive" />
+        <div className="auth-header-spacer" />
+      </div>
 
       <section className="recovery-panel">
         <h1 className="title">
